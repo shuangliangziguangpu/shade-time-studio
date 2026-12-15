@@ -1,4 +1,6 @@
-# 荫时 ShadeTime
+# 荫时 ShadeTime Studio
+
+国赛开发仓库，起点为 [省赛冻结版 `v1.5-provincial`](https://github.com/shuangliangziguangpu/shade-time/tree/ff2a530587ea4ea1d40dc0b125ecdc7bd0a0e10c)。该标签保留省赛的 35 笔提交，可用 `git log --oneline v1.5-provincial..HEAD` 查看后续演进。以下示例对应已实现的省赛功能。
 
 **校园户外活动的三维遮阴布置实验室**
 
@@ -17,8 +19,8 @@
 使用 Node.js **24.x**、npm 和支持 WebGL 的桌面浏览器。手动分析、保存场景和自动化测试均可离线使用，首次安装依赖需要联网。
 
 ```sh
-git clone --branch feature/phase1.5-batch1d-release https://github.com/shuangliangziguangpu/shade-time.git
-cd shade-time
+git clone https://github.com/shuangliangziguangpu/shade-time-studio.git
+cd shade-time-studio
 npm ci --ignore-scripts
 npm test
 npm start
