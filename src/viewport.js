@@ -1,0 +1,497 @@
+import * as T from 'three';
+import { OrbitControls } from '/lib/OrbitControls.js';
+import { partBoxes } from './engine/index.js';
+import { footprint } from './engine/scene.js';
+import { clear, buildPlate, buildModel, center } from './model.js';
+import { solarFan, mainRay } from './solar-view.js';
+import { changeField } from './editor.js';
+import { icon, fmt } from './ui.js';
+
+const V = T.Vector3;
+const top = new V(0, 1, 0);
+const axes = { n: new V(0, 0, 1), s: new V(0, 0, -1), e: new V(-1, 0, 0), w: new V(1, 0, 0), floors: top };
+const arrowName = { n: '北', s: '南', e: '东', w: '西' };
+const snap = (v, step) => Math.round(Math.round(v / step) * step * 100) / 100;
+
+export function createViewport(canvas, labels, { edit, select, toggleWindow, notify }) {
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const scene = new T.Scene();
+  scene.fog = new T.FogExp2(0xf6f4ec, 0.0025);
+  const plate = new T.Group(),
+    model = new T.Group(),
+    fan = new T.Group(),
+    instant = new T.Group();
+  const sky = new T.HemisphereLight(0xfffef6, 0xe3e1d8, 1.78);
+  const sun = new T.DirectionalLight(0xfff6df, 1.72);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.00014;
+  sun.shadow.normalBias = 0.025;
+  const rim = new T.DirectionalLight(0xecf5ff, 0.52);
+  rim.position.set(8, 15, -25);
+  scene.add(plate, model, fan, instant, sky, sun, sun.target, rim);
+  const caster = new T.Raycaster(),
+    pointer = new T.Vector2();
+  const needle = document.querySelector('#needle'),
+    scale = document.querySelector('#scale');
+  let camera,
+    control,
+    s,
+    objects = [],
+    picks = [],
+    drag = null,
+    pending = 0,
+    down = null,
+    span = 1,
+    space = 1,
+    unit = 1;
+  let width = 1,
+    height = 1,
+    auto = true,
+    showHandles = false,
+    oldPlate = '',
+    oldComposition = '',
+    oldView = '';
+  const tagList = [];
+  function addTag(layer) {
+    return (point, text, cls, options = {}) => {
+      const el = document.createElement(options.handle ? 'button' : 'div');
+      el.className = 'tag ' + cls;
+      el.textContent = text;
+      labels.append(el);
+      tagList.push({ el, point, layer, priority: 0, ...options });
+      return el;
+    };
+  }
+  function removeTags(layer) {
+    for (let i = tagList.length - 1; i >= 0; i--) {
+      if (tagList[i].layer === layer) {
+        tagList[i].el.remove();
+        tagList.splice(i, 1);
+      }
+    }
+  }
+  function screen(point) {
+    const v = point.clone().project(camera);
+    return new V((1 + v.x) * 0.5 * width, (1 - v.y) * 0.5 * height, v.z);
+  }
+  function positionLabels() {
+    const placed = [];
+    const overlay = document.querySelector('#evidence');
+    if (!overlay.hidden)
+      placed.push([
+        overlay.offsetLeft - 4,
+        overlay.offsetTop - 3,
+        overlay.offsetLeft + overlay.offsetWidth + 4,
+        overlay.offsetTop + overlay.offsetHeight + 4,
+      ]);
+    const look = camera.getWorldDirection(new V());
+    for (const t of tagList) {
+      const v = screen(t.point),
+        x = v.x + (t.dx || 0),
+        y = v.y + (t.dy || 0);
+      if (!t.width) {
+        t.width = t.el.offsetWidth;
+        t.height = t.el.offsetHeight;
+      }
+      const l = x - t.width / 2,
+        r = l + t.width,
+        u = y - t.height / 2,
+        b = u + t.height;
+      const hide =
+        v.z > 1 ||
+        v.z < -1 ||
+        l < 1 ||
+        r > width ||
+        u < 52 ||
+        b > height - 6 ||
+        (t.face && t.face.dot(look) > -0.03) ||
+        (!t.handle && placed.some((p) => r > p[0] && l < p[2] && b > p[1] && u < p[3]));
+      t.el.style.visibility = hide ? 'hidden' : 'visible';
+      if (hide) continue;
+      if (t.arrow) {
+        const d = screen(t.point.clone().add(t.arrow)).sub(v);
+        t.el.querySelector('svg').style.transform = `rotate(${Math.atan2(d.y, d.x)}rad)`;
+      }
+      t.el.style.transform = `translate(${l.toFixed(1)}px,${u.toFixed(1)}px)`;
+      placed.push([l - 1, u - 1, r + 1, b + 1]);
+    }
+    const target = control.target,
+      north = screen(target.clone().add(new V(0, 0, -1))).sub(screen(target));
+    needle.style.transform = `rotate(${Math.atan2(north.x, -north.y)}rad)`;
+    const right = new V().setFromMatrixColumn(camera.matrixWorld, 0);
+    unit = screen(target.clone().add(right)).distanceTo(screen(target));
+    const meters = [0.1, 0.5, 1, 2, 5, 10, 20, 50, 100, 200].find((m) => m * unit >= 40) || 500;
+    scale.textContent = meters + ' m';
+    scale.style.width = meters * unit + 'px';
+  }
+  function render() {
+    pending = 0;
+    renderer.render(scene, camera);
+    positionLabels();
+  }
+  function queue() {
+    if (!pending && camera) pending = requestAnimationFrame(render);
+  }
+  function targetBounds() {
+    const bounds = new T.Box3();
+    const all = [
+      ...s.scene.neighbors.map((n) => ({ ...footprint(n), minY: 0, maxY: n.floors * 3 })),
+      ...partBoxes(s.scene.a),
+      ...partBoxes(s.scene.b),
+    ];
+    if (!all.length || s.view === 'plan')
+      all.push({ ...footprint({ x: 0, z: 0, ...s.scene.site }), minY: 0, maxY: 1 });
+    for (const o of all) {
+      bounds.expandByPoint(new V(o.minX, o.minY, o.minZ));
+      bounds.expandByPoint(new V(o.maxX, o.maxY, o.maxZ));
+    }
+    return bounds;
+  }
+  function frameScene() {
+    if (!s) return;
+    const box = targetBounds(),
+      dims = box.getSize(new V()),
+      center = box.getCenter(new V());
+    const projection = s.view === 'section';
+    const eye = projection
+      ? new V(1, 0, 0)
+      : s.view === 'plan'
+        ? new V(0.001, 1, 0.24).normalize()
+        : new V(1, 0.64, 0.42).normalize();
+    const right = top.clone().cross(eye).normalize(),
+      up = eye.clone().cross(right).normalize();
+    const wide =
+      innerWidth > 1040 &&
+      height > 430 &&
+      !document.querySelector('#evidence').classList.contains('folded') &&
+      !!s.win;
+    const freeWidth = width - (wide ? Math.min(width * 0.23, 206) : 0);
+    const marginTop = height > 500 ? 68 : 50;
+    const freeHeight = height - marginTop - 36;
+    const points = [];
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) points.push(new V(x, y, z).sub(center));
+    const scaleView = projection ? 0.75 : s.view === 'plan' ? 0.85 : 0.9;
+    const fieldOfView = 22;
+    const aspect = width / height,
+      t = Math.tan(T.MathUtils.degToRad(fieldOfView) * 0.5);
+    const h = Math.max(0.05, (freeHeight / height) * scaleView),
+      w = Math.max(0.05, (freeWidth / height) * scaleView);
+    let distance = Math.max(
+      ...points.map((p) => p.dot(eye) + Math.max(Math.abs(p.dot(right)) / w, Math.abs(p.dot(up)) / h) / t)
+    );
+    distance = Math.max(distance, 15);
+    span = projection ? Math.max(dims.z / w, dims.y / h) : 2 * distance * t;
+    space = Math.max(40, dims.length() * 1.2);
+    if (!camera || !!camera.isOrthographicCamera !== projection) {
+      control?.dispose();
+      camera = projection
+        ? new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 8000)
+        : new T.PerspectiveCamera(fieldOfView, aspect, 0.1, 8000);
+      control = new OrbitControls(camera, canvas);
+      control.maxPolarAngle = Math.PI * 0.492;
+      control.minDistance = 3;
+      control.maxDistance = 4800;
+      control.addEventListener('change', queue);
+      control.addEventListener('start', () => {
+        auto = false;
+      });
+    }
+    camera.zoom = 1;
+    control.enableRotate = !projection;
+    if (projection) {
+      camera.left = (-span * aspect) / 2;
+      camera.right = -camera.left;
+      camera.top = span / 2;
+      camera.bottom = -span / 2;
+    } else camera.aspect = aspect;
+    const offsetX = -(width - freeWidth) / 2,
+      offsetY = s.view === 'oblique' ? -height * 0.038 : (marginTop - 36) / 2;
+    camera.setViewOffset(width, height, -offsetX, -offsetY, width, height);
+    control.target.copy(center);
+    camera.position.copy(center).addScaledVector(eye, distance);
+    camera.lookAt(center);
+    control.update();
+    camera.updateMatrixWorld();
+    scene.fog.density = 0.19 / distance;
+    sun.target.position.copy(center);
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -space;
+    sun.shadow.camera.top = sun.shadow.camera.right = space;
+    sun.shadow.camera.far = space * 6;
+    sun.shadow.camera.updateProjectionMatrix();
+    auto = true;
+    oldView = s.view;
+    queue();
+  }
+  function resize() {
+    width = Math.max(1, canvas.clientWidth);
+    height = Math.max(1, canvas.clientHeight);
+    renderer.setSize(width, height, false);
+    if (auto || !camera) frameScene();
+    else {
+      camera.clearViewOffset();
+      if (camera.isOrthographicCamera) {
+        camera.left = (-span * width) / height / 2;
+        camera.right = -camera.left;
+      } else camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      queue();
+    }
+  }
+  new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(queue).observe(document.querySelector('#evidence'));
+  function pick(pos, w, h, d, data) {
+    const bounds = new T.Box3().setFromCenterAndSize(pos, new V(w, h, d));
+    picks.push({ bounds, ...data });
+  }
+  function rayFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(((e.clientX - rect.left) / width) * 2 - 1, 1 - ((e.clientY - rect.top) / height) * 2);
+    caster.setFromCamera(pointer, camera);
+    return caster.ray;
+  }
+  function hitAt(e) {
+    const ray = rayFromEvent(e),
+      p = new V();
+    let nearest = Infinity,
+      object;
+    for (const pick of picks) {
+      if (!ray.intersectBox(pick.bounds, p)) continue;
+      const dist = ray.origin.distanceToSquared(p);
+      if (dist < nearest) {
+        nearest = dist;
+        object = pick;
+      }
+    }
+    return object;
+  }
+  function choose(p) {
+    if (!p) return;
+    if (p.window) {
+      showHandles = false;
+      select(p.window.buildingId, p.window.id);
+    } else if (p.part) {
+      const w = s.result.windows.find((w) => w.buildingId === p.part);
+      showHandles = true;
+      select(p.part, w?.id);
+    }
+  }
+  function handles() {
+    const el = addTag('model');
+    const part = objects.find((p) => p.id === s.selection);
+    if (!part || s.shown !== 'b') return;
+    const b = part.neighbor ?? s.scene.b,
+      mid = center(part);
+    const create = (point, key, title, caption = '', dx = 0, dy = 0) => {
+      const axis = axes[key];
+      const btn = el(point, '', 'gizmo', { handle: key, arrow: axis, priority: 10, dx, dy });
+      btn.dataset.handle = key;
+      btn.title = title;
+      btn.setAttribute('aria-label', title);
+      btn.innerHTML = icon(key === 'move' ? 'move' : 'arrow') + caption;
+      btn.addEventListener('pointerdown', (event) => beginDrag(event, key, part, point));
+    };
+    if ((!part.neighbor || showHandles) && s.view !== 'section') {
+      create(
+        new V(b.x + b.width / 2 + 0.15, 0.35, b.z),
+        'move',
+        part.neighbor ? '平移邻楼' : '平移拟建楼',
+        '',
+        0,
+        10
+      );
+    }
+    const partIndex = partBoxes(s.scene.b).findIndex((p) => p.id === part.id);
+    if (partIndex > 0) {
+      for (const [key, x, z] of [
+        ['n', mid.x, part.minZ],
+        ['s', mid.x, part.maxZ],
+        ['w', part.minX, mid.z],
+        ['e', part.maxX, mid.z],
+      ]) {
+        if ((!showHandles && key !== 'n') || (s.view === 'section' && ['e', 'w'].includes(key))) continue;
+        const name = arrowName[key];
+        create(
+          new V(x, mid.y, z),
+          key,
+          `${name}侧退台`,
+          key === 'n' ? `北退 ${fmt(b.segments[partIndex].n)} m` : name,
+          0,
+          s.view === 'section' ? 22 : 0
+        );
+      }
+    }
+    if (showHandles && s.view !== 'plan')
+      create(new V(mid.x, part.maxY + 0.36, mid.z), 'floors', '上下拖动调整层数', '层数', 0, -2);
+  }
+  const onGround = (e) => rayFromEvent(e).intersectPlane(new T.Plane(top, 0), new V());
+  function beginDrag(e, key, part, anchor) {
+    if (e.button !== 0 || drag) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const neighbor = part.neighbor,
+      base = neighbor ?? s.scene.b;
+    const index = neighbor
+      ? s.scene.neighbors.indexOf(neighbor)
+      : partBoxes(base).findIndex((p) => p.id === part.id);
+    const value = neighbor ? neighbor.floors : base.segments[index]?.[key];
+    const projected = key === 'move' ? null : screen(anchor.clone().add(axes[key])).sub(screen(anchor));
+    const start = onGround(e);
+    if (key === 'move' && !start) return;
+    drag = {
+      id: e.pointerId,
+      key,
+      base,
+      neighbor,
+      index,
+      value,
+      start,
+      x: e.clientX,
+      y: e.clientY,
+      projected,
+    };
+    control.enabled = false;
+    canvas.setPointerCapture(e.pointerId);
+  }
+  function move(e) {
+    if (!drag || drag.id !== e.pointerId) return;
+    const { key, base, neighbor, index, value, start, x, y, projected } = drag;
+    const step = e.shiftKey ? 0.1 : 0.5;
+    if (key === 'move') {
+      const ground = onGround(e);
+      if (!ground) return;
+      const diff = ground.sub(start);
+      edit(
+        (d) => {
+          const b = neighbor ? d.neighbors[index] : d.b;
+          b.x = snap(base.x + diff.x, step);
+          b.z = snap(base.z + diff.z, step);
+        },
+        { coarse: true }
+      );
+    } else {
+      const length = projected.x ** 2 + projected.y ** 2;
+      if (length < 0.001) return;
+      const delta = ((e.clientX - x) * projected.x + (e.clientY - y) * projected.y) / length;
+      let next =
+        key === 'floors'
+          ? Math.min(12, Math.max(1, value + Math.round(delta / 3)))
+          : Math.max(0, snap(value + delta, step));
+      if (key !== 'floors') {
+        const last = partBoxes(base).at(-1),
+          max = value + (['n', 's'].includes(key) ? last.maxZ - last.minZ : last.maxX - last.minX) - 4;
+        if (next > max + 1e-6) {
+          next = +max.toFixed(6);
+          notify(`退台上限 ${fmt(next)} 米，已保留 4 米最小尺寸`);
+        }
+      }
+      edit(
+        (d) => changeField(d, neighbor ? `neighbors.${index}.floors` : `b.segments.${index}.${key}`, next),
+        { coarse: true }
+      );
+    }
+  }
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.button !== 0) return;
+      down = { x: e.clientX, y: e.clientY };
+      const hit = hitAt(e);
+      if (s.view === 'plan' && hit?.part && s.shown === 'b') {
+        choose(hit);
+        const part = objects.find((p) => p.id === hit.part);
+        if (part) beginDrag(e, 'move', part, center(part));
+      }
+    },
+    true
+  );
+  canvas.addEventListener('pointermove', (e) => {
+    if (drag) move(e);
+    else if (!e.buttons) canvas.style.cursor = hitAt(e) ? 'pointer' : 'grab';
+  });
+  function stop(e) {
+    if (drag) {
+      drag = null;
+      control.enabled = true;
+      edit(() => {});
+    } else if (down && e.type === 'pointerup' && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5)
+      choose(hitAt(e));
+    down = null;
+  }
+  for (const key of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(key, stop);
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const w = hitAt(e)?.window;
+    if (w) toggleWindow(w.id);
+  });
+  function tick(state) {
+    s = state;
+    clear(instant);
+    removeTags('instant');
+    const v = s.ray.direction;
+    sun.intensity = s.ray.altitude > 0 ? 1.82 : 0;
+    sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
+    mainRay(instant, s, objects, addTag('instant'));
+    tagList.sort((a, b) => b.priority - a.priority);
+    queue();
+  }
+  function sync(state) {
+    s = state;
+    const nextPlate = JSON.stringify([
+      s.scene.site,
+      s.scene.neighbors.map((n) => [n.x, n.z, n.width, n.depth]),
+    ]);
+    if (oldPlate !== nextPlate) {
+      clear(plate);
+      buildPlate(plate, s.scene);
+      oldPlate = nextPlate;
+    }
+    const layout = s.scene.neighbors.map((n) => n.id).join() + Boolean(s.scene.b);
+    if (!camera) resize();
+    if (layout !== oldComposition) showHandles = false;
+    if (oldView !== s.view || layout !== oldComposition) {
+      frameScene();
+      oldComposition = layout;
+    }
+    clear(model);
+    clear(fan);
+    removeTags('model');
+    removeTags('fan');
+    picks = [];
+    objects = buildModel(model, s, pick, addTag('model'));
+    solarFan(fan, s, addTag('fan'));
+    handles();
+    tick(s);
+  }
+  function reset(state) {
+    s = state;
+    frameScene();
+    tick(s);
+  }
+  function focus(w) {
+    const target = new V(w.x, w.y, w.z);
+    const offset = camera.position.clone().sub(control.target).normalize();
+    if (s.view === 'oblique')
+      offset
+        .set(...{ S: [0.56, 0.36, 1], N: [0.56, 0.36, -1], E: [1, 0.36, 0.56], W: [-1, 0.36, 0.56] }[w.face])
+        .normalize();
+    camera.position
+      .copy(target)
+      .addScaledVector(offset, Math.min(32, camera.position.distanceTo(control.target)));
+    control.target.copy(target);
+    control.update();
+    auto = false;
+    queue();
+  }
+  return { sync, tick, reset, focus };
+}

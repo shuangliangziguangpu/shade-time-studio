@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>荫时 · ShadeTime Studio｜建筑日照推演</title>
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="stylesheet" href="/src/studio.css" />
+    <link rel="stylesheet" href="/src/editor.css" />
+    <script type="importmap">
+      { "imports": { "three": "/lib/three.js", "suncalc": "/src/sun-adapter.js" } }
+    </script>
+    <script type="module" src="/src/studio.js"></script>
+  </head>
+  <body>
+    <header id="mast">
+      <div class="identity">
+        <img src="/brand.svg" width="36" alt="" />
+        <div><b>荫时</b><span>ShadeTime</span></div>
+      </div>
+      <label class="scene-pick" title="切换实验场景"
+        ><i data-i="layers"></i
+        ><select id="preset" aria-label="场景预设">
+          <option value="1">标准退台基准场</option>
+          <option value="2">双邻楼紧凑插建场</option>
+          <option value="3">空白红线沙盘</option>
+          <option value="4" hidden>导入的场景</option></select
+        ><i data-i="down"></i
+      ></label>
+      <div class="metrics">
+        <div class="metric">
+          <span id="metric-label">选中窗直射</span>
+          <div id="duration"></div>
+        </div>
+        <button id="worst" class="metric" title="定位直射时间最短的受测窗">
+          <span>低于参考线 <i data-i="aim"></i></span>
+          <div id="count"></div>
+        </button>
+        <div class="metric">
+          <span>拟建楼面估算</span>
+          <div id="area"></div>
+        </div>
+      </div>
+      <nav class="global">
+        <button id="restore" title="还原回基线 A" aria-label="还原回 A"><i data-i="undo"></i></button
+        ><button id="pin" title="将当前方案锁定为新的基线 A"><i data-i="lock"></i>锁定为 A</button
+        ><span></span
+        ><button id="open" title="导入场景 JSON" aria-label="导入场景"><i data-i="open"></i></button
+        ><input id="file" type="file" accept="application/json,.json" hidden /><button
+          id="save"
+          title="导出当前场景 JSON"
+        >
+          <i data-i="save"></i><span>保存</span>
+        </button>
+      </nav>
+    </header>
+    <main id="workspace">
+      <aside id="sidebar">
+        <div class="side-title">
+          <i data-i="sliders"></i><strong>场景编辑</strong
+          ><button id="collapse" aria-label="折叠参数面板" title="折叠参数面板">
+            <i data-i="panel"></i>
+          </button>
+        </div>
+        <div id="editor"></div>
+      </aside>
+      <div id="experiment">
+        <section id="stage" aria-label="三维日照模型">
+          <canvas id="world" aria-label="可旋转三维场景，点选窗户看日照，拖动楼体手柄调整"></canvas>
+          <div id="tags"></div>
+          <div class="tools" id="modes">
+            <div class="segmented" role="group" aria-label="对比模式">
+              <button data-mode="before">建前</button><button data-mode="a">基线 A</button
+              ><button data-mode="b">当前 B</button
+              ><button data-mode="overlay"><i data-i="overlay"></i>A/B 叠影</button>
+            </div>
+            <button id="fan" title="显示或隐藏全天太阳光扇" aria-pressed="true">
+              <i data-i="fan"></i>光扇
+            </button>
+          </div>
+          <div class="tools" id="views">
+            <div class="segmented" role="group" aria-label="观察视角">
+              <button data-view="oblique"><i data-i="cube"></i>斜视</button
+              ><button data-view="section"><i data-i="cut"></i>剖面</button
+              ><button data-view="plan"><i data-i="grid"></i>俯视</button>
+            </div>
+            <button id="reset" aria-label="重置视角" title="重置视角"><i data-i="reset"></i></button>
+          </div>
+          <aside id="evidence">
+            <div class="e-head">
+              <i data-i="aim"></i><strong id="point"></strong
+              ><button id="minimize" aria-label="折叠窗位分析"><i data-i="up"></i></button>
+            </div>
+            <div id="readings">
+              <div id="status"></div>
+              <div id="totals"></div>
+              <div id="breakdown"></div>
+              <div id="instant"></div>
+              <button id="exclude"></button>
+            </div>
+          </aside>
+          <div id="blank" hidden></div>
+          <div id="navrose">
+            <svg viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="16" />
+              <g id="needle">
+                <path d="M25 11 30 31 25 27 20 31Z" />
+                <text x="25" y="7">N</text>
+              </g></svg
+            ><span id="scale"></span>
+          </div>
+          <div id="tip"></div>
+          <div id="notice" role="status" hidden></div>
+        </section>
+        <section id="timeline" aria-label="逐分钟日照分析">
+          <div class="transport">
+            <button id="play" aria-label="播放时间轴" title="播放 / 暂停"><i data-i="play"></i></button
+            ><output id="clock"></output>
+            <div class="slider-wrap">
+              <input id="scrub" type="range" step="1" aria-label="北京时间" />
+              <div id="ticks"></div>
+            </div>
+            <div id="legend"><span>直射</span><span>下段 / 既有</span><span>顶段</span></div>
+          </div>
+          <div id="rows"></div>
+          <footer>
+            <div id="reference"></div>
+            <div>简化正交盒体直射试算，非现场实测或法定审批结论</div>
+          </footer>
+        </section>
+      </div>
+    </main>
+    <noscript>请开启 JavaScript 以查看三维实验。</noscript>
+  </body>
+</html>
