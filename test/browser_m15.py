@@ -93,6 +93,37 @@ class Studio(unittest.TestCase):
                 })''')
                 self.assertEqual(checks, [True, True, True])
 
+    def test_small_scene_and_dense_window_badges(self):
+        p = self.page
+        self.action('quick-n', '5')
+        self.assertEqual(p.locator('.badge:visible').count(), 7)
+        p.select_option('#preset', '2')
+        self.action('quick-n', '5')
+        p.click('[data-group=site] > summary')
+        self.action('threshold', '240')
+        visible = p.locator('.badge:visible').evaluate_all('(list) => list.map(el => el.dataset.windowId)')
+        for key in ['N1-1F-W2', 'N2-4F-W1', 'N1-3F-W2', 'N1-3F-W3', 'N2-3F-W1', 'N2-3F-W2']:
+            self.assertIn(key, visible)
+        # Projected centre of N2-4F-W2 in the default 1440 x 900 camera.
+        p.mouse.move(909, 384)
+        self.settle()
+        self.assertTrue(p.locator('.badge[data-window-id="N2-4F-W2"]').is_visible())
+        self.assertEqual(p.inner_text('#point'), 'N1-1F-W2')
+        p.mouse.move(4, 4)
+        self.settle()
+        self.assertEqual(p.locator('.badge:visible').evaluate_all('(els) => els.map(e => e.dataset.windowId)'), visible)
+        p.mouse.click(909, 384)
+        p.mouse.move(4, 4)
+        self.settle()
+        self.assertEqual(p.inner_text('#point'), 'N2-4F-W2')
+        self.assertTrue(p.locator('.badge[data-window-id="N2-4F-W2"]').is_visible())
+        collisions = p.locator('.badge:visible, .gizmo:visible').evaluate_all('''els => {
+            const boxes = els.map(el => el.getBoundingClientRect());
+            return boxes.some((a,i) => boxes.slice(i+1).some(b =>
+              a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top));
+        }''')
+        self.assertFalse(collisions)
+
 
 if __name__ == '__main__':
     unittest.main()

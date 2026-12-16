@@ -12,6 +12,12 @@ const top = new V(0, 1, 0);
 const axes = { n: new V(0, 0, 1), s: new V(0, 0, -1), e: new V(-1, 0, 0), w: new V(1, 0, 0), floors: top };
 const arrowName = { n: '北', s: '南', e: '东', w: '西' };
 const snap = (v, step) => Math.round(Math.round(v / step) * step * 100) / 100;
+// Try the nearest screen-space slots first. Never move the 3D anchor or the picking geometry.
+const handleSlots = [[0, 28], [0, -28], [0, 56], [0, -56]];
+const badgeSlots = [
+  [0, -12], [0, -23], [-16, -12], [16, -12], [-28, 0], [28, 0], [0, -36], [0, 23],
+  [28, -23], [-28, -23], [28, 23], [-28, 23], [-46, -8], [46, -8], [0, 40], [0, -48],
+];
 
 export function createViewport(canvas, labels, { edit, select, toggleWindow, notify }) {
   const renderer = new T.WebGLRenderer({
@@ -56,6 +62,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   let width = 1,
     height = 1,
     auto = true,
+    hoveredWindow = null,
     oldPlate = '',
     oldComposition = '',
     oldView = '';
@@ -64,6 +71,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     return (point, text, cls, options = {}) => {
       const el = document.createElement(options.handle ? 'button' : 'div');
       el.className = 'tag ' + cls;
+      if (options.windowId) el.dataset.windowId = options.windowId;
       el.textContent = text;
       labels.append(el);
       tagList.push({ el, point, layer, priority: 0, ...options });
@@ -93,40 +101,52 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
         overlay.offsetTop + overlay.offsetHeight + 4,
       ]);
     const look = camera.getWorldDirection(new V());
+    // Reserve the actual projected selection frame, including its outline thickness.
+    const focus = picks.find((p) => p.window?.id === s.winId)?.bounds;
+    const frame = new T.Box2();
+    if (focus && s.overlay && s.changed) {
+      for (const x of [focus.min.x, focus.max.x])
+        for (const y of [focus.min.y, focus.max.y])
+          for (const z of [focus.min.z, focus.max.z]) frame.expandByPoint(screen(new V(x, y, z)));
+      frame.expandByScalar(3);
+    }
+    const dense = s.result.windows.length > 9;
     for (const t of tagList) {
-      const v = screen(t.point),
-        x = v.x + (t.dx || 0);
-      let y = v.y + (t.dy || 0);
+      const v = screen(t.point);
+      let x = v.x + (t.dx || 0), y = v.y + (t.dy || 0);
       if (!t.width) {
         t.width = t.el.offsetWidth;
         t.height = t.el.offsetHeight;
       }
-      const l = x - t.width / 2, r = l + t.width;
-      const fits = (cy) => !placed.some(([left, top, right, bottom]) =>
-        r > left && l < right && cy + t.height / 2 > top && cy - t.height / 2 < bottom);
-      // A setback can project the east handle directly onto the plan's move handle.
-      if (t.handle && !fits(y)) {
-        y = [y + 28, y - 28, y + 56, y - 56].find((cy) =>
-          cy > 52 + t.height / 2 && cy < height - 6 - t.height / 2 && fits(cy)) ?? y;
+      const hw = t.width / 2, hh = t.height / 2;
+      const gap = t.windowId && dense ? 5 : 1;
+      function fits(cx, cy) {
+        if (cx - hw < 1 || cx + hw > width || cy - hh < 52 || cy + hh > height - 6) return false;
+        if (t.windowId && cx + hw > frame.min.x && cx - hw < frame.max.x &&
+            cy + hh > frame.min.y && cy - hh < frame.max.y) return false;
+        return !placed.some(([left, top, right, bottom]) =>
+          cx + hw + gap > left && cx - hw - gap < right && cy + hh + gap > top && cy - hh - gap < bottom);
       }
-      const u = y - t.height / 2, b = u + t.height;
-      const hide =
-        v.z > 1 ||
-        v.z < -1 ||
-        l < 1 ||
-        r > width ||
-        u < 52 ||
-        b > height - 6 ||
-        (t.face && t.face.dot(look) > -0.03) ||
-        (!t.handle && !fits(y));
-      t.el.style.visibility = hide ? 'hidden' : 'visible';
-      if (hide) continue;
+      let visible = Math.abs(v.z) <= 1 && (!t.face || t.face.dot(look) <= -0.03);
+      if (visible && !fits(x, y)) {
+        // Keep small scenes readable; in a dense view only important badges can seek a nearby slot.
+        const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow);
+        const offsets = t.handle ? handleSlots : important ? badgeSlots : [];
+        const slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
+        if (slot) {
+          x += slot[0];
+          y += slot[1];
+        } else visible = !!t.handle && x >= hw && x + hw <= width && y >= 52 + hh && y + hh <= height;
+      }
+      t.el.style.visibility = visible ? 'visible' : 'hidden';
+      if (!visible) continue;
+      const l = x - hw, r = x + hw, u = y - hh, b = y + hh;
       if (t.arrow) {
         const d = screen(t.point.clone().add(t.arrow)).sub(v);
         t.el.querySelector('svg').style.transform = `rotate(${Math.atan2(d.y, d.x)}rad)`;
       }
       t.el.style.transform = `translate(${l.toFixed(1)}px,${u.toFixed(1)}px)`;
-      placed.push([l - 1, u - 1, r + 1, b + 1]);
+      placed.push([l, u, r, b]);
     }
     const target = control.target,
       north = screen(target.clone().add(new V(0, 0, -1))).sub(screen(target));
@@ -418,9 +438,25 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     },
     true
   );
+  function sortLabels() {
+    const rank = (t) => t.windowId && t.windowId === hoveredWindow ? Math.max(8.5, t.priority) : t.priority;
+    // An explicit tie-break restores the original collision winners after hover.
+    tagList.sort((a, b) => rank(b) - rank(a) || (a.windowId ?? '').localeCompare(b.windowId ?? ''));
+  }
+  function hoverWindow(id) {
+    if (hoveredWindow === id) return;
+    hoveredWindow = id;
+    sortLabels();
+    queue();
+  }
+  canvas.addEventListener('pointerleave', () => hoverWindow(null));
   canvas.addEventListener('pointermove', (e) => {
     if (drag) move(e);
-    else if (!e.buttons) canvas.style.cursor = hitAt(e) ? 'pointer' : 'grab';
+    else if (!e.buttons) {
+      const hit = hitAt(e);
+      canvas.style.cursor = hit ? 'pointer' : 'grab';
+      hoverWindow(hit?.window?.id ?? null);
+    }
   });
   function stop(e) {
     if (drag) {
@@ -445,7 +481,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     sun.intensity = s.ray.altitude > 0 ? 1.82 : 0;
     sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
     mainRay(instant, s, objects, addTag('instant'));
-    tagList.sort((a, b) => b.priority - a.priority);
+    sortLabels();
     queue();
   }
   function sync(state) {

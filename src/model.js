@@ -160,7 +160,7 @@ function facade(add, b, project, activeFace) {
     add(x, b.maxY + 0.025, z + (s * (d - 0.12)) / 2, w, 0.06, 0.14, sill);
   }
 }
-function windowGlyph(s, win, neighbor, add, paint, pick, tag) {
+function windowGlyph(s, win, neighbor, add, paint, pick, tag, maxChange) {
   const side = ['W', 'E'].includes(win.face),
     n = normal[win.face];
   const w = Math.min(3.65, ((side ? neighbor.depth : neighbor.width) / neighbor.columns) * 0.76),
@@ -193,11 +193,12 @@ function windowGlyph(s, win, neighbor, add, paint, pick, tag) {
   }
   if (s.changed && s.overlay && !win.excluded && (minutes !== a || selected)) {
     const delta = minutes - a;
+    const priority = selected ? 9 : Math.abs(delta) === maxChange ? 8 : minutes < s.scene.threshold ? 7 : 2;
     tag(
       local(0, 1.16, 0.38),
       `${signed(delta)} 分`,
       'badge ' + (delta === 0 ? 'same' : delta < 0 ? 'bad' : ''),
-      { face: n, priority: selected ? 5 : 2 }
+      { face: n, windowId: win.id, priority }
     );
   }
 }
@@ -207,6 +208,10 @@ export function buildModel(group, s, pick, tag) {
     parts = partBoxes(building);
   const add = batch(group, clay),
     paint = batch(group, flat);
+  const maxChange = s.changed && s.overlay ? s.result.windows.reduce((largest, win) => {
+    if (win.excluded) return largest;
+    return Math.max(largest, Math.abs(s.result.b[win.id].minutes - s.result.a[win.id].minutes));
+  }, 0) : 0;
   const objects = scene.neighbors
     .map((n) => ({ ...footprint(n), minY: 0, maxY: n.floors * 3, floors: n.floors, id: n.id, neighbor: n }))
     .concat(parts);
@@ -231,7 +236,7 @@ export function buildModel(group, s, pick, tag) {
     if (n) {
       tag(new V(pos.x, b.maxY + 1.4, pos.z), `邻楼 ${n.id} · ${n.floors}F`, 'caption', { priority: 4 });
       for (const win of s.result.windows)
-        if (win.buildingId === n.id) windowGlyph(s, win, n, add, paint, pick, tag);
+        if (win.buildingId === n.id) windowGlyph(s, win, n, add, paint, pick, tag, maxChange);
     }
   }
   add.flush();
