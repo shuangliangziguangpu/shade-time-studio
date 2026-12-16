@@ -266,9 +266,24 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     });
   }
   function exportReport() {
-    show(selected);
-    render();
-    const html = reportHTML({ ...request, report, candidate: selected, explanation, ...capture() });
+    const wasShowing = showing;
+    let frame;
+    try {
+      // A chip may already be showing A at a specific instant. Capture that
+      // evidence as-is; borrow the candidate only for an unpreviewed result.
+      if (!wasShowing) show(selected);
+      frame = capture();
+    } catch {
+      message('简报导出失败，请检查三维视口后重试。');
+      $('dc-message').scrollIntoView({ block: 'nearest' });
+      return;
+    } finally {
+      if (!wasShowing) {
+        showing = false;
+        restore();
+      }
+    }
+    const html = reportHTML({ ...request, report, candidate: selected, explanation, ...frame });
     const a = document.createElement('a');
     a.download = `荫时-日照退让决策证据简报-${report.snapshotId}.html`;
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));

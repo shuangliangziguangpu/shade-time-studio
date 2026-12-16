@@ -33,7 +33,7 @@ footer{border-top:1px solid #cdd7cd;padding-top:8px}nav{padding:10px 0 0;justify
 @media print{html,body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{margin:0;box-shadow:none;width:auto}nav,details{display:none}article{padding-bottom:0}}
 `;
 
-export function reportHTML({ scene, constraints: c, report: r, candidate, explanation, image, minute }) {
+export function reportHTML({ scene, constraints: c, report: r, candidate, explanation, image, minute, mode = 'overlay', windowId }) {
   const { snapshotId: id, stats, infeasibleBoundary: boundary } = r;
   if (explanation && (explanation.snapshotId !== id || explanation.sceneVersion !== r.sceneVersion ||
       (explanation.recommendedCandidateId && explanation.recommendedCandidateId !== candidate.candidateId)))
@@ -60,11 +60,12 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
     : `起点 ${c.basePlan.toUpperCase()} · ${worst.windowId} 直射 ${worst.baselineMinutes} → ${worst.minutes} 分，约束余量 ${signed(worst.marginMinutes)} 分。${candidate.savedAreaVsLowering > 0 ? `比纯降层保留 ${fmt(candidate.savedAreaVsLowering)} ㎡。` : ''}`;
   const stamp = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
   const time = [Math.floor(minute / 60), Math.floor(minute % 60)].map(v => String(v).padStart(2, '0')).join(':');
+  const view = { before: '建前', a: '基线 A', b: '候选 B', overlay: 'A/B 叠影' }[mode];
   const half = Math.ceil(Math.min(24, ordered.length) / 2);
   return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>日照退让决策证据简报 · ${id}</title><style>${style}</style>
   <main><header><div><b>荫时　/　SHADETIME STUDIO</b><span>北京时间 · ${stamp}</span></div><h1>日照退让决策证据简报</h1></header>
   <article><div class="meta">${scene.date}　${scene.start}–${scene.end} 北京时间　·　纬度 ${scene.lat}°　经度 ${scene.lon}°　·　1 分钟中点采样　·　${scene.neighbors.length} 栋邻楼</div>
-  <figure><img style="height:${points.length <= 12 ? 350 : 232}px" alt="选定方案 B 与基线 A 三维叠影" src="${escape(image)}"><figcaption>${time}　/　${candidate.candidateId}　·　${escape(candidate.title)}</figcaption></figure>
+  <figure><img style="height:${points.length <= 12 ? 350 : 232}px" alt="${view} 三维视口" src="${escape(image)}"><figcaption>${time}　/　${view} · ${escape(windowId ?? worst.windowId)}　/　对比 ${candidate.candidateId} · ${escape(candidate.title)}</figcaption></figure>
   <div class="metrics"><div>建前 / A / B 楼面（㎡）<b>0 / ${fmt(area(scene.a))} / ${fmt(candidate.area)}</b></div><div>最不利保护窗 · ${worst.windowId}<b>${worst.minutes} 分</b></div><div>最小约束余量<b>${signed(worst.marginMinutes)} 分</b></div></div>
   <div class="section"><h2>01　逐窗直射 / 分钟</h2><small>粗体为保护窗 · 不含排除窗${points.length > 24 ? ' · 印刷列示重点 24 窗' : ''}</small></div>
   <div class="tables">${table(ordered.slice(0, half))}${table(ordered.slice(half, 24))}</div>

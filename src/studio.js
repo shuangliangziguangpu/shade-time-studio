@@ -33,7 +33,7 @@ let original = null;
 const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: s.sceneVersion });
 const drawer = createDecisionDrawer({
   source, preview, restore: restorePreview,
-  capture: () => ({ image: view.capture(), minute: s.minute }),
+  capture: () => ({ image: view.capture(), minute: s.minute, mode: s.mode, windowId: s.winId }),
   apply(item) {
     if (edit(d => { d.b = structuredClone(item.building); }, { selection: partBoxes(item.building).at(-1).id })) {
       mode('overlay');
@@ -53,7 +53,7 @@ const drawer = createDecisionDrawer({
 function preview(item, chip) {
   hover = null;
   timeline.pause();
-  original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed,
+  original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan,
     winId: s.winId, minute: s.minute, selection: s.selection, showHandles: s.showHandles };
   s.scene = previewScene(original.scene, item);
   s.result = analyze(s.scene);

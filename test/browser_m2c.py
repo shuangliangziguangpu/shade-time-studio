@@ -104,6 +104,41 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#duration b')).to_have_text('182')
         self.shot('04-stale')
 
+    def test_export_restores_unpreviewed_edits_and_handles_capture_failure(self):
+        p = self.page
+        p.click('[data-action=quick-n][data-value="4"]')
+        p.click('#fan')
+        self.solve()
+        expect(p.locator('#area b')).to_have_text('720')
+        with p.expect_download() as download:
+            p.click('[data-do=export]')
+        expect(p.locator('#area b')).to_have_text('720', timeout=500)
+        expect(p.locator('#pin')).to_be_enabled()
+        expect(p.locator('#fan')).to_have_attribute('aria-pressed', 'false')
+        expect(p.locator('.dc-card.selected')).to_have_count(0)
+        expect(p.locator('[data-do=restore]')).to_have_count(0)
+        self.assertIn('0 / 800 / 700', download.value.path().read_text(encoding='utf-8'))
+        p.evaluate("() => { document.querySelector('#world').toDataURL = () => { throw Error('capture failed') } }")
+        p.click('[data-do=export]')
+        expect(p.locator('#dc-message')).to_contain_text('导出失败')
+        expect(p.locator('#area b')).to_have_text('720')
+        expect(p.locator('.dc-card.selected')).to_have_count(0)
+        expect(p.locator('#fan')).to_have_attribute('aria-pressed', 'false')
+
+    def test_export_keeps_existing_evidence_mode(self):
+        p = self.page
+        self.solve()
+        p.locator('[data-mode-ref=a]').last.click()
+        expect(p.locator('[data-mode=a]')).to_have_attribute('aria-pressed', 'true')
+        before = p.inner_text('#dc-reading')
+        with p.expect_download() as exported:
+            p.click('[data-do=export]')
+        self.assertIn('基线 A · N1-1F-W2', exported.value.path().read_text(encoding='utf-8'))
+        self.assertEqual(p.inner_text('#dc-reading'), before)
+        expect(p.locator('[data-mode=a]')).to_have_attribute('aria-pressed', 'true')
+        expect(p.locator('.dc-card.selected')).to_have_count(1)
+        expect(p.locator('[data-do=restore]')).to_be_enabled()
+
     def test_compact_layout_and_apply(self):
         p = self.page
         p.click('#dc-close')
