@@ -107,3 +107,54 @@ test('证据即使来自原始报告，未进入本次下发的 16 条证据也�
   rejected(() => validateComparison({ recommendedCandidateId: selected.candidateId,
     summary: '建议复核遮挡。', evidenceChips: [chipOf(last)] }, truncated));
 });
+
+const compareText = summary => validateComparison({ recommendedCandidateId: selected.candidateId,
+  summary, evidenceChips: [chipOf(selected.evidenceAnchors[0])] }, selected);
+const negotiateText = (summary, suggestion = '保留楼面，先讨论日照缺口。') => validateNegotiation({ summary,
+  relaxationOptions: [{ boundaryCandidateId: boundary.bestWithinArea.candidateId, suggestion }] }, boundary);
+
+// Vary only the text: an otherwise valid binding must never rescue an invalid claim.
+const attacks = {
+  '越界数字与错误量纲': ['增加９９９．８分钟。', '直射增加 ９９９ 分。', '日照增加 700·分钟。',
+    '多出 298、平方米。', '多出 182 天。', '有 182 扇窗。', '调高 ５‰。', '楼面 700.0.0 ㎡。',
+    '保留 800/800 平方米。', '减少 １００．０００００００００００００００１㎡。', '增加九百九十九分。', '提高玖佰玖拾玖平方米。'],
+  '冒名实体与伪时刻': ['复核 AN1-1F-W2。', '遮挡来自 BP_BASE。', '改看 N1-1F-W2A。',
+    '来自Ｎ９－１Ｆ－Ｗ９。', '改看 N1-1F-W２\u200b。', '来自 N1-1F-Ｗ８。', '由 P_FAKE 遮挡。',
+    '复核伪窗 Ν1-1F-W2。', '建议查看 10:16:58。', '请看 09:36.182。', '改用 CAND_98。',
+    '乱码窗号 N1-1F-W2\uFFFD。', '改看 ４８０ 号窗。', '检查 N1-1F-W2-А。', '复核 ΑN1-1F-W2。',
+    '核对 P_BASE-A。', '建议在 10:16 后看伪造窗号 N1-1F-W2-B。'],
+  '禁词拆写和越权推论': ['保证通过规划审·批。', '符合规 范且必然合／规。', '提 高 售、价。', '室，内采-光更佳。',
+    '住户健\u200d康更好。', '保证通、过。', '规划审\u0301批已有保障。', '房·价会上涨。'],
+  '伪达标及双重否定': ['硬约束均已达·标。', '两项约束均已达成。', '面积和直射已同时符合要求。',
+    '已找到同时满、足全部条件的方案。', '已找到可、行解。', '并非无法同时满足。', '不是没有可行解。',
+    '两项要求均能兼顾。', '已经全部过线。', '全部约束都已通过。', '所有目标均已实现。',
+    '并非没有同时满足要求的方案。', '并不是无法兼得。', '达\u200b标。', '全部约束已同步达到。'],
+};
+
+for (const [kind, texts] of Object.entries(attacks)) {
+  test(`2D · ${kind}：对比正文、谈判摘要和单边建议逐项拦截`, () => {
+    const accepted = [];
+    for (const text of texts) {
+      for (const check of [compareText, negotiateText, t => negotiateText('日照和面积需要取舍。', t)]) {
+        try { check(text); accepted.push(text); }
+        catch (e) { assert.equal(e.code, 'AI_PROTOCOL_REJECTED'); }
+      }
+    }
+    assert.deepEqual([...new Set(accepted)], []);
+  });
+}
+
+test('2D · 正常引用、否定与条件式建议不误拦；否定后的第二句仍须核验', () => {
+  for (const text of ['顶段北退５米后，Ｎ１－１Ｆ－Ｗ２直射由１８２分钟增至２９８分钟。',
+    '从 182 增至 298 分钟；请比较基线 A 与候选 B。', '请在 10:16 核对 P_BASE 的遮挡。']) {
+    assert.equal(compareText(text).summary, text);
+  }
+  for (const text of ['尚未找到可行方案，建议先讨论楼面底线。', '两项目标目前无法兼得。',
+    '目前没有同时满足两项约束的方案。', '若优先满足日照要求，需再讨论面积。']) {
+    assert.equal(negotiateText(text).summary, text);
+    rejected(() => negotiateText(text + '但已有可行解。'));
+  }
+  rejected(() => compareText(`建议采用 A${selected.candidateId}。`));
+  rejected(() => negotiateText('保住面积，复核最差窗。', `改用 ${boundary.bestMeetingSun.candidateId}。`));
+  rejected(() => negotiateText('保住面积，复核最差窗。', '可再让出６０㎡。'));
+});

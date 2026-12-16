@@ -133,3 +133,32 @@ test('仅回环 HTTP：静态白名单、五条路由、JSON 类型、字节上�
     assert.deepEqual(await response.json(), { error: 'AI_UNAVAILABLE' });
   }
 });
+
+test('2D · 模型越界不可回显：回环接口两链仅返回统一 502，确定性事实不变', async t => {
+  let invalid;
+  const server = studioServer({ configured: true, model: 'local-mock', complete: async (_, facts) =>
+    facts.selected ? { recommendedCandidateId: facts.selected.candidateId, summary: invalid, evidenceChips: facts.chips.slice(0, 1) }
+      : { summary: '当前面积和时长存在冲突。', relaxationOptions: [{ boundaryCandidateId: facts.options[0].boundaryCandidateId, suggestion: invalid }] }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const post = (path, data) => fetch(`http://127.0.0.1:${server.address().port}/api/${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  });
+  for (const minArea of [680, 760]) {
+    const data = { ...input, constraints: { ...constraints, minArea } };
+    const initial = await (await post('solver/run', data)).json();
+    const bound = { ...data, snapshotId: initial.snapshotId };
+    if (minArea === 680) bound.selectedCandidateId = initial.candidates[0].candidateId;
+    const route = minArea === 680 ? 'ai/explain-comparison' : 'ai/negotiate-infeasible';
+    for (invalid of ['可以增加９９９分钟。', '请核对窗号 N9-1F-W9。', '提升售·价。', '已经全部过线。']) {
+      const response = await post(route, bound);
+      assert.equal(response.status, 502);
+      assert.deepEqual(await response.json(), { error: 'AI_PROTOCOL_REJECTED' });
+    }
+    const after = await (await post('solver/run', data)).json();
+    assert.equal(after.snapshotId, initial.snapshotId);
+    assert.deepEqual(after.candidates, initial.candidates);
+    assert.deepEqual(after.infeasibleBoundary, initial.infeasibleBoundary);
+  }
+});
