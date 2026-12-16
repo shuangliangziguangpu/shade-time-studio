@@ -30,8 +30,10 @@ const buttonState = (attr, value) =>
   all(`[data-${attr}]`).forEach((button) =>
     button.setAttribute('aria-pressed', button.dataset[attr] === value)
   );
-function select(selection, winId) {
+function select(selection, winId, showHandles = !winId) {
   s.selection = selection;
+  // Explicit segment picks (drawer or canvas) expand the same handles. A window pick only inspects.
+  s.showHandles = showHandles;
   if (winId) s.winId = winId;
   sync();
 }
@@ -110,7 +112,10 @@ function edit(mutate, options = {}) {
   timeline.pause();
   if (JSON.stringify(s.scene.b) !== JSON.stringify(draft.b) && ['a', 'before'].includes(s.mode))
     s.mode = 'overlay';
-  if ('selection' in options) s.selection = options.selection;
+  if ('selection' in options && options.selection !== s.selection) {
+    s.selection = options.selection;
+    s.showHandles = false;
+  }
   if ('winId' in options) s.winId = options.winId;
   s.scene = draft;
   s.result = result;
@@ -221,6 +226,7 @@ function load(scene) {
     minute: Math.min(minuteOfDay(scene.end), Math.max(720, minuteOfDay(scene.start))),
     winId: 'N1-1F-W2',
     selection: partBoxes(scene.b).at(-1)?.id,
+    showHandles: false,
     mode: 'overlay',
     view: 'oblique',
     fan: true,

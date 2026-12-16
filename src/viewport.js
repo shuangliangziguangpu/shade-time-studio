@@ -56,7 +56,6 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   let width = 1,
     height = 1,
     auto = true,
-    showHandles = false,
     oldPlate = '',
     oldComposition = '',
     oldView = '';
@@ -96,16 +95,21 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     const look = camera.getWorldDirection(new V());
     for (const t of tagList) {
       const v = screen(t.point),
-        x = v.x + (t.dx || 0),
-        y = v.y + (t.dy || 0);
+        x = v.x + (t.dx || 0);
+      let y = v.y + (t.dy || 0);
       if (!t.width) {
         t.width = t.el.offsetWidth;
         t.height = t.el.offsetHeight;
       }
-      const l = x - t.width / 2,
-        r = l + t.width,
-        u = y - t.height / 2,
-        b = u + t.height;
+      const l = x - t.width / 2, r = l + t.width;
+      const fits = (cy) => !placed.some(([left, top, right, bottom]) =>
+        r > left && l < right && cy + t.height / 2 > top && cy - t.height / 2 < bottom);
+      // A setback can project the east handle directly onto the plan's move handle.
+      if (t.handle && !fits(y)) {
+        y = [y + 28, y - 28, y + 56, y - 56].find((cy) =>
+          cy > 52 + t.height / 2 && cy < height - 6 - t.height / 2 && fits(cy)) ?? y;
+      }
+      const u = y - t.height / 2, b = u + t.height;
       const hide =
         v.z > 1 ||
         v.z < -1 ||
@@ -114,7 +118,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
         u < 52 ||
         b > height - 6 ||
         (t.face && t.face.dot(look) > -0.03) ||
-        (!t.handle && placed.some((p) => r > p[0] && l < p[2] && b > p[1] && u < p[3]));
+        (!t.handle && !fits(y));
       t.el.style.visibility = hide ? 'hidden' : 'visible';
       if (hide) continue;
       if (t.arrow) {
@@ -278,18 +282,17 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   function choose(p) {
     if (!p) return;
     if (p.window) {
-      showHandles = false;
       select(p.window.buildingId, p.window.id);
     } else if (p.part) {
       const w = s.result.windows.find((w) => w.buildingId === p.part);
-      showHandles = true;
-      select(p.part, w?.id);
+      select(p.part, w?.id, true);
     }
   }
   function handles() {
     const el = addTag('model');
     const part = objects.find((p) => p.id === s.selection);
     if (!part || s.shown !== 'b') return;
+    const { showHandles } = s;
     const b = part.neighbor ?? s.scene.b,
       mid = center(part);
     const create = (point, key, title, caption = '', dx = 0, dy = 0) => {
@@ -332,7 +335,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       }
     }
     if (showHandles && s.view !== 'plan')
-      create(new V(mid.x, part.maxY + 0.36, mid.z), 'floors', '上下拖动调整层数', '层数', 0, -2);
+      create(new V(mid.x, part.maxY + 0.36, mid.z), 'floors', '上下拖动调整层数', '层数', 0, -19);
   }
   const onGround = (e) => rayFromEvent(e).intersectPlane(new T.Plane(top, 0), new V());
   function beginDrag(e, key, part, anchor) {
@@ -458,7 +461,6 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     }
     const layout = s.scene.neighbors.map((n) => n.id).join() + Boolean(s.scene.b);
     if (!camera) resize();
-    if (layout !== oldComposition) showHandles = false;
     if (oldView !== s.view || layout !== oldComposition) {
       frameScene();
       oldComposition = layout;
