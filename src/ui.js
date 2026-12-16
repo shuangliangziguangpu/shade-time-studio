@@ -36,6 +36,10 @@ export function flag(s, win) {
 }
 export const fmt = (n) => String(+n.toFixed(2));
 export const signed = (n) => (n > 0 ? '+' : '') + fmt(n);
+export function baseOnlyHint({ scene, shown, result, winId, ray, coarse }) {
+  return !coarse && ray.blockerId === 'P_BASE' && scene[shown]?.segments.length >= 2 &&
+    !result[shown][winId].blockers.includes('P_TOP');
+}
 export const label = (id) =>
   ({
     P_BASE: '基座段',

@@ -510,6 +510,13 @@ footer,
   color: var(--green);
   font-size: 13px;
 }
+#instant .base-only {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  color: #29584e;
+  background: #e8efed;
+  border-radius: 5px;
+}
 #instant i svg {
   width: 14px;
   color: #be790c;
@@ -921,7 +928,10 @@ footer {
   border-radius: 6px;
 }
 .tag.level.blocked {
-  background: #b64c2d;
+  background: #c44627;
+}
+.tag.level.lower {
+  background: #376d64;
 }
 .tag.muted {
   background: #e6f3e7ed;

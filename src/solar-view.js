@@ -132,14 +132,15 @@ export function mainRay(group, s, objects, tag) {
     );
     guide.material.depthTest = false;
     guide.renderOrder = 7;
-    const guideColor = edge.over ? 0x105747 : 0xbf4829;
+    const tone = edge.over ? 'clear' : edge.part === 'P_TOP' ? 'blocked' : 'lower';
+    const guideColor = edge.over ? 0x134639 : color;
     if (Math.abs(edge.roof - edge.height) > 0.02) beam(group, point, roof, 0.045, guideColor);
     if (s.view === 'section') {
       tag(roof, `顶高 ${fmt(edge.roof)} m`, 'measurement', { priority: 7, dy: -28, dx: -55 });
-      tag(point, `前缘 ${edge.height.toFixed(2)} m`, 'level ' + (edge.over ? '' : 'blocked'), {
+      tag(point, `前缘 ${edge.height.toFixed(2)} m`, `level ${tone}`, {
         priority: 8,
         dy: -24,
-        dx: 57,
+        dx: 82,
       });
       tag(p, `窗点 ${fmt(s.win.y)} m`, 'measurement', { dy: 22, priority: 5 });
     }

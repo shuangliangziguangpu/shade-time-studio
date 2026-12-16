@@ -3,7 +3,7 @@ import { minuteOfDay } from './engine/scene.js';
 import { createEditor } from './editor.js';
 import { createTimeline } from './timeline.js';
 import { createViewport } from './viewport.js';
-import { icon, flag, label, edgeReading, fmt, signed } from './ui.js';
+import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed } from './ui.js';
 
 const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
@@ -59,6 +59,9 @@ function refreshClock() {
     <strong>${ray.hit ? '命中 · ' : ''}${label(ray.blockerId)}</strong>` +
     (edge
       ? `<div><span>${label(edge.part)}前缘 ${edge.height.toFixed(2)} m</span><span>顶高 ${fmt(edge.roof)} m</span></div>`
+      : '') +
+    (s.win && baseOnlyHint(s)
+      ? '<p class="base-only">本时段该窗未被顶段遮挡，仅退顶段不能增加直射时长。</p>'
       : '');
 }
 function setTime(minute) {
