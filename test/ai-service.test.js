@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { preset } from '../src/engine/index.js';
 import { createAiClient } from '../server/ai-client.js';
 import { createAiService } from '../server/ai-service.js';
+import { studioServer } from '../server.js';
 
 const scene = preset();
 const constraints = { basePlan: 'a', protectedWindowIds: [], minDirectMinutes: 240, maxLossMinutes: null,
@@ -86,4 +87,25 @@ test('供应商只用注入的模拟传输：JSON、超时、取消、异常和�
   await assert.rejects(waiting, { code: 'AI_CANCELLED' });
   await assert.rejects(client(async () => { throw Error('sensitive detail'); }).complete('test', {}), { message: 'AI_UNAVAILABLE' });
   await assert.rejects(client(async () => Response.json({})).complete('test', {}), { code: 'AI_PROTOCOL_REJECTED' });
+});
+
+test('仅回环 HTTP：静态白名单、五条路由、JSON 类型、字节上限及离线错误码', async t => {
+  const server = studioServer(createAiClient({ apiKey: '' }));
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (path, body, type = 'application/json') => fetch(base + '/api/' + path,
+    { method: 'POST', headers: { 'Content-Type': type }, body: JSON.stringify(body) });
+  assert.equal((await fetch(base + '/')).status, 200);
+  assert.equal((await fetch(base + '/server/ai-client.js')).status, 404);
+  assert.equal((await (await fetch(base + '/api/health')).json()).aiConfigured, false);
+  assert.equal((await (await post('solver/run', input)).json()).candidates[0].area, 700);
+  assert.equal((await post('solver/run', { ...input, area: 1 })).status, 400);
+  assert.equal((await post('solver/run', input, 'text/plain')).status, 415);
+  assert.equal((await post('solver/run', '窗'.repeat(22000))).status, 413);
+  for (const path of ['parse-constraints', 'explain-comparison', 'negotiate-infeasible']) {
+    const response = await post(`ai/${path}`, input);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: 'AI_UNAVAILABLE' });
+  }
 });
