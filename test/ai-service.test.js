@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { preset } from '../src/engine/index.js';
+import { createAiClient } from '../server/ai-client.js';
+import { createAiService } from '../server/ai-service.js';
+
+const scene = preset();
+const constraints = { basePlan: 'a', protectedWindowIds: [], minDirectMinutes: 240, maxLossMinutes: null,
+  minArea: 680, lockedEdges: ['S'], allowedActions: ['north_setback'], maxFloorCut: 0, preference: 'preserve_area' };
+const input = { scene, constraints, sceneVersion: 8 };
+function mocked(answer) {
+  const calls = [];
+  const client = { configured: true, model: 'local-mock', complete: async (_, facts) => {
+    calls.push(facts);
+    return answer(facts);
+  } };
+  return { service: createAiService(client), calls };
+}
+
+test('未配置时三链 503，求解不需要模型，health 只含公开字段', async () => {
+  const service = createAiService(createAiClient({ apiKey: '', fetchImpl: () => assert.fail('禁止外网') }));
+  assert.deepEqual(service.health(), { ok: true, mode: 'studio-m2', aiConfigured: false, modelConfigured: null });
+  assert.equal((await service.run(input)).candidates[0].area, 700);
+  for (const method of ['parse', 'explain', 'negotiate']) {
+    await assert.rejects(service[method](input), { code: 'AI_UNAVAILABLE', status: 503 });
+  }
+});
+
+test('转译只下发窗位和约束上下文，草案绑定版本与规范化快照，不改变场景', async () => {
+  const { service, calls } = mocked(() => ({ constraints, needsClarification: false, questions: [] }));
+  const draft = await service.parse({ scene, text: '只允许北退', sceneVersion: 8 });
+  assert.equal(draft.snapshotId, (await service.run(input)).snapshotId);
+  assert.equal(draft.sceneVersion, 8);
+  assert.equal(calls[0].windowIds.length, 9);
+  assert.equal(calls[0].scene, undefined);
+  assert.deepEqual(scene, preset());
+});
+
+test('服务端独立复算并绑定候选；篡改、旧快照、伪造字段与错链不触发模型', async () => {
+  const { service, calls } = mocked(f => ({ recommendedCandidateId: f.selected.candidateId,
+    summary: f.notes[0], evidenceChips: f.chips.slice(0, 1) }));
+  const r = await service.run(input), id = r.candidates[0].candidateId;
+  const request = { ...input, snapshotId: r.snapshotId, selectedCandidateId: id };
+  const response = await service.explain(request);
+  assert.equal(response.recommendedCandidateId, id);
+  assert.equal(response.snapshotId, r.snapshotId);
+  assert.equal(calls[0].selected.worstWindow.minutes, 298);
+  for (const patch of [{ minutes: 999 }, { model: 'x' }, { apiKey: 'x' }, { url: 'x' },
+    { scene: { ...scene, rank: 1 } }, { constraints: { ...constraints, area: 777 } }]) {
+    await assert.rejects(service.explain({ ...request, ...patch }), RangeError);
+  }
+  await assert.rejects(service.explain({ ...request, scene: { ...scene, date: '2026-02-01' } }), { code: 'SNAPSHOT_MISMATCH' });
+  await assert.rejects(service.explain({ ...request, selectedCandidateId: 'CAND_99' }), { code: 'CANDIDATE_MISMATCH' });
+  await assert.rejects(service.negotiate({ ...input, snapshotId: r.snapshotId }), { status: 409, code: 'STATUS_MISMATCH' });
+  assert.equal(calls.length, 1);
+});
+
+test('无解真实边界才进入谈判；非法回复拒收，程序事实仍可重取', async () => {
+  const { service } = mocked(f => ({ summary: f.notes[0], relaxationOptions: f.options.map(o => ({
+    boundaryCandidateId: o.boundaryCandidateId, suggestion: o.suggestions[0],
+  })) }));
+  const data = { ...input, constraints: { ...constraints, minArea: 760 } };
+  const { snapshotId } = await service.run(data);
+  const result = await service.negotiate({ ...data, snapshotId });
+  assert.equal(result.relaxationOptions.length, 2);
+  const invalid = mocked(() => ({ summary: '已满足全部约束' })).service;
+  await assert.rejects(invalid.negotiate({ ...data, snapshotId }), { code: 'AI_PROTOCOL_REJECTED' });
+  assert.equal((await invalid.run(data)).infeasibleBoundary.bestMeetingSun.area, 700);
+});
+
+test('供应商只用注入的模拟传输：JSON、超时、取消、异常和非法响应不得回显', async () => {
+  const client = fetchImpl => createAiClient({ apiKey: 'mock-only', fetchImpl, timeoutMs: 15 });
+  const ok = client(async (_, req) => {
+    assert.equal(req.redirect, 'error');
+    assert.equal(JSON.parse(req.body).response_format.type, 'json_object');
+    return Response.json({ choices: [{ message: { content: '{"ok":true}' } }] });
+  });
+  assert.deepEqual(await ok.complete('test', {}), { ok: true });
+  const delayed = client((_, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason));
+  }));
+  await assert.rejects(delayed.complete('test', {}), { code: 'AI_TIMEOUT' });
+  const cancel = new AbortController();
+  const waiting = delayed.complete('test', {}, cancel.signal);
+  cancel.abort();
+  await assert.rejects(waiting, { code: 'AI_CANCELLED' });
+  await assert.rejects(client(async () => { throw Error('sensitive detail'); }).complete('test', {}), { message: 'AI_UNAVAILABLE' });
+  await assert.rejects(client(async () => Response.json({})).complete('test', {}), { code: 'AI_PROTOCOL_REJECTED' });
+});
