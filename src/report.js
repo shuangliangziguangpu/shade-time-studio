@@ -64,13 +64,14 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
   return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>日照退让决策证据简报 · ${id}</title><style>${style}</style>
   <main><header><div><b>荫时　/　SHADETIME STUDIO</b><span>北京时间 · ${stamp}</span></div><h1>日照退让决策证据简报</h1></header>
   <article><div class="meta">${scene.date}　${scene.start}–${scene.end} 北京时间　·　纬度 ${scene.lat}°　经度 ${scene.lon}°　·　1 分钟中点采样　·　${scene.neighbors.length} 栋邻楼</div>
-  <figure><img alt="选定方案 B 与基线 A 三维叠影" src="${escape(image)}"><figcaption>${time}　/　${candidate.candidateId}　·　${escape(candidate.title)}</figcaption></figure>
+  <figure><img style="height:${points.length <= 12 ? 350 : 232}px" alt="选定方案 B 与基线 A 三维叠影" src="${escape(image)}"><figcaption>${time}　/　${candidate.candidateId}　·　${escape(candidate.title)}</figcaption></figure>
   <div class="metrics"><div>建前 / A / B 楼面（㎡）<b>0 / ${fmt(area(scene.a))} / ${fmt(candidate.area)}</b></div><div>最不利保护窗 · ${worst.windowId}<b>${worst.minutes} 分</b></div><div>最小约束余量<b>${signed(worst.marginMinutes)} 分</b></div></div>
   <div class="section"><h2>01　逐窗直射 / 分钟</h2><small>粗体为保护窗 · 不含排除窗${points.length > 24 ? ' · 印刷列示重点 24 窗' : ''}</small></div>
   <div class="tables">${table(ordered.slice(0, half))}${table(ordered.slice(half, 24))}</div>
   ${points.length > 24 ? `<details><summary>其余 ${points.length - 24} 窗（电子版）</summary>${table(ordered.slice(24))}</details>` : ''}
   <div class="section"><h2>02　${boundary ? '退让边界' : '候选复核'}</h2><small>检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 达标 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</small></div>
   <p>保护 ${protectedIds.size} 窗　直射 ≥ ${c.minDirectMinutes} 分　楼面 ≥ ${fmt(c.minArea)} ㎡　净损失 ${c.maxLossMinutes === null ? '不限' : `≤ ${c.maxLossMinutes} 分`}　锁边 ${c.lockedEdges.join(' / ') || '无'}</p>
+  <small>红线 ${fmt(scene.site.width)} × ${fmt(scene.site.depth)} m　·　窗点参考高 ${scene.neighbors.map(n => `${n.id} ${fmt(n.refHeight)} m`).join(' / ')}　·　起点 ${c.basePlan.toUpperCase()}</small>
   <div class="finding ${boundary ? 'bad' : ''}"><strong>${escape(finding)}</strong><p>${explanation ? 'AI 绑定解说' : '程序摘要'}｜${escape(details)}</p></div>
   <footer><span>城市近似坐标 · 简化正交盒体试算，仅限本轮离散候选。<br>不代表室内采光、现场实测或法定审批结论。</span><b>快照　${id}</b></footer>
   <nav>${link(decision, `ShadeTime-${id}`, '下载复算 JSON')}${link(serialize(shown), `ShadeTime-B-${id}`, '下载选定场景 JSON')}<span>在工作室导入复算 · Ctrl+P 打印 A4</span></nav></article></main></html>`;

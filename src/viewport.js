@@ -19,7 +19,7 @@ const badgeSlots = [
   [28, -23], [-28, -23], [28, 23], [-28, 23], [-46, -8], [46, -8], [0, 40], [0, -48],
 ];
 
-export function createViewport(canvas, labels, { edit, select, toggleWindow, notify }) {
+export function createViewport(canvas, labels, { edit, select, toggleWindow, notify, beginEdit }) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -93,7 +93,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   function positionLabels() {
     const placed = [];
     const overlay = document.querySelector('#evidence');
-    if (!overlay.hidden)
+    if (!overlay.hidden && overlay.offsetWidth)
       placed.push([
         overlay.offsetLeft - 4,
         overlay.offsetTop - 3,
@@ -196,6 +196,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     const wide =
       innerWidth > 1040 &&
       height > 430 &&
+      document.querySelector('#evidence').offsetWidth > 0 &&
       !document.querySelector('#evidence').classList.contains('folded') &&
       !!s.win;
     const freeWidth = width - (wide ? Math.min(width * 0.23, 206) : 0);
@@ -362,6 +363,9 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     if (e.button !== 0 || drag) return;
     e.preventDefault();
     e.stopPropagation();
+    beginEdit();
+    part = objects.find(p => p.id === part.id);
+    if (!part) return;
     const neighbor = part.neighbor,
       base = neighbor ?? s.scene.b;
     const index = neighbor
@@ -531,5 +535,16 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     auto = false;
     queue();
   }
-  return { sync, tick, reset, focus };
+  function capture() {
+    const ratio = renderer.getPixelRatio();
+    try {
+      renderer.setPixelRatio(Math.min(3, Math.max(ratio, 1800 / width), 4096 / Math.max(width, height)));
+      renderer.render(scene, camera);
+      return canvas.toDataURL('image/png');
+    } finally {
+      renderer.setPixelRatio(ratio);
+      queue();
+    }
+  }
+  return { sync, tick, reset, focus, capture };
 }
