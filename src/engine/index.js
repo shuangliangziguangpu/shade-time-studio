@@ -1,0 +1,125 @@
+import { Box3, Ray, Vector3 } from 'three';
+import SunCalc from 'suncalc';
+import { footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
+export { preset, partBoxes, area, windows, validate, serialize, deserialize } from './scene.js';
+
+// The coordinate frame, 5° guard and ray offset come from v1.5-provincial
+// (ff2a530, src/core/{sun,geometry}.js). Only analytical boxes cast shadows.
+function sun(scene, minute) {
+  const instant = Date.parse(`${scene.date}T00:00:00+08:00`) + minute * 60000;
+  const { altitude, azimuth } = SunCalc.getPosition(new Date(instant), scene.lat, scene.lon);
+  const direction = new Vector3(
+    -Math.cos(altitude) * Math.sin(azimuth),
+    Math.sin(altitude),
+    Math.cos(altitude) * Math.cos(azimuth)
+  );
+  const limit = altitude <= 0 ? 'NIGHT' : altitude < (5 * Math.PI) / 180 ? 'LOW' : null;
+  return { direction, altitude, limit };
+}
+
+function block({ id, minX, minY, minZ, maxX, maxY, maxZ }) {
+  return { id, box: new Box3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ)) };
+}
+
+function obstacles(scene, mode) {
+  const others = scene.neighbors.map((n) =>
+    block({
+      ...footprint(n),
+      id: n.id,
+      minY: 0,
+      maxY: n.floors * 3,
+    })
+  );
+  if (mode === 'before') return others;
+  if (mode !== 'a' && mode !== 'b') throw new RangeError('未知对比方案');
+  return others.concat(partBoxes(scene[mode]).map(block));
+}
+
+// A window is ON its own façade: exclude exactly that owner from the origin
+// check, and require the sun to be in front of its plane. Any other solid at
+// the origin invalidates the measurement, even if the sun is below the horizon.
+const NORMALS = {
+  S: new Vector3(0, 0, 1),
+  N: new Vector3(0, 0, -1),
+  E: new Vector3(1, 0, 0),
+  W: new Vector3(-1, 0, 0),
+};
+
+function caster(win, blocks) {
+  const origin = new Vector3(win.x, win.y, win.z);
+  const normal = NORMALS[win.face];
+  const candidates = blocks.filter((b) => b.id !== win.buildingId);
+  const invalid = candidates.some((b) => b.box.containsPoint(origin));
+  const ray = new Ray(),
+    hit = new Vector3();
+  return function cast({ direction, limit }, witness) {
+    if (invalid) return 'INVALID_ORIGIN';
+    if (limit) return limit;
+    if (direction.dot(normal) <= 0) return 'BACK';
+    ray.direction.copy(direction);
+    ray.origin.copy(origin).addScaledVector(direction, 1e-4);
+    let nearest = Infinity,
+      id = null;
+    for (const b of candidates) {
+      if (!ray.intersectBox(b.box, hit)) continue;
+      const distanceSq = hit.distanceToSquared(ray.origin);
+      if (distanceSq > 0 && distanceSq < nearest) {
+        nearest = distanceSq;
+        id = b.id;
+        if (witness) witness.copy(hit);
+      }
+    }
+    return id;
+  };
+}
+
+// Exact clock time is used for the moving ray and light fan. A timeline hover
+// can pass a half minute to read the very same midpoint used in the totals.
+export function trace(scene, mode, win, minute) {
+  if (!Number.isFinite(minute) || minute < 0 || minute > 1440) throw new RangeError('时刻无效');
+  const now = sun(scene, minute);
+  const hit = new Vector3(NaN, NaN, NaN);
+  const blockerId = caster(win, obstacles(scene, mode))(now, hit);
+  return {
+    direction: now.direction,
+    altitude: now.altitude,
+    blockerId,
+    hit: Number.isFinite(hit.x) ? hit : null,
+  };
+}
+
+function evaluate(points, blocks, samples, duration) {
+  const result = {};
+  for (const win of points) {
+    const cast = caster(win, blocks);
+    const blockers = new Array(duration);
+    let minutes = 0;
+    for (const sample of samples) {
+      const id = cast(sample);
+      if (sample.span === 1) blockers[sample.index] = id;
+      else blockers.fill(id, sample.index, sample.index + sample.span);
+      if (id === null) minutes += sample.span;
+      if (id === 'INVALID_ORIGIN') minutes = null;
+    }
+    result[win.id] = { minutes, blockers };
+  }
+  return result;
+}
+
+export function analyze(scene, step = 1) {
+  validate(scene);
+  if (step !== 1 && step !== 5) throw new RangeError('仅支持 1 分钟或拖动时 5 分钟中点采样');
+  const points = windows(scene);
+  const start = minuteOfDay(scene.start),
+    duration = minuteOfDay(scene.end) - start;
+  const samples = [];
+  for (let index = 0; index < duration; index += step) {
+    const span = Math.min(step, duration - index);
+    samples.push({ index, span, ...sun(scene, start + index + span / 2) });
+  }
+  const run = (mode) => evaluate(points, obstacles(scene, mode), samples, duration);
+  const before = run('before');
+  const a = scene.a ? run('a') : before;
+  const b = JSON.stringify(scene.a) === JSON.stringify(scene.b) ? a : scene.b ? run('b') : before;
+  return { windows: points, before, a, b };
+}

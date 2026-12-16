@@ -1,0 +1,321 @@
+import { analyze, area, deserialize, partBoxes, preset, serialize, trace } from './engine/index.js';
+import { minuteOfDay } from './engine/scene.js';
+import { createEditor } from './editor.js';
+import { createTimeline } from './timeline.js';
+import { createViewport } from './viewport.js';
+import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed } from './ui.js';
+
+const $ = (q) => document.querySelector(q),
+  all = (q) => document.querySelectorAll(q);
+all('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
+const s = { sceneVersion: 0, view: 'oblique', mode: 'overlay', shown: 'b', fan: true, minute: 720 };
+let hover = null,
+  noticeTimer;
+function notify(message, error = true) {
+  const toast = $('#notice');
+  toast.textContent = message;
+  toast.hidden = false;
+  toast.classList.toggle('error', error);
+  $('#stage').classList.toggle('invalid', error);
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    toast.hidden = true;
+    $('#stage').classList.remove('invalid');
+  }, 2600);
+}
+const editor = createEditor($('#editor'), { edit, select, notify });
+const timeline = createTimeline({ setTime, peek, mode });
+const view = createViewport($('#world'), $('#tags'), { edit, select, toggleWindow, notify });
+const buttonState = (attr, value) =>
+  all(`[data-${attr}]`).forEach((button) =>
+    button.setAttribute('aria-pressed', button.dataset[attr] === value)
+  );
+function select(selection, winId, showHandles = !winId) {
+  s.selection = selection;
+  // Explicit segment picks (drawer or canvas) expand the same handles. A window pick only inspects.
+  s.showHandles = showHandles;
+  if (winId) s.winId = winId;
+  sync();
+}
+function toggleWindow(id = s.winId) {
+  if (!id) return;
+  edit(
+    (scene) => {
+      const b = scene.neighbors.find((b) => id.startsWith(b.id + '-'));
+      b.excluded = b.excluded.includes(id) ? b.excluded.filter((w) => w !== id) : b.excluded.concat(id);
+    },
+    { winId: id }
+  );
+}
+function refreshClock() {
+  const point = s.win ?? { x: 0, y: 0, z: 0, face: 'S', buildingId: 'none' };
+  s.ray = trace(s.scene, s.shown, point, s.minute);
+  s.edge = edgeReading(s, s.ray);
+  const edge = s.edge,
+    ray = s.ray;
+  const stamp = new Date(Math.round(s.minute * 60000)).toISOString().slice(11, s.minute % 1 ? 19 : 16);
+  $('#instant').innerHTML =
+    `<div><b>${s.minute === 1440 ? '24:00' : stamp}</b><span>${icon('sun')} ${((ray.altitude * 180) / Math.PI).toFixed(1)}°</span></div>
+    <strong>${ray.hit ? '命中 · ' : ''}${label(ray.blockerId)}</strong>` +
+    (edge
+      ? `<div><span>${label(edge.part)}前缘 ${edge.height.toFixed(2)} m</span><span>顶高 ${fmt(edge.roof)} m</span></div>`
+      : '') +
+    (s.win && baseOnlyHint(s)
+      ? '<p class="base-only">本时段该窗未被顶段遮挡，仅退顶段不能增加直射时长。</p>'
+      : '');
+}
+function setTime(minute) {
+  hover = null;
+  s.minute = minute;
+  if (s.shown !== (s.mode === 'overlay' ? 'b' : s.mode)) return sync(false);
+  refreshClock();
+  timeline.tick(s);
+  view.tick(s);
+}
+function peek(shown, minute) {
+  if (shown) {
+    hover ??= { minute: s.minute };
+    hover.shown = shown;
+    s.minute = minute;
+  } else if (hover) {
+    s.minute = hover.minute;
+    hover = null;
+  } else return;
+  if (
+    s.shown !== (shown ?? (s.mode === 'overlay' ? 'b' : s.mode)) ||
+    s.overlay !== (!shown && s.mode === 'overlay')
+  )
+    sync(false);
+  else {
+    refreshClock();
+    timeline.tick(s);
+    view.tick(s);
+  }
+}
+function mode(m) {
+  hover = null;
+  timeline.pause();
+  s.mode = m;
+  sync(false);
+}
+function edit(mutate, options = {}) {
+  const draft = structuredClone(s.scene);
+  let result, coarse;
+  try {
+    mutate(draft);
+    coarse = Boolean(options.coarse && s.result.windows.length > 30);
+    result = analyze(draft, coarse ? 5 : 1);
+  } catch (e) {
+    notify(e.message);
+    return false;
+  }
+  const same = JSON.stringify(s.scene) === JSON.stringify(draft);
+  if (same && s.coarse === coarse) return true;
+  hover = null;
+  timeline.pause();
+  if (JSON.stringify(s.scene.b) !== JSON.stringify(draft.b) && ['a', 'before'].includes(s.mode))
+    s.mode = 'overlay';
+  if ('selection' in options && options.selection !== s.selection) {
+    s.selection = options.selection;
+    s.showHandles = false;
+  }
+  if ('winId' in options) s.winId = options.winId;
+  s.scene = draft;
+  s.result = result;
+  s.coarse = coarse;
+  if (!same) s.sceneVersion++;
+  s.changed = JSON.stringify(draft.a) !== JSON.stringify(draft.b);
+  s.minute = Math.min(minuteOfDay(draft.end), Math.max(minuteOfDay(draft.start), s.minute));
+  sync();
+  return true;
+}
+function sync(rebuild = true) {
+  s.shown = hover?.shown ?? (s.mode === 'overlay' ? 'b' : s.mode);
+  s.overlay = !hover && s.mode === 'overlay';
+  const { scene, result, shown } = s;
+  const parts = partBoxes(scene.b);
+  if (!parts.some((p) => p.id === s.selection) && !scene.neighbors.some((n) => n.id === s.selection))
+    s.selection = parts.at(-1)?.id ?? scene.neighbors[0]?.id ?? null;
+  s.win =
+    result.windows.find((w) => w.id === s.winId) ??
+    result.windows.find((w) => w.buildingId === s.winId?.split('-')[0]) ??
+    result.windows[0];
+  s.winId = s.win?.id ?? null;
+  s.worst = result.windows
+    .filter((w) => !w.excluded && result[shown][w.id].minutes !== null)
+    .sort((a, b) => result[shown][a.id].minutes - result[shown][b.id].minutes);
+  const below = s.worst.filter((w) => result[shown][w.id].minutes < scene.threshold);
+  $('#count').innerHTML = `<b>${below.length}</b> / ${s.worst.length} 窗`;
+  $('#worst').disabled = !s.worst.length;
+  $('#worst').title = `低于 ${scene.threshold} 分钟 · 定位直射最短的窗位`;
+  const eligible = s.changed && shown === 'b';
+  const delta = (num, unit, neg = false) =>
+    `<span class="delta ${!num ? 'zero' : neg ? 'neg' : ''}">${signed(num)} ${unit}</span>`;
+  const size = area(scene[shown]),
+    aSize = area(scene.a),
+    diff = size - aSize;
+  $('#area').innerHTML =
+    `<b>${fmt(size)}</b> ㎡ ` +
+    (eligible
+      ? delta(diff, '㎡', diff < 0) + (aSize ? `<small>${fmt((100 * size) / aSize)}%</small>` : '')
+      : '');
+  $('#area').title =
+    '估算楼面为各层矩形面积之和' + (aSize ? `，相对 A 保留 ${fmt((100 * size) / aSize)}%` : '');
+  $('#restore').disabled = !s.changed;
+  $('#pin').disabled = !s.changed || shown !== 'b';
+  $('#evidence').hidden = !s.win;
+  $('#metric-label').textContent =
+    `${s.win?.id ?? '选中窗'} · ${{ a: '基线 A', before: '建前', b: '当前' }[shown]}直射`;
+  $('#duration').innerHTML = '<b>—</b> 分钟';
+  if (s.win) {
+    const id = s.winId;
+    const { minutes, blockers } = result[shown][id],
+      gain = minutes - result.a[id].minutes;
+    $('#duration').innerHTML =
+      `<b>${minutes ?? '—'}</b> 分钟 ` + (eligible && minutes !== null ? delta(gain, '', gain < 0) : '');
+    $('#point').textContent = id;
+    const [color, text] = flag(s, s.win);
+    $('#status').style.setProperty('--flag', color);
+    $('#status').textContent = `${text} · 参考 ${scene.threshold} 分`;
+    $('#totals').innerHTML = ['before', 'a', 'b']
+      .map(
+        (m, i) =>
+          `<div class="${m === shown ? 'active' : ''}"><small>${['建前', '基线 A', '当前 B'][i]}</small><b>${result[m][id].minutes ?? '—'}</b></div>`
+      )
+      .join('<i></i>');
+    $('#totals').title = '直射时长（分钟）';
+    const tally = new Map();
+    for (const key of blockers) if (key) tally.set(key, (tally.get(key) ?? 0) + 1);
+    $('#breakdown').innerHTML =
+      Array.from(
+        tally,
+        ([key, n]) =>
+          `<div><span style="background:${key === 'P_TOP' ? 'var(--red)' : 'var(--mist)'}"></span> ${label(key)}${/^P_|^N\d/.test(key) ? '遮挡' : ''}<b>${n} 分钟</b></div>`
+      ).join('') || '本时段全程直射';
+    $('#exclude').textContent = s.win.excluded ? '重新纳入统计' : '排除此窗';
+  }
+  buttonState('mode', hover?.shown ?? s.mode);
+  buttonState('view', s.view);
+  $('#fan').setAttribute('aria-pressed', s.fan);
+  $('#fan').disabled = !s.win;
+  const empty = !scene.b && !scene.neighbors.length;
+  $('#blank').hidden = !empty;
+  if (empty)
+    $('#blank').innerHTML =
+      '<b>从一栋邻楼开始</b><p>放置北侧邻楼　→　搭建拟建楼　→　拖动退台看日照</p><button>＋ 放置北侧邻楼</button>';
+  $('#tip').textContent = empty
+    ? ''
+    : !scene.b
+      ? '在左侧放置拟建楼，查看日照变化'
+      : s.view === 'section'
+        ? '剖面投影 · 选中窗位的光线与楼段前缘'
+        : s.view === 'plan'
+          ? '拖动楼体平移 · 滚轮缩放'
+          : '拖动旋转 · 滚轮缩放 · 点选窗位或楼段';
+  refreshClock();
+  editor.sync(s);
+  if (rebuild) timeline.sync(s);
+  else timeline.tick(s);
+  view.sync(s);
+}
+function load(scene) {
+  const result = analyze(scene);
+  hover = null;
+  timeline.pause();
+  Object.assign(s, {
+    scene,
+    result,
+    sceneVersion: s.sceneVersion + 1,
+    minute: Math.min(minuteOfDay(scene.end), Math.max(720, minuteOfDay(scene.start))),
+    winId: 'N1-1F-W2',
+    selection: partBoxes(scene.b).at(-1)?.id,
+    showHandles: false,
+    mode: 'overlay',
+    view: 'oblique',
+    fan: true,
+    coarse: false,
+    changed: JSON.stringify(scene.a) !== JSON.stringify(scene.b),
+  });
+  sync();
+  view.reset(s);
+  $('#editor').scrollTop = 0;
+}
+$('#blank').onclick = () => $('#editor [data-action="add-neighbor"]')?.click();
+$('#preset').onchange = (e) => load(preset(+e.target.value));
+$('#worst').onclick = () => {
+  const w = s.worst[0];
+  if (w) {
+    select(w.buildingId, w.id);
+    view.focus(w);
+  }
+};
+$('#exclude').onclick = () => toggleWindow();
+$('#pin').onclick = () => {
+  if (
+    edit((d) => {
+      d.a = structuredClone(d.b);
+    })
+  )
+    notify('当前拟建方案已保存为基线 A', false);
+};
+$('#restore').onclick = () => {
+  if (
+    edit(
+      (d) => {
+        d.b = structuredClone(d.a);
+      },
+      { selection: partBoxes(s.scene.a).at(-1)?.id }
+    )
+  )
+    notify('已还原基线 A', false);
+};
+$('#fan').onclick = () => {
+  s.fan = !s.fan;
+  sync(false);
+};
+$('#minimize').onclick = () => {
+  const folded = $('#evidence').classList.toggle('folded');
+  $('#minimize').setAttribute('aria-label', folded ? '展开窗位分析' : '折叠窗位分析');
+};
+$('#collapse').onclick = () => {
+  const closed = $('#workspace').classList.toggle('closed');
+  $('#collapse').title = closed ? '展开参数面板' : '折叠参数面板';
+  $('#collapse').setAttribute('aria-label', $('#collapse').title);
+};
+all('[data-mode]').forEach((el) => (el.onclick = () => mode(el.dataset.mode)));
+all('[data-view]').forEach(
+  (el) =>
+    (el.onclick = () => {
+      s.view = el.dataset.view;
+      buttonState('view', s.view);
+      view.reset(s);
+      sync(false);
+    })
+);
+$('#reset').onclick = () => view.reset(s);
+$('#save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = `ShadeTime-${s.scene.date}.json`;
+  a.href = URL.createObjectURL(new Blob([serialize(s.scene)], { type: 'application/json' }));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  notify('已导出场景和 A/B 几何参数', false);
+};
+$('#open').onclick = () => $('#file').click();
+$('#file').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  try {
+    if (file.size > 131072) throw Error('场景文件过大');
+    const scene = deserialize(await file.text());
+    load(scene);
+    $('#preset').value = '4';
+    notify('已导入并重新计算全部窗位', false);
+  } catch (error) {
+    notify(error.message);
+  }
+};
+if (innerWidth <= 900) $('#collapse').click();
+if (innerWidth <= 1040 || innerHeight < 635) $('#minimize').click();
+load(preset(1));

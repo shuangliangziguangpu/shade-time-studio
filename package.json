@@ -1,0 +1,15 @@
+{
+  "name": "shadetime-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-reporter=spec"
+  },
+  "dependencies": {
+    "suncalc": "file:vendor/suncalc-1.9.0.tgz",
+    "three": "file:vendor/three-0.160.0.tgz"
+  }
+}
