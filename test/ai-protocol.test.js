@@ -25,6 +25,15 @@ test('转译：合法草案与歧义澄清；忽略外部诉求、越界窗、�
   }
 });
 
+test('2D · 外部诉求保留澄清，不以解释能力为由放宽禁词或允许陈述句', () => {
+  const text = '保留日照并离地铁更近，可以预测房价吗？';
+  const draft = { constraints, needsClarification: true, questions: ['是否暂不考虑地铁距离与房价预测，仅讨论日照和楼面约束？'] };
+  assert.deepEqual(validateDraft(draft, scene, text), draft);
+  for (const question of ['不能预测或承诺售价，是否继续？', '可改善室内采光吗？', '无法评估地铁距离。']) {
+    rejected(() => validateDraft({ ...draft, questions: [question] }, scene, text));
+  }
+});
+
 test('对比：候选和证据必须属于同一个选择，逐字段匹配；拒绝审批、健康、售价和编造数字', () => {
   const chip = chipOf(selected.evidenceAnchors[0]);
   const valid = { recommendedCandidateId: selected.candidateId, summary: '建议先核对遮挡变化，再权衡楼面代价。', evidenceChips: [chip] };

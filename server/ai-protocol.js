@@ -30,7 +30,9 @@ export const prompts = {
 minDirectMinutes 最低直射，maxLossMinutes 相对建前最大净损失（均为整数分钟，后者可为 null）；minArea 是楼面下限；
 lockedEdges 只能取 N/S/E/W，allowedActions 非空，只能取 north_setback 北退、side_setback 侧退、shift_ew 东西平移、shift_s 南移、lower_floors 减层；
 maxFloorCut 为 0 至 4 整数。preference 取 preserve_area、maximize_margin 或 minimal_change。
-有歧义、未知窗号、非本工具诉求或需换算数字时必须设 needsClarification 为 true 并提出问题，否则 questions 为空。不要回答问题或改变场景。`,
+有歧义、未知窗号、非本工具诉求或需换算数字时必须设 needsClarification 为 true 并提出问题，否则 questions 为空。不要回答问题或改变场景。
+questions 每项只能写一个以问号结尾的简短问题，不解释能力、不复述禁词。地铁距离和房价预测不属于退让动作；
+若同时提及二者，直接问“是否暂不考虑地铁距离与房价预测，仅讨论日照和楼面约束？”；不得将地铁距离擅自转成平移或指定方向。`,
   explain: `${narration}
 结合 selected 的动作、实际遮挡、最不利窗的变化与楼面取舍解释原因，提示余量风险。不要把命中时长等同于日照损失。
 输出 {"recommendedCandidateId":选定ID,"summary":不超过160字的对比解说,"evidenceChips":[从 chips 原样复制的证据对象]}。
