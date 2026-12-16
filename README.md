@@ -36,3 +36,5 @@ npm start
 本地安装包为 Three.js 0.160.0（MIT）和 SunCalc 1.9.0（BSD-2-Clause），SHA-512 与省赛锁文件一致。上游许可正文保存在对应 tgz 的 `package/LICENSE` 及安装后的 `node_modules/{three,suncalc}/LICENSE`。
 
 省赛版的源码、测试和开发证据保存在 [v1.5-provincial](https://github.com/shuangliangziguangpu/shade-time-studio/tree/v1.5-provincial) 标签中。需要复现时，请在独立目录检出该版本并按其 README 操作。
+
+当前国赛版所继承省赛核心能力的 Prompt 溯源与脱敏完整记录见 [docs/evidence/provincial-prompts/README.md](docs/evidence/provincial-prompts/README.md)（包含 [五条真实 AI 开发链](docs/evidence/provincial-prompts/ShadeTime_三条核心AI开发链.md) 与 [省赛真实开发 Prompt 完整记录](docs/evidence/provincial-prompts/ShadeTime_真实开发Prompt完整记录.md)）。
