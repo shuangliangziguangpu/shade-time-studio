@@ -168,6 +168,25 @@ class DecisionDrawer(unittest.TestCase):
         p.click('#restore')
         expect(p.locator('#area b')).to_have_text('800')
 
+    def test_translation_distinguishes_moved_area_from_net(self):
+        p = self.page
+        p.select_option('#preset', '2')
+        p.click('[data-group=shape] > summary')
+        x = p.locator('[data-field="b.x"]')
+        x.fill('4')
+        x.press('Tab')
+        expect(p.locator('#area .delta')).to_have_text('0 ㎡')
+        labels = p.locator('.tag.caption.muted, .tag.caption.added')
+        self.assertEqual(labels.all_text_contents(), ['移出 336 ㎡', '移入 336 ㎡'])
+        for view in ['oblique', 'plan', 'section']:
+            p.click(f'[data-view={view}]')
+            p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+            visible = labels.evaluate_all("els => els.filter(e => getComputedStyle(e).visibility === 'visible').map(e => e.textContent)")
+            self.assertTrue(all(t.startswith(('移出 ', '移入 ')) for t in visible))
+            if view == 'plan':
+                self.assertTrue(visible)
+                self.shot('09-translation')
+
     def test_evidence_and_drag(self):
         p = self.page
         report = self.solve()

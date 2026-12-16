@@ -275,6 +275,9 @@ export function buildModel(group, s, pick, tag) {
   if (s.overlay && s.changed) {
     for (const p of partBoxes(scene.a)) outline(group, p, 0x294c43, 0.46, 0.86);
     const { removed, added } = diffBoxes(scene.a, scene.b);
+    // Either tag can be hidden by label collision. A two-sided difference
+    // describes where floor area moved, not the net change in the masthead.
+    const twoSided = removed.length > 0 && added.length > 0;
     for (const [list, loss] of [
       [removed, true],
       [added, false],
@@ -307,7 +310,8 @@ export function buildModel(group, s, pick, tag) {
       if (most) {
         const anchor = center(most);
         anchor.y = most.maxY + 0.48;
-        tag(anchor, `${loss ? '−' : '+'}${fmt(total)} ㎡`, 'caption ' + (loss ? 'muted' : 'added'), {
+        const prefix = twoSided ? (loss ? '移出 ' : '移入 ') : (loss ? '−' : '+');
+        tag(anchor, `${prefix}${fmt(total)} ㎡`, 'caption ' + (loss ? 'muted' : 'added'), {
           priority: 6,
           dy: s.view === 'section' ? -67 : -10,
         });
