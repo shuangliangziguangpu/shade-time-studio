@@ -52,3 +52,58 @@ test('谈判：只能引用两条真实边界；拦截虚构候选、同时达�
   }
   rejected(() => validateNegotiation(valid, { ...boundary, bestWithinArea: null }));
 });
+
+test('链 2 允许定制中文因果解说，区分整分时刻、分钟差、退距、楼面差与百分比', () => {
+  const answer = { recommendedCandidateId: selected.candidateId, evidenceChips: [chipOf(selected.evidenceAnchors[0])] };
+  for (const summary of [
+    '顶段北退 5 m 后，N1-1F-W2 从 182 分增至 298 分，增加 116 分钟；基座段仍有遮挡。',
+    `对照 ${selected.candidateId}，楼面由 800 ㎡ 缩至 700 平方米，减少 100㎡，保留 87.5%。`,
+    '请在 10:16 对照 P_BASE，再检查顶段对中心窗的影响。',
+    '相较方案 A，直射增加 116 分钟；核对 09:36–10:56 基座的遮挡。',
+    '建议设计方保留现有局部退台，和邻楼住户一起检查日照余量。',
+  ]) assert.equal(validateComparison({ ...answer, summary }, selected).summary, summary);
+});
+
+test('链 2 拦截非白名单数字、实体、单位挪用与伪达标；不能借用快照、窗号和时刻中的数字', () => {
+  const answer = { recommendedCandidateId: selected.candidateId, evidenceChips: [chipOf(selected.evidenceAnchors[0])] };
+  for (const summary of [
+    '北退 5.01 米', '约多 １１７ 分钟', '多保留 116 ㎡', '增加 700 分钟', '退台 298 m', '保留 88%',
+    '直射 1 分钟', '应在 10:17 查看', '直射 616 分', '增加九百九十九分钟', '增加 9e2 平方米', '达到 7000㎡',
+    '实际增加 298.0000000000000001 分', '伪造数字 98765', '楼面 ７０１㎡', '减少 1000.5㎡',
+    '建议改选 CAND_99', '遮挡来自 P_MID', '观察中段', '检查 P_T0P', '复核 N1-2F-W2', '复核 N1-1F-W20',
+    '检查 N1-1F-W2A', `推荐 ${selected.candidateId}B`, '数值一亿', '增加 298 小时', '增加 .298 分', '下降 100 万',
+    '请看 N3 和 W9', '校核 N1-1F-W2_FAKE', '保证规划审 批通过', '保 证 合 规', '已满足全部要求',
+    '健康改善', '保值升值', '实际售价上升', '', '   ', '任'.repeat(800), null,
+  ]) rejected(() => validateComparison({ ...answer, summary }, selected));
+  rejected(() => validateComparison({ ...answer, summary: '复核遮挡。', evidenceChips: [...answer.evidenceChips, ...answer.evidenceChips] }, selected));
+});
+
+test('链 3 可定制冲突摘要与两条建议，各建议只许引用本边界，数字、禁词及反伪达标逐项核验', () => {
+  const keep = boundary.bestWithinArea, sun = boundary.bestMeetingSun;
+  const reply = { summary: '当前无法同时满足面积和时长要求，建议双方先核对最不利窗 N1-1F-W2。', relaxationOptions: [
+    { boundaryCandidateId: keep.candidateId, suggestion: '若保留 800㎡，直射只有 182 分钟，需协商 58 分钟的缺口。' },
+    { boundaryCandidateId: sun.candidateId, suggestion: '保住日照需讨论将面积下调 60 平方米至 700㎡。' },
+  ] };
+  assert.deepEqual(validateNegotiation(reply, boundary), reply);
+  for (const summary of ['未找到同时满足两项约束的方案，建议分开协商。', '当前没有可行解，若要满足日照要求，需讨论楼面底线。']) {
+    assert.equal(validateNegotiation({ ...reply, summary }, boundary).summary, summary);
+  }
+  for (const text of ['面积可达 799 ㎡', '缺口 61 分', '请看 N4-1F-W1', 'P_FAKE 造成遮挡', '改用 CAND_88',
+    '两项均可达标', '已满足所有条件', '找到可行解', '本轮已有解', '面积和日照可以兼得', '都能满足', '必然合规', '将提升售价',
+    '该方案可行', '已有同时可行的方案', '已完全解决日照冲突', '保面积和日照都能实现', '已经成功找到可行方案',
+    '两项要求均已达到', '已找到同时符合全部约束的方案', '已经达成所有目标', '面积和日照均能达成']) {
+    rejected(() => validateNegotiation({ ...reply, summary: text }, boundary));
+    rejected(() => validateNegotiation({ ...reply, relaxationOptions: [{ ...reply.relaxationOptions[0], suggestion: text }] }, boundary));
+  }
+  for (const suggestion of ['改为 700 ㎡', `改用 ${sun.candidateId}`, '面积差 60㎡']) {
+    rejected(() => validateNegotiation({ ...reply, relaxationOptions: [{ ...reply.relaxationOptions[0], suggestion }] }, boundary));
+  }
+  rejected(() => validateNegotiation({ ...reply, relaxationOptions: Array(2).fill(reply.relaxationOptions[0]) }, boundary));
+});
+
+test('证据即使来自原始报告，未进入本次下发的 16 条证据也不能被模型引用', () => {
+  const first = selected.evidenceAnchors[0], last = selected.evidenceAnchors.at(-1);
+  const truncated = { ...selected, evidenceAnchors: [...Array(16).fill(first), last] };
+  rejected(() => validateComparison({ recommendedCandidateId: selected.candidateId,
+    summary: '建议复核遮挡。', evidenceChips: [chipOf(last)] }, truncated));
+});

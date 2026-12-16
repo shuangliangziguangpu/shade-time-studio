@@ -84,7 +84,11 @@
 #decision .dc-chips { margin: 7px 0 }
 #decision .dc-chips button { font-size: 11px; border-radius: 14px; height: 26px; background: #fffefa }
 #decision .dc-chips button:hover { border-color: #48826c; background: #e8f1e9 }
-#decision .dc-link { padding: 0; border: none; color: #1e5b47; text-decoration: underline; height: 24px }
+#dc-comment { overflow-wrap: anywhere; line-height: 1.6 }
+#decision .dc-link {
+  display: block; max-width: 100%; height: auto; white-space: normal; text-align: left;
+  padding: 4px 0; border: none; color: #1e5b47; text-decoration: underline;
+}
 @media(max-width:1300px){
   #mast { gap: 10px } .identity span, .global #save span { display: none }
   .deciding .tools button { padding-inline: 6px; font-size: 11px }

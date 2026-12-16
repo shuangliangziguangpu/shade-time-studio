@@ -11,7 +11,7 @@ class DecisionDrawer(unittest.TestCase):
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL', 'msedge'))
         cls.origin = 'http://127.0.0.1:' + os.getenv('PORT', '43151')
-        cls.out = Path('tmp/m2-review').resolve()
+        cls.out = Path(os.getenv('M2_REVIEW_DIR', 'tmp/m2-review')).resolve()
         cls.out.mkdir(parents=True, exist_ok=True)
 
     @classmethod
@@ -218,6 +218,31 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#dc-questions input')).to_have_count(0)
         expect(p.locator('#dc-stale')).to_be_visible()
         self.assertEqual(calls, ['parse-constraints', 'explain-comparison', 'explain-comparison', 'parse-constraints'])
+
+    def test_negotiation_wrap_and_rejected_reply(self):
+        p = self.page
+        p.route(self.origin + '/api/health', lambda route: route.fulfill(json=dict(aiConfigured=True)))
+        p.reload()
+        p.click('#assistant')
+        p.click('[data-example=B]')
+        report = self.solve()
+        boundary = report['infeasibleBoundary']['bestMeetingSun']
+        summary = '本轮面积底线和日照要求存在冲突，建议双方先核对可调整的条件。'
+        suggestion = '请设计方与邻楼住户共同确认保日照的前提，再讨论是否愿意将楼面底线下调 60 平方米。'
+        route_path = self.origin + '/api/ai/negotiate-infeasible'
+        p.route(route_path, lambda route: route.fulfill(json=dict(snapshotId=report['snapshotId'],
+                sceneVersion=report['sceneVersion'], summary=summary, relaxationOptions=[dict(
+                    boundaryCandidateId=boundary['candidateId'], suggestion=suggestion)])))
+        p.click('#dc-explain')
+        expect(p.locator('#dc-comment')).to_contain_text(summary)
+        expect(p.locator('.dc-link')).to_have_text(suggestion)
+        self.assertTrue(p.locator('.dc-body').evaluate('el => el.scrollWidth <= el.clientWidth'))
+        p.route(route_path, lambda route: route.fulfill(status=502, json={'error': 'AI_PROTOCOL_REJECTED'}))
+        p.click('#dc-explain')
+        expect(p.locator('#dc-message')).to_contain_text('未通过事实核验')
+        expect(p.locator('#dc-comment')).to_be_empty()
+        expect(p.locator('.dc-facts')).to_contain_text('700 ㎡')
+        expect(p.locator('[data-do=export]')).to_be_enabled()
 
 
 if __name__ == '__main__':

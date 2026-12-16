@@ -1,7 +1,7 @@
 import { validate, windows } from '../src/engine/index.js';
 import { solve, snapshotId } from '../src/engine/solver.js';
 import { AiError, fields, prompts, validateDraft, validateComparison, validateNegotiation,
-  comparisonNotes, negotiationFacts, chipOf } from './ai-protocol.js';
+  comparisonFacts, negotiationFacts } from './ai-protocol.js';
 
 function input(data, keys) {
   if (!fields(data, [...keys, 'sceneVersion'], keys)) throw new RangeError('请求字段无效');
@@ -51,20 +51,18 @@ export function createAiService(client) {
     const report = await recompute(data, true);
     const item = report.candidates.find(o => o.candidateId === data.selectedCandidateId);
     if (!item) throw new AiError('CANDIDATE_MISMATCH', 409);
-    const { candidateId, title, area, areaDelta, savedAreaVsLowering, worstWindow, zeroMarginWindows } = item;
     const binding = { snapshotId: report.snapshotId, sceneVersion: report.sceneVersion };
-    const value = await client.complete(prompts.explain, { ...binding, preference: data.constraints.preference,
-      selected: { candidateId, title, area, areaDelta, savedAreaVsLowering, worstWindow, zeroMarginWindows: zeroMarginWindows.slice(0, 4) },
-      notes: comparisonNotes(item), chips: item.evidenceAnchors.slice(0, 16).map(chipOf) }, signal);
-    return { ...binding, ...validateComparison(value, item) };
+    const facts = comparisonFacts(item, data.constraints);
+    const value = await client.complete(prompts.explain, { ...binding, preference: data.constraints.preference, ...facts }, signal);
+    return { ...binding, ...validateComparison(value, item, facts) };
   }
   async function negotiate(data, signal) {
     const report = await recompute(data, false);
     const binding = { snapshotId: report.snapshotId, sceneVersion: report.sceneVersion };
     const boundary = report.infeasibleBoundary;
-    const value = await client.complete(prompts.negotiate, { ...binding, preference: data.constraints.preference,
-      ...negotiationFacts(boundary), bottlenecks: boundary.bottleneckWindows.slice(0, 5) }, signal);
-    return { ...binding, ...validateNegotiation(value, boundary) };
+    const facts = negotiationFacts(boundary, data.constraints);
+    const value = await client.complete(prompts.negotiate, { ...binding, preference: data.constraints.preference, ...facts }, signal);
+    return { ...binding, ...validateNegotiation(value, boundary, facts) };
   }
   return { health, run, parse, explain, negotiate };
 }

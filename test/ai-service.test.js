@@ -39,13 +39,18 @@ test('转译只下发窗位和约束上下文，草案绑定版本与规范化�
 
 test('服务端独立复算并绑定候选；篡改、旧快照、伪造字段与错链不触发模型', async () => {
   const { service, calls } = mocked(f => ({ recommendedCandidateId: f.selected.candidateId,
-    summary: f.notes[0], evidenceChips: f.chips.slice(0, 1) }));
+    summary: '顶段北退 5 米后，N1-1F-W2 的直射从 182 分钟增加到 298 分钟，较起点多 116 分钟。',
+    evidenceChips: f.chips.slice(0, 1) }));
   const r = await service.run(input), id = r.candidates[0].candidateId;
   const request = { ...input, snapshotId: r.snapshotId, selectedCandidateId: id };
   const response = await service.explain(request);
   assert.equal(response.recommendedCandidateId, id);
   assert.equal(response.snapshotId, r.snapshotId);
   assert.equal(calls[0].selected.worstWindow.minutes, 298);
+  assert.equal(calls[0].targets.minDirectMinutes, 240);
+  assert.equal(calls[0].selected.baselineArea, 800);
+  assert.equal(calls[0].notes, undefined);
+  assert.equal(calls[0].selected.building, undefined);
   for (const patch of [{ minutes: 999 }, { model: 'x' }, { apiKey: 'x' }, { url: 'x' },
     { scene: { ...scene, rank: 1 } }, { constraints: { ...constraints, area: 777 } }]) {
     await assert.rejects(service.explain({ ...request, ...patch }), RangeError);
@@ -57,16 +62,35 @@ test('服务端独立复算并绑定候选；篡改、旧快照、伪造字段�
 });
 
 test('无解真实边界才进入谈判；非法回复拒收，程序事实仍可重取', async () => {
-  const { service } = mocked(f => ({ summary: f.notes[0], relaxationOptions: f.options.map(o => ({
-    boundaryCandidateId: o.boundaryCandidateId, suggestion: o.suggestions[0],
+  const { service, calls } = mocked(f => ({ summary: '保日照的面积上限为 700㎡，低于要求的 760㎡。', relaxationOptions: f.options.map(o => ({
+    boundaryCandidateId: o.boundaryCandidateId, suggestion: o.gapToMinArea ? '讨论让出 60㎡。' : '先和邻楼协商 58 分钟的时长缺口。',
   })) }));
   const data = { ...input, constraints: { ...constraints, minArea: 760 } };
   const { snapshotId } = await service.run(data);
   const result = await service.negotiate({ ...data, snapshotId });
   assert.equal(result.relaxationOptions.length, 2);
+  assert.equal(calls[0].options[1].area, 700);
+  assert.equal(calls[0].options[0].worstWindow.minutes, 182);
+  assert.equal(calls[0].targets.minArea, 760);
+  assert.equal(calls[0].notes, undefined);
   const invalid = mocked(() => ({ summary: '已满足全部约束' })).service;
   await assert.rejects(invalid.negotiate({ ...data, snapshotId }), { code: 'AI_PROTOCOL_REJECTED' });
   assert.equal((await invalid.run(data)).infeasibleBoundary.bestMeetingSun.area, 700);
+});
+
+test('服务端仅用注入的可见事实：纯降层差值可用，模型杜撰数字与未下发窗位不能混入', async () => {
+  const data = { ...input, constraints: { ...constraints, allowedActions: ['north_setback', 'lower_floors'], maxFloorCut: 2 } };
+  let summary = '退台相比整栋降层至 600㎡ 多保留 100㎡，建议先核对 240 分钟的目标。';
+  const { service, calls } = mocked(f => ({ recommendedCandidateId: f.selected.candidateId, summary,
+    evidenceChips: f.chips.slice(0, 1) }));
+  const r = await service.run(data);
+  const req = { ...data, snapshotId: r.snapshotId, selectedCandidateId: r.candidates[0].candidateId };
+  assert.equal((await service.explain(req)).summary, summary);
+  assert.equal(calls[0].selected.loweringArea, 600);
+  for (summary of ['余量有 59 分钟。', '改成 8 分钟。', '额外的窗号 N1-3F-W1。', '增加 680 分钟。']) {
+    await assert.rejects(service.explain(req), { code: 'AI_PROTOCOL_REJECTED' });
+  }
+  assert.equal((await service.run(data)).candidates[0].area, 700);
 });
 
 test('供应商只用注入的模拟传输：JSON、超时、取消、异常和非法响应不得回显', async () => {
