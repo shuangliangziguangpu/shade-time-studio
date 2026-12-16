@@ -6,7 +6,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "test": "node --test --test-reporter=spec"
+    "test": "node --import ./scripts/loopback-only.js --test --test-reporter=spec"
   },
   "dependencies": {
     "suncalc": "file:vendor/suncalc-1.9.0.tgz",
