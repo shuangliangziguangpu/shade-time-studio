@@ -1,0 +1,38 @@
+{
+  "start": "2026-12-16T15:59:37.052Z",
+  "end": "2026-12-16T15:59:46.158Z",
+  "receipts": [
+    {
+      "number": 1,
+      "http": 200,
+      "idDigest": "58dbba64f87484dd",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 916
+    },
+    {
+      "number": 2,
+      "http": 200,
+      "idDigest": "5491bb10afbf7c02",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 879
+    },
+    {
+      "number": 3,
+      "http": 200,
+      "idDigest": "cb3cde0fc89eb898",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 1497
+    },
+    {
+      "number": 4,
+      "http": 200,
+      "idDigest": "20441e601ca76a0a",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 1317
+    }
+  ]
+}
