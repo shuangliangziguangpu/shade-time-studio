@@ -212,6 +212,7 @@ function sync(rebuild = true) {
     .filter((w) => !w.excluded && result[shown][w.id].minutes !== null)
     .sort((a, b) => result[shown][a.id].minutes - result[shown][b.id].minutes);
   const below = s.worst.filter((w) => result[shown][w.id].minutes < scene.threshold);
+  $('#threshold-minutes').textContent = scene.threshold;
   $('#count').innerHTML = `<b>${below.length}</b> / ${s.worst.length} 窗`;
   $('#worst').disabled = !s.worst.length;
   $('#worst').title = `低于 ${scene.threshold} 分钟 · 定位直射最短的窗位`;

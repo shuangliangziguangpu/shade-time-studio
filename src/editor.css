@@ -148,7 +148,7 @@
 }
 .editor-panel .ed-pair select,
 .editor-panel .ed-neighbors select {
-  padding-right: 23px;
+  padding-right: var(--arrow-space);
 }
 .editor-panel .ed-tabs {
   display: flex;
@@ -356,7 +356,7 @@
   height: 32px;
   padding: 4px 7px;
 }
-@media (max-width: 1050px) {
+@media (max-width: 1120px) {
   .editor-panel .ed-neighbors button {
     padding-inline: 4px;
   }

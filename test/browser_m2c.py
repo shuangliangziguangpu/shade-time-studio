@@ -187,6 +187,58 @@ class DecisionDrawer(unittest.TestCase):
                 self.assertTrue(visible)
                 self.shot('09-translation')
 
+    def test_reference_label_and_single_row_actions(self):
+        p = self.page
+        p.click('[data-group=site] > summary')
+        for threshold in [120, 180, 240]:
+            p.click(f'[data-action=threshold][data-value="{threshold}"]')
+            with self.subTest(threshold=threshold):
+                self.assertEqual(p.inner_text('#worst > span').strip(), f'低于 {threshold} 分参考线')
+        p.select_option('#preset', '2')
+        with self.subTest(reset=True):
+            self.assertEqual(p.inner_text('#worst > span').strip(), '低于 120 分参考线')
+        for height in [720, 960]:
+            p.set_viewport_size({'width': 1280, 'height': height})
+            with self.subTest(height=height):
+                self.assertTrue(p.locator('#dc-actions').evaluate('''row => {
+                    const boxes = [...row.querySelectorAll('label')].map(e => e.getBoundingClientRect());
+                    return boxes.length === 5 && boxes.every(b => b.top === boxes[0].top && b.height < 24)
+                      && row.scrollWidth <= row.clientWidth;
+                }'''))
+
+    def test_all_selects_with_open_drawer(self):
+        p = self.page
+        p.select_option('#preset', '2')
+        p.click('[data-group=site] > summary')
+        p.click('[data-group=project] > summary')
+        p.select_option('[data-neighbor]', 'N2')
+        p.click('[data-group=neighborSize] > summary')
+        for field, value in [('floors', '12'), ('columns', '6')]:
+            control = p.locator('#ed-neighbors-1-' + field)
+            control.fill(value)
+            control.press('Tab')
+        p.click('[data-group=neighborSize] > summary')
+        p.select_option('[name=preference]', 'minimal_change')
+        for width in [1024, 1051, 1120, 1121, 1190, 1280, 1440, 1920]:
+            p.set_viewport_size({'width': width, 'height': 900})
+            with self.subTest(width=width):
+                self.assertEqual(p.locator('select').evaluate_all('''els => els.map(el => {
+                    const css = getComputedStyle(el), ctx = document.createElement('canvas').getContext('2d');
+                    ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+                    const available = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+                    return css.appearance === 'none' && css.whiteSpace === 'nowrap' && css.backgroundRepeat === 'no-repeat'
+                      && css.backgroundImage === getComputedStyle(els[0]).backgroundImage
+                      && css.backgroundImage.split('url(').length === 2 && css.backgroundSize === '14px 14px'
+                      && css.backgroundPosition === getComputedStyle(els[0]).backgroundPosition
+                      && css.backgroundPositionY === '50%' && css.paddingRight === '23px'
+                      && css.textOverflow === 'ellipsis' && getComputedStyle(el.selectedOptions[0]).whiteSpace === 'nowrap'
+                      && !el.parentElement.querySelector('[data-i=down]')
+                      && [...el.options].every(o => ctx.measureText(o.text).width <= available + 1);
+                })'''), [True] * 5)
+                self.assertTrue(p.evaluate('document.querySelector("#assistant").getBoundingClientRect().right <= innerWidth'))
+                if width == 1051:
+                    self.shot('10-controls-1051')
+
     def test_evidence_and_drag(self):
         p = self.page
         report = self.solve()
