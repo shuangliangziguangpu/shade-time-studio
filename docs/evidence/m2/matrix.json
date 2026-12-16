@@ -1,0 +1,254 @@
+{
+  "keyless": true,
+  "aiRace": "mock delayed JSON after abort",
+  "rows": [
+    {
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": [
+        1024,
+        768
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          8
+        ]
+      },
+      "passed": true
+    },
+    {
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": [
+        1280,
+        800
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          7
+        ]
+      },
+      "passed": true
+    },
+    {
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": [
+        1440,
+        900
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          7
+        ]
+      },
+      "passed": true
+    },
+    {
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          8
+        ]
+      },
+      "passed": true
+    },
+    {
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "viewport": [
+        1024,
+        768
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          8
+        ]
+      },
+      "passed": true
+    },
+    {
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "viewport": [
+        1280,
+        800
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          7
+        ]
+      },
+      "passed": true
+    },
+    {
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "viewport": [
+        1440,
+        900
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          7
+        ]
+      },
+      "passed": true
+    },
+    {
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "checks": [
+        "offline-diy-solve",
+        "export-without-preview",
+        "preview-keeps-A",
+        "chips-window-clock-mode-blocker-fan",
+        "export-with-preview",
+        "apply-B-restore-A",
+        "bestWithinArea",
+        "bestMeetingSun",
+        "B01-height",
+        "B01-before-drag-movement",
+        "B01-mock-late-body-after-edit-undo"
+      ],
+      "errors": [],
+      "anchorCount": 4,
+      "race": {
+        "snapshotId": "ca341baca642ef5c",
+        "versions": [
+          1,
+          8
+        ]
+      },
+      "passed": true
+    }
+  ]
+}
