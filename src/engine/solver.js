@@ -1,4 +1,6 @@
-import { area, footprint, partBoxes, validate, windows } from './scene.js';
+import { area, footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
+import { prepareAnalysis, trace } from './index.js';
+import { diffBoxes } from './diff.js';
 
 export const actions = ['north_setback', 'side_setback', 'shift_ew', 'shift_s', 'lower_floors'];
 const keys = ['basePlan', 'protectedWindowIds', 'minDirectMinutes', 'maxLossMinutes', 'minArea',
@@ -145,4 +147,133 @@ export function enumerate(scene, constraints) {
   }
   return { legal, stats: { examinedCount: seen.size, legalCount: legal.length, rejectedReasons,
     capped: streams.length > 0 } };
+}
+
+function compare(preference) {
+  return (a, b) => {
+    const area = b.area - a.area, margin = b.minSafetyMargin - a.minSafetyMargin;
+    const change = a.changedVolume - b.changedVolume;
+    const order = preference === 'minimal_change' ? change || area || margin
+      : preference === 'maximize_margin' ? margin || area || change : area || margin || change;
+    return order || (a.candidateId < b.candidateId ? -1 : a.candidateId > b.candidateId ? 1 : 0);
+  };
+}
+
+function score(option, readings, points, before, baseline, base, c) {
+  const rows = points.map(({ id: windowId }) => {
+    const minutes = readings[windowId].minutes, beforeMinutes = before[windowId].minutes;
+    const baselineMinutes = baseline[windowId].minutes;
+    const goal = Math.max(c.minDirectMinutes, c.maxLossMinutes === null ? 0 : beforeMinutes - c.maxLossMinutes);
+    return { windowId, minutes, beforeMinutes, baselineMinutes, deltaVsBaseline: minutes - baselineMinutes,
+      marginMinutes: minutes - goal };
+  });
+  const worstWindow = rows.reduce((a, b) => a.marginMinutes <= b.marginMinutes ? a : b);
+  const { removed, added } = diffBoxes(base, option.building);
+  const volume = removed.concat(added).reduce((v, p) =>
+    v + (p.maxX - p.minX) * (p.maxY - p.minY) * (p.maxZ - p.minZ), 0);
+  const total = area(option.building), original = area(base);
+  return { ...option, actionsSummary: option.title, area: total, areaDelta: +(total - original).toFixed(8),
+    areaRetentionPct: +(100 * total / original).toFixed(2), changedVolume: +volume.toFixed(8),
+    worstWindow, minDirectMinutes: Math.min(...rows.map(w => w.minutes)),
+    minSafetyMargin: worstWindow.marginMinutes, windows: rows,
+    zeroMarginWindows: rows.filter(w => w.marginMinutes >= 0 && w.marginMinutes <= 10) };
+}
+
+// Measured contiguous intervals are half-open. The slider uses whole minutes,
+// so re-trace its exact clock before advertising a midpoint run as clickable.
+function obstructions(blockers, start) {
+  const totals = new Map();
+  for (let i = 0, j; i < blockers.length; i = j) {
+    const id = blockers[i];
+    for (j = i + 1; j < blockers.length && blockers[j] === id; j++);
+    if (!id || !/^(P_|N\d)/.test(id)) continue;
+    const entry = totals.get(id) ?? { id, count: 0, longest: 0 };
+    entry.count += j - i;
+    if (entry.longest < j - i) {
+      entry.longest = j - i;
+      entry.range = [start + i, start + j];
+    }
+    totals.set(id, entry);
+  }
+  return [...totals.values()].sort((a, b) => b.count - a.count);
+}
+
+function evidence(scene, win, mode, runs, reasonTag) {
+  const anchors = [];
+  for (const { id, range: [from, to] } of runs) {
+    const minute = Math.floor((from + to) / 2);
+    const ray = trace(scene, mode, win, minute);
+    if (!ray.hit || ray.blockerId !== id) continue;
+    const roof = partBoxes(scene[mode]).find(p => p.id === id)?.maxY ??
+      scene.neighbors.find(n => n.id === id).floors * 3;
+    anchors.push({ windowId: win.id, minute, blockerPartId: id, mode, edgeHeight: ray.hit.y,
+      roofHeight: roof, reasonTag });
+  }
+  return anchors;
+}
+
+export async function solve(scene, constraints, sceneVersion = 0) {
+  const started = performance.now();
+  check(Number.isSafeInteger(sceneVersion) && sceneVersion >= 0, '场景版本无效');
+  const c = normalizeConstraints(scene, constraints), base = scene[c.basePlan];
+  const fingerprint = snapshotId(scene, c);
+  const { legal, stats } = enumerate(scene, c);
+  const points = windows(scene).filter(w => !w.excluded &&
+    (!c.protectedWindowIds.length || c.protectedWindowIds.includes(w.id))).sort((a, b) => a.id < b.id ? -1 : 1);
+  const run = prepareAnalysis(scene, points), before = run(null), baseline = run(base);
+  const options = legal.map((o, i) => score(o, i ? run(o.building) : baseline, points, before, baseline, base, c));
+  const withinArea = options.filter(o => o.area >= c.minArea);
+  const meetingSun = options.filter(o => o.minSafetyMargin >= 0).sort(compare('preserve_area'));
+  const feasible = meetingSun.filter(o => o.area >= c.minArea).sort(compare(c.preference));
+  const lowering = meetingSun.find(o => o.lowering);
+  stats.feasibleCount = feasible.length;
+  const status = feasible.includes(options[0]) ? 'ALREADY_SATISFIED' : feasible.length ? 'FEASIBLE' : 'INFEASIBLE';
+  const start = minuteOfDay(scene.start);
+  const detailed = new Set();
+  function details(o) {
+    if (!o) return null;
+    if (detailed.has(o)) return o;
+    detailed.add(o);
+    const readings = o === options[0] ? baseline : run(o.building);
+    const preview = { ...scene, b: o.building };
+    o.savedAreaVsLowering = lowering ? +(o.area - lowering.area).toFixed(8) : null;
+    o.evidenceAnchors = [];
+    for (const [i, row] of o.windows.entries()) {
+      const runs = obstructions(readings[row.windowId].blockers, start);
+      row.primaryBlockerId = runs[0]?.id ?? null;
+      row.blockedRange = runs[0]?.range ?? null;
+      if (row !== o.worstWindow && !o.zeroMarginWindows.includes(row)) continue;
+      const reason = row === o.worstWindow ? 'WORST' : 'NEAR_LIMIT';
+      o.evidenceAnchors.push(...evidence(preview, points[i], 'b', runs, reason));
+      if (c.basePlan === 'a' && row.deltaVsBaseline !== 0) {
+        const prior = obstructions(baseline[row.windowId].blockers, start);
+        o.evidenceAnchors.push(...evidence(preview, points[i], 'a', prior, 'BASELINE'));
+      }
+    }
+    return o;
+  }
+  const top = status === 'ALREADY_SATISFIED' ? [options[0]] : feasible.slice(0, 5);
+  const report = { sceneVersion, status, stats, baselineSummary: details(options[0]),
+    candidates: top.map(details), loweringComparison: details(lowering) };
+  if (!feasible.length) {
+    const keep = details(withinArea.sort((a, b) => b.minDirectMinutes - a.minDirectMinutes ||
+      compare('maximize_margin')(a, b))[0]);
+    const sun = details(meetingSun[0]);
+    const bottleneckWindows = [];
+    for (const [i, w] of (keep ?? options[0]).windows.entries()) {
+      if (w.marginMinutes >= 0) continue;
+      const best = options.reduce((a, b) => a.windows[i].minutes >= b.windows[i].minutes ? a : b);
+      const row = details(best).windows[i];
+      bottleneckWindows.push({ windowId: w.windowId, bestPossibleMinutes: row.minutes,
+        primaryBlockerId: row.primaryBlockerId, blockedRange: row.blockedRange, candidateId: best.candidateId });
+    }
+    report.infeasibleBoundary = {
+      bestWithinArea: keep && { ...keep, gapToSunTargetMinutes: -keep.minSafetyMargin },
+      bestMeetingSun: sun && { ...sun, gapToMinArea: +(c.minArea - sun.area).toFixed(8) },
+      sunTargetPhysicallyUnreachable: !sun, bottleneckWindows,
+    };
+  }
+  report.snapshotId = await fingerprint;
+  stats.elapsedMs = +(performance.now() - started).toFixed(2);
+  return report;
 }

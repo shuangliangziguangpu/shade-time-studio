@@ -106,10 +106,9 @@ function evaluate(points, blocks, samples, duration) {
   return result;
 }
 
-export function analyze(scene, step = 1) {
-  validate(scene);
+// Reuse the identical midpoint rays across validated building alternatives.
+export function prepareAnalysis(scene, points, step = 1) {
   if (step !== 1 && step !== 5) throw new RangeError('仅支持 1 分钟或拖动时 5 分钟中点采样');
-  const points = windows(scene);
   const start = minuteOfDay(scene.start),
     duration = minuteOfDay(scene.end) - start;
   const samples = [];
@@ -117,9 +116,15 @@ export function analyze(scene, step = 1) {
     const span = Math.min(step, duration - index);
     samples.push({ index, span, ...sun(scene, start + index + span / 2) });
   }
-  const run = (mode) => evaluate(points, obstacles(scene, mode), samples, duration);
-  const before = run('before');
-  const a = scene.a ? run('a') : before;
-  const b = JSON.stringify(scene.a) === JSON.stringify(scene.b) ? a : scene.b ? run('b') : before;
+  const neighbors = obstacles(scene, 'before');
+  return building => evaluate(points, neighbors.concat(partBoxes(building).map(block)), samples, duration);
+}
+
+export function analyze(scene, step = 1) {
+  validate(scene);
+  const points = windows(scene), run = prepareAnalysis(scene, points, step);
+  const before = run(null);
+  const a = scene.a ? run(scene.a) : before;
+  const b = JSON.stringify(scene.a) === JSON.stringify(scene.b) ? a : scene.b ? run(scene.b) : before;
   return { windows: points, before, a, b };
 }
