@@ -143,8 +143,12 @@
   padding: 3px 5px;
   border: 1px solid var(--ed-rule);
   color: var(--ed-ink);
-  background: #ffffff75;
+  background-color: #ffffff75;
   border-radius: 6px;
+}
+.editor-panel .ed-pair select,
+.editor-panel .ed-neighbors select {
+  padding-right: 23px;
 }
 .editor-panel .ed-tabs {
   display: flex;
@@ -351,6 +355,11 @@
 .editor-panel .ed-neighbors button {
   height: 32px;
   padding: 4px 7px;
+}
+@media (max-width: 1050px) {
+  .editor-panel .ed-neighbors button {
+    padding-inline: 4px;
+  }
 }
 .editor-panel .ed-neighbors [data-action='remove-neighbor']:hover {
   background: #fae8df;

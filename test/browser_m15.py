@@ -66,6 +66,33 @@ class Studio(unittest.TestCase):
             p.click(f'[data-mode={variant}]')
             self.assertEqual(p.locator('.gizmo').count(), 0)
 
+    def test_selects_fit_long_options_and_keep_one_arrow(self):
+        p = self.page
+        p.select_option('#preset', '2')
+        p.click('[data-group=site] > summary')
+        p.click('[data-group=project] > summary')
+        p.select_option('[data-neighbor]', 'N2')
+        p.click('[data-group=neighborSize] > summary')
+        for field, value in [('floors', '12'), ('columns', '6')]:
+            control = p.locator(f'[data-field="neighbors.1.{field}"]')
+            control.fill(value)
+            control.press('Tab')
+        p.click('[data-group=neighborSize] > summary')
+        for width in [1024, 1280, 1440, 1920]:
+            with self.subTest(width=width):
+                p.set_viewport_size({'width': width, 'height': 900})
+                self.settle()
+                checks = p.locator('select').evaluate_all('''els => els.map(el => {
+                  const css = getComputedStyle(el), ctx = document.createElement('canvas').getContext('2d');
+                  ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+                  const fullWidth = ctx.measureText(el.selectedOptions[0].textContent).width;
+                  const available = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+                  return css.appearance === 'none' && css.whiteSpace === 'nowrap' && fullWidth <= available + 1
+                    && css.backgroundImage !== 'none' && css.backgroundRepeat === 'no-repeat'
+                    && !el.parentElement.querySelector('[data-i=down]');
+                })''')
+                self.assertEqual(checks, [True, True, True])
+
 
 if __name__ == '__main__':
     unittest.main()

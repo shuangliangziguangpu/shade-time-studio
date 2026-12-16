@@ -286,7 +286,7 @@ export function createEditor(root, { edit, select, notify }) {
       list.value = n.id;
       for (const [i, option] of [...list.options].entries()) {
         const a = neighbors[i];
-        option.textContent = `${a.id}  ·  ${a.floors} 层  ${(a.toFloor - a.fromFloor + 1) * a.columns} 窗`;
+        option.textContent = `${a.id} · ${a.floors}层 ${(a.toFloor - a.fromFloor + 1) * a.columns}窗`;
       }
     }
     for (const el of root.querySelectorAll('[data-field]')) {
