@@ -36,6 +36,8 @@ questions 每项只写一句以问号结尾的简短中文问句，不解释模�
 保留用户明确提出的场内约束，未指定的字段沿用 defaults。不得将外部诉求擅自转成平移、指定方向或其他约束。`,
   explain: `${narration}
 结合 selected 的动作、实际遮挡、最不利窗的变化与楼面取舍解释原因，提示余量风险。不要把命中时长等同于日照损失。
+blockedRange 仅代表单个遮挡段（primaryBlockerId）的最长连续遮挡区间。lossMinutes 是该窗全天相对建前的直射时长净损失。
+同时引用时必须分开表述，先写遮挡段和起止时刻，另起一句明确写出全天相对建前的净损失。不得把全天损失写成该区间的时长或归因于该段。
 输出 {"recommendedCandidateId":选定ID,"summary":不超过160字的对比解说,"evidenceChips":[从 chips 原样复制的证据对象]}。
 有证据选一至四条；无证据返回空数组。`,
   negotiate: `${narration}

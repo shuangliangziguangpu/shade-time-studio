@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preset } from '../src/engine/index.js';
 import { solve } from '../src/engine/solver.js';
-import { prompts, validateDraft, validateComparison, validateNegotiation, chipOf } from '../server/ai-protocol.js';
+import { prompts, validateDraft, validateComparison, validateNegotiation, comparisonFacts, chipOf } from '../server/ai-protocol.js';
 
 const scene = preset();
 const constraints = { basePlan: 'a', protectedWindowIds: [], minDirectMinutes: 240, maxLossMinutes: null,
@@ -92,6 +92,23 @@ test('链 2 允许定制中文因果解说，区分整分时刻、分钟差、�
     '相较方案 A，直射增加 116 分钟；核对 09:36–10:56 基座的遮挡。',
     '建议设计方保留现有局部退台，和邻楼住户一起检查日照余量。',
   ]) assert.equal(validateComparison({ ...answer, summary }, selected).summary, summary);
+});
+
+test('链 2 区分单段最长连续遮挡与全天相对建前净损失', () => {
+  const facts = comparisonFacts(selected, constraints);
+  const win = facts.selected.worstWindow;
+  assert.equal(win.primaryBlockerId, 'P_BASE');
+  assert.deepEqual(win.blockedRange, ['09:36', '10:56']);
+  const [start, end] = selected.worstWindow.blockedRange;
+  assert.equal(end - start, 80);
+  assert.equal(win.lossMinutes, win.beforeMinutes - win.minutes);
+  assert.equal(win.lossMinutes, 182);
+  const summary = '基座段最长连续遮挡区间为 09:36–10:56。该窗全天相对建前净损失 182 分钟。';
+  const answer = { recommendedCandidateId: selected.candidateId, summary, evidenceChips: facts.chips.slice(0, 1) };
+  assert.equal(validateComparison(answer, selected, facts).summary, summary);
+  assert.match(prompts.explain, /blockedRange[^。]*单个遮挡段[^。]*最长连续遮挡区间/);
+  assert.match(prompts.explain, /lossMinutes[^。]*全天相对建前[^。]*净损失/);
+  assert.match(prompts.explain, /分句|分开表述/);
 });
 
 test('链 2 拦截非白名单数字、实体、单位挪用与伪达标；不能借用快照、窗号和时刻中的数字', () => {
