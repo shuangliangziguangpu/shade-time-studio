@@ -42,10 +42,10 @@ function checkNames(scope, names) {
   }
 }
 
-function inspect(type, data, names, scopes, currentKey, archives = []) {
+function inspect(type, data, names, scopes, currentKey, archives = [], zipRootLength = 0) {
   const count = (key, n = 1) => scopes.forEach(s => { s[key] += n; });
   count(type + 's');
-  const fixture = names.length && names.every(n => /^tests?\//i.test(n));
+  const fixture = names.length && names.every(n => /^tests?\//i.test(n.slice(zipRootLength)));
   const texts = [data.toString(data[0] === 0xff && data[1] === 0xfe ? 'utf16le' : 'utf8')];
   if (names.some(n => /(^|\/)\.env\.example$/i.test(n)) &&
       /^\s*SHADETIME_AI_API_KEY\s*=[ \t]*[^\s#]/mi.test(texts[0])) count('nonemptyKeyTemplates');
@@ -89,7 +89,7 @@ function readZip(file, visit) {
     if (u32(pos) !== 0x02014b50 || (u16(pos + 8) & 1) || u16(pos + 34)) throw Error();
     const method = u16(pos + 10), compressed = u32(pos + 20), size = u32(pos + 24);
     const name = data.subarray(pos + 46, pos + 46 + u16(pos + 28));
-    const local = u32(pos + 42);
+    const local = u32(pos + 42), crc = u32(pos + 16);
     if (u32(local) !== 0x04034b50 || u16(local + 6) !== u16(pos + 8) ||
         u16(local + 8) !== method || ![0, 8].includes(method) ||
         !name.equals(data.subarray(local + 30, local + 30 + u16(local + 26)))) throw Error();
@@ -99,7 +99,7 @@ function readZip(file, visit) {
     visit(name.toString('utf8'), () => {
       const bytes = data.subarray(start, start + compressed);
       const content = method === 0 ? bytes : zlib.inflateRawSync(bytes, { maxOutputLength: size || 1 });
-      if (content.length !== size || (zlib.crc32 && zlib.crc32(content) !== u32(pos + 16))) throw Error();
+      if (content.length !== size || (zlib.crc32 && zlib.crc32(content) !== crc)) throw Error();
       return content;
     });
     pos += 46 + name.length + u16(pos + 30) + u16(pos + 32);
@@ -109,14 +109,14 @@ function readZip(file, visit) {
 
 export function auditFiles({ workdir, zip }, currentKey) {
   const report = {}, archives = new Set(zip ? [resolve(zip)] : []);
-  function visit(target, raw, read) {
-    const name = raw.replaceAll('\\', '/').replace(/ +(?=\/|$)/g, '');
+  const normalize = raw => raw.replaceAll('\\', '/').replace(/ +(?=\/|$)/g, '');
+  function visit(target, name, read, zipRootLength = 0) {
     if (!name || /[\0\uFFFD]|(^|\/)\.\.(\/|$)/.test(name)) throw Error();
     const before = target.envFiles + target.tmpFiles;
     checkNames(target, [name]);
     // Count private paths without opening their contents.
     if (target.envFiles + target.tmpFiles !== before || name.endsWith('/')) return;
-    inspect('blob', read(), [name], [target], currentKey);
+    inspect('blob', read(), [name], [target], currentKey, [], zipRootLength);
   }
   function walk(dir, prefix = '') {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -127,7 +127,7 @@ export function auditFiles({ workdir, zip }, currentKey) {
         if (!/^(?:\.?tmp|\.env(?:\..*)?)$/i.test(entry.name)) walk(path, name + '/');
       } else if (!entry.isFile()) throw Error();
       else if (/\.zip$/i.test(name) && !/\.env\./i.test(name)) archives.add(resolve(path));
-      else visit(report.workdir, name, () => readFileSync(path));
+      else visit(report.workdir, normalize(name), () => readFileSync(path));
     }
   }
   if (workdir) {
@@ -136,7 +136,19 @@ export function auditFiles({ workdir, zip }, currentKey) {
   }
   if (archives.size) {
     report.zip = scope(currentKey);
-    for (const path of archives) readZip(path, (name, read) => visit(report.zip, name, read));
+    for (const path of archives) {
+      // Decide per archive, including directory entries. Keep the full path for
+      // all private-file checks; only the fixture predicate sees the inner path.
+      const entries = [];
+      readZip(path, (name, read) => entries.push([normalize(name), read]));
+      const root = entries[0]?.[0].match(/^[^/]+\//)?.[0];
+      const shared = root && !/^(?:\.env|\.?tmp\/|\.\/|[a-z]:\/)/i.test(root) &&
+        entries.every(([name]) => name.startsWith(root));
+      for (const [name, read] of entries) {
+        const directTest = /^tests?\/[^/]+$/i.test(name);
+        visit(report.zip, name, read, shared && !directTest ? root.length : 0);
+      }
+    }
   }
   return report;
 }
@@ -226,14 +238,17 @@ function scan() {
     }
     inspect(type, data, names, scopes, currentKey, evidence);
   }
-  const additions = auditFiles({ workdir: values.workdir && process.cwd(), zip: values.zip ?? positionals[0] }, currentKey);
-  Object.assign(report, additions);
-  // Legacy user-directory remnants are reported, never silently declared absent.
-  const blocked = Object.values(report).some(s => s.keyPattern || s.literal || s.credential || s.exactKeyObjects || s.envFiles ||
-    s.tmpFiles || s.nonemptyKeyTemplates || s.authHeader || s.absolutePath) || Object.values(additions).some(s => s.userPath) ||
-    report.head.userPath || report.index.userPath || Object.keys(archives).some(key => report[key].userPath);
+  Object.assign(report, auditFiles({ workdir: values.workdir && process.cwd(), zip: values.zip ?? positionals[0] }, currentKey));
   console.log(JSON.stringify(report, null, 2));
-  if (blocked) process.exitCode = 1;
+  process.exitCode = auditExitCode(report);
+}
+
+export function auditExitCode(report) {
+  // Legacy user-directory remnants are reported, never silently declared absent.
+  const blocked = Object.entries(report).some(([key, s]) => s.keyPattern || s.literal || s.credential || s.exactKeyObjects ||
+    s.envFiles || s.tmpFiles || s.nonemptyKeyTemplates || s.authHeader || s.absolutePath ||
+    (s.userPath && key !== 'history' && key !== 'otherLocal'));
+  return blocked ? 1 : 0;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

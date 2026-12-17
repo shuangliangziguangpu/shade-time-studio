@@ -25,7 +25,7 @@ npm start
 
 ### 本机复核工具
 
-- M3-B2 离线实跑：`npm test` **100/100**，`python -m unittest test/test_browser_support.py` **3/3**，合计 **103 项**。双浏览器矩阵另计。`node scripts/eval-ai-ablation.mjs --replay` 从归档重算消融，不调用模型。
+- `v2.2-m3` 封版离线实跑：`npm test` **101/101**，`python -m unittest test/test_browser_support.py` **3/3**，合计 **104 项**。双浏览器矩阵另计。`node scripts/eval-ai-ablation.mjs --replay` 从归档重算消融，不调用模型。
 - 浏览器脚本的 Python 依赖见 `test/requirements-dev.txt`。先安装对应的 Playwright Chromium，再运行脚本。可用 `BROWSER_CHANNEL` 指定浏览器，指定通道或默认 Edge 不可用时回退到 Chromium。矩阵记录实际启动的通道。
 - `node scripts/audit-history.js --workdir` 同时检查 Git 对象、工作目录和目录内的 ZIP。加 `--zip <文件路径>` 可指定额外的提交包。即使 Git 已忽略本地 `.env` 或 `tmp/`，目录检查仍会拦截，且不会打开这些私有文件。单独核对提交包可用 `node scripts/audit-history.js --zip <文件路径>`。退出码 1 表示发现风险，2 表示扫描未完成。
 

@@ -4,7 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { deflateRawSync, gzipSync } from 'node:zlib';
-import { auditFiles } from '../scripts/audit-history.js';
+import { auditExitCode, auditFiles } from '../scripts/audit-history.js';
 
 // Minimal single-disk ZIP fixtures. No checkout, external archiver or extraction.
 function zip(entries) {
@@ -85,4 +85,32 @@ test('ZIP 检测目录前缀、反斜线、大小写、伪模板与损坏文件�
   assert.throws(() => auditFiles({ zip: target }));
   writeFileSync(target, 'invalid ZIP');
   assert.throws(() => auditFiles({ zip: target }));
+});
+
+test('ZIP 仅剥一层统一安全根目录，测试路径和已审核摘要须同时匹配', t => {
+  const target = join(temp(t), 'release.zip');
+  const fixture = value => `const config = { apiKey: '${value}' };`;
+  const reviewed = fixture('mock-only');
+  function check(entries, exitCode, approved = 0) {
+    writeFileSync(target, zip(entries));
+    const report = auditFiles({ zip: target });
+    assert.equal(report.zip.testLiterals, approved);
+    assert.equal(auditExitCode(report), exitCode);
+    return report.zip;
+  }
+  const clean = check([['release/', ''], ['release/test/x.js', reviewed], ['release/src/main.js', 'export {}']], 0, 1);
+  assert.equal(clean.literal, 0);
+  check([['release\\tests\\x.js', reviewed], ['release/README.md', 'ok']], 0, 1);
+  check([['test/x.js', reviewed], ['src/main.js', '']], 0, 1);
+  check([['test/x.js', reviewed]], 0, 1);
+  check([['test/src/test/x.js', reviewed]], 1);
+  check([['release/src/test/x.js', reviewed]], 1);
+  check([['release/test/x.js', fixture('not-reviewed')]], 1);
+  check([['release/test/x.js', reviewed], ['other/', '']], 1);
+  check([['release/test/x.js', reviewed], ['README.md', '']], 1);
+  for (const root of ['.env', '.ENV.local', '.envExtra', 'tmp', '.TMP']) {
+    check([[`${root}/test/x.js`, reviewed]], 1);
+  }
+  const privateFiles = check([['release/test/x.js', reviewed], ['release/.env', ''], ['release/tmp/x', '']], 1, 1);
+  assert.deepEqual([privateFiles.envFiles, privateFiles.tmpFiles], [1, 1]);
 });

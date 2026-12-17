@@ -122,3 +122,5 @@ Batch 2D（`0fd24de`）终审结论为通过，批准以 `--no-ff` 合入 `main`
 ### M3 终审 · 2026-12-17 · GO
 
 参赛作者与指导教师复核通过，批准以 `--no-ff` 将 `feature/m3-redteam-polish` 合入 `main`，并在合并提交上创建附注标签 `v2.2-m3`。
+
+封版时新增 1 项 ZIP 统一根目录回归：仅为测试字面量判定剥离一层安全公共前缀，私有路径仍按完整条目名检查。封版离线实跑 `npm test` **101/101**、`python -m unittest test/test_browser_support.py` **3/3**，合计 **104 项**。上方 B2 的 100 项为该阶段原始计数。
