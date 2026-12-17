@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { preset, trace, windows } from '../src/engine/index.js';
 import { snapshotId, solve } from '../src/engine/solver.js';
 import { validateDraft, comparisonFacts, validateComparison, negotiationFacts, validateNegotiation } from '../server/ai-protocol.js';
+import { digest } from '../scripts/provider-observer.mjs';
 
 async function evidence(name) {
   const text = await readFile(new URL(`../docs/evidence/m2/${name}.json`, import.meta.url), 'utf8');
@@ -20,6 +21,15 @@ test('2D 离线重放：两份转译、候选与每枚整分证据、两条边�
   assert.deepEqual(records.map(r => r.http), [200, 200, 200, 409, 200]);
   assert.equal(new Set(receipts.map(r => r.idDigest)).size, 4);
   assert.ok(receipts.length === 4 && receipts.every(r => r.http === 200 && r.finish === 'stop'));
+  // M2 did not record a content digest. Pin the published pairs in order,
+  // without retrofitting metadata into the historical JSON or claiming a signature.
+  const upstream = records.filter(r => r.http === 200);
+  assert.deepEqual(upstream.map((record, i) => digest({ record, receipt: receipts[i] })), [
+    '669d352f266f2a387f1a29da0aa0e95c469b5f8027dd52b8daec25c438ceb4a3',
+    '205aa76af416098e4d4f14583056b3bac1226167d32d5c6a68317280fc48f901',
+    '72a6b1b2a470ad197626a34744d82b7dee6977f055c5e64f783ac52a59eaac8a',
+    '18124c51502dc7fe73e484b035d1aeebbf0347df0153ea56690639f9b141d7d7',
+  ]);
   for (const [i, record] of records.slice(0, 2).entries()) {
     const { snapshotId: id, sceneVersion, ...draft } = record.response;
     assert.equal(sceneVersion, 0);

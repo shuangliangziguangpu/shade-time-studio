@@ -42,7 +42,7 @@ function checkNames(scope, names) {
   }
 }
 
-function inspect(type, data, names, scopes, currentKey, evidence) {
+function inspect(type, data, names, scopes, currentKey, archives = []) {
   const count = (key, n = 1) => scopes.forEach(s => { s[key] += n; });
   count(type + 's');
   const fixture = names.length && names.every(n => /^tests?\//i.test(n));
@@ -56,7 +56,7 @@ function inspect(type, data, names, scopes, currentKey, evidence) {
   if (currentKey && texts.some(text => text.includes(currentKey))) count('exactKeyObjects');
   let hasUserPath = false;
   for (const text of texts) {
-    if (evidence) {
+    for (const evidence of archives) {
       for (const [key, pattern] of Object.entries(archiveRules)) {
         evidence[key] += Array.from(text.matchAll(pattern)).length;
       }
@@ -168,7 +168,7 @@ function scan() {
   if (git('rev-parse', '--is-shallow-repository').toString().trim() !== 'false' ||
       [...reachable].some(id => !objects.has(id))) throw Error();
 
-  const archive = /^docs\/(?:evidence|reports)\/m2/i;
+  const archives = { m2Evidence: /^docs\/(?:evidence|reports)\/m2/i, m3Evidence: /^docs\/(?:evidence|reports)\/m3/i };
   const paths = new Map(), staged = new Map(), head = new Map();
   function remember(map, id, name) {
     if (!map.has(id)) map.set(id, new Set());
@@ -204,12 +204,11 @@ function scan() {
     if (type === 'commit') walk(data.toString('ascii', 5, data.indexOf(10)));
   }
 
-  const report = { history: scope(compare), head: scope(compare), index: scope(compare), otherLocal: scope(compare),
-    m2Evidence: { ...scope(compare), authHeader: 0, absolutePath: 0 } };
+  const report = { history: scope(compare), head: scope(compare), index: scope(compare), otherLocal: scope(compare) };
+  for (const key of Object.keys(archives)) report[key] = { ...scope(compare), authHeader: 0, absolutePath: 0 };
   for (const [id, { type, data }] of objects) {
     const names = [...new Set([...(paths.get(id) ?? []), ...(staged.get(id) ?? [])])];
-    const evidenceNames = names.filter(name => archive.test(name));
-    const scopes = [];
+    const scopes = [], evidence = [];
     function include(scope, names) {
       scopes.push(scope);
       checkNames(scope, names);
@@ -218,15 +217,21 @@ function scan() {
     if (head.has(id)) include(report.head, head.get(id));
     if (staged.has(id)) include(report.index, staged.get(id));
     if (!scopes.length) include(report.otherLocal, paths.get(id));
-    if (evidenceNames.length) include(report.m2Evidence, evidenceNames);
-    inspect(type, data, names, scopes, currentKey, evidenceNames.length ? report.m2Evidence : null);
+    for (const [key, pattern] of Object.entries(archives)) {
+      const archived = names.filter(name => pattern.test(name));
+      if (archived.length) {
+        include(report[key], archived);
+        evidence.push(report[key]);
+      }
+    }
+    inspect(type, data, names, scopes, currentKey, evidence);
   }
   const additions = auditFiles({ workdir: values.workdir && process.cwd(), zip: values.zip ?? positionals[0] }, currentKey);
   Object.assign(report, additions);
   // Legacy user-directory remnants are reported, never silently declared absent.
   const blocked = Object.values(report).some(s => s.keyPattern || s.literal || s.credential || s.exactKeyObjects || s.envFiles ||
     s.tmpFiles || s.nonemptyKeyTemplates || s.authHeader || s.absolutePath) || Object.values(additions).some(s => s.userPath) ||
-    report.head.userPath || report.index.userPath || report.m2Evidence.userPath;
+    report.head.userPath || report.index.userPath || Object.keys(archives).some(key => report[key].userPath);
   console.log(JSON.stringify(report, null, 2));
   if (blocked) process.exitCode = 1;
 }
