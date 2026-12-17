@@ -3,13 +3,14 @@ import os
 from pathlib import Path
 import unittest
 from playwright.sync_api import sync_playwright, expect
+from browser_support import launch_browser
 
 
 class DecisionDrawer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pw = sync_playwright().start()
-        cls.browser = cls.pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL', 'msedge'))
+        cls.browser, cls.channel = launch_browser(cls.pw)
         cls.origin = 'http://127.0.0.1:' + os.getenv('PORT', '43151')
         cls.out = Path(os.getenv('M2_REVIEW_DIR', 'tmp/m2-review')).resolve()
         cls.out.mkdir(parents=True, exist_ok=True)
@@ -42,9 +43,12 @@ class DecisionDrawer(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
+    def settle(self):
+        self.page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+
     def shot(self, name):
         p = self.page
-        p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+        self.settle()
         self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         p.screenshot(path=self.out / (name + '.png'))
 
@@ -62,10 +66,11 @@ class DecisionDrawer(unittest.TestCase):
         self.assertEqual(report['status'], 'FEASIBLE')
         expect(p.locator('#dc-stale')).to_be_hidden(timeout=500)
         p.locator('[data-do=preview]').first.click()
-        expect(p.locator('#duration b')).to_have_text('298')
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#duration b')).to_have_text('246')
+        expect(p.locator('#area b')).to_have_text('706')
         expect(p.locator('[data-row=a] .read b').first).to_have_text('182')
         expect(p.locator('#pin')).to_be_disabled()
+        expect(p.locator('[data-handle]')).to_have_count(0)
         self.shot('02-preview')
         with p.expect_download() as download:
             p.click('[data-do=export]')
@@ -85,7 +90,7 @@ class DecisionDrawer(unittest.TestCase):
         p.set_input_files('#file', data.value.path())
         expect(p.locator('#dc-message')).to_contain_text(report['snapshotId'])
         self.assertEqual(self.solve()['snapshotId'], report['snapshotId'])
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#area b')).to_have_text('706')
 
     def test_boundary_and_height(self):
         p = self.page
@@ -95,7 +100,7 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#dc-notes')).to_contain_text('瓶颈 N1-1F-W2', timeout=500)
         expect(p.locator('.dc-boundaries [data-do=preview]')).to_have_count(2)
         p.locator('[data-do=preview]').last.click()
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#area b')).to_have_text('706')
         self.shot('03-boundary')
         p.click('[data-action=height][data-value="0.9"]')
         expect(p.locator('#dc-stale')).to_be_visible()
@@ -117,7 +122,7 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#fan')).to_have_attribute('aria-pressed', 'false')
         expect(p.locator('.dc-card.selected')).to_have_count(0)
         expect(p.locator('[data-do=restore]')).to_have_count(0)
-        self.assertIn('0 / 800 / 700', download.value.path().read_text(encoding='utf-8'))
+        self.assertIn('0 / 800 / 706', download.value.path().read_text(encoding='utf-8'))
         p.evaluate("() => { document.querySelector('#world').toDataURL = () => { throw Error('capture failed') } }")
         p.click('[data-do=export]')
         expect(p.locator('#dc-message')).to_contain_text('导出失败')
@@ -162,7 +167,7 @@ class DecisionDrawer(unittest.TestCase):
         p.locator('[data-do=preview]').first.click()
         p.locator('[data-do=apply]').first.click()
         expect(p.locator('#pin')).to_be_enabled()
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#area b')).to_have_text('706')
         expect(p.locator('[data-row=a] .read b').last).to_have_text('800')
         expect(p.locator('#dc-results')).to_be_hidden()
         p.click('#restore')
@@ -250,6 +255,9 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#fan')).to_have_attribute('aria-pressed', 'true')
         expect(p.locator('#instant strong')).to_contain_text('基座段')
         self.shot('05-evidence')
+        expect(p.locator('[data-handle]')).to_have_count(0)
+        p.click('[data-do=restore]')
+        self.settle()  # Restored handles are projected on the next render frame.
         rect = p.locator('[data-handle=move]').bounding_box()
         mouse = p.mouse
         x, y = rect['x'] + rect['width']/2, rect['y'] + rect['height']/2
@@ -277,11 +285,11 @@ class DecisionDrawer(unittest.TestCase):
             r = p.request.post(self.origin + '/api/solver/run', data=payload).json()
             reply = dict(snapshotId=r['snapshotId'], sceneVersion=r['sceneVersion'])
             if calls[-1] == 'parse-constraints':
-                reply.update(constraints=spec, needsClarification=True, questions=['是否只保护首层三扇窗？'])
+                reply.update(constraints=spec, needsClarification=True, unmappedPhrases=['消防车道'], fieldSpans={}, questions=['是否只保护首层三扇窗？'])
             else:
                 candidate = r['candidates'][0]
                 chip = next(a for a in candidate['evidenceAnchors'] if a['mode'] == 'a' and a['blockerPartId'] == 'P_TOP')
-                reply.update(recommendedCandidateId=candidate['candidateId'], summary='建议先核对遮挡变化，再权衡楼面代价。',
+                reply.update(recommendedCandidateId=candidate['candidateId'], summary='模拟程序事实。', focusSummary='建议先核对遮挡变化。', riskAdvice='权衡楼面代价。',
                              evidenceChips=[{k: chip[k] for k in ['windowId', 'minute', 'blockerPartId', 'mode']}])
             route.fulfill(json=reply)
 
@@ -291,8 +299,10 @@ class DecisionDrawer(unittest.TestCase):
         # Keep fixture screenshots unmistakable even outside the test folder.
         p.add_style_tag(content='''#dc-status:after { content: "· 模拟回复"; color: #96541e; font-weight: bold }''')
         p.click('#assistant')
+        p.fill('#dc-text', '请保留消防车道，保护北楼首层窗位。')
         p.click('#dc-parse')
         expect(p.locator('#dc-questions input')).to_be_visible()
+        expect(p.locator('.dc-unmapped')).to_contain_text('消防车道')
         self.shot('07-mock-draft')
         expect(p.locator('#dc-solve')).to_have_text('确认约束并求解')
         p.click('#dc-solve')
@@ -334,20 +344,20 @@ class DecisionDrawer(unittest.TestCase):
         report = self.solve()
         boundary = report['infeasibleBoundary']['bestMeetingSun']
         summary = '本轮面积底线和日照要求存在冲突，建议双方先核对可调整的条件。'
-        suggestion = '请设计方与邻楼住户共同确认保日照的前提，再讨论是否愿意将楼面底线下调 60 平方米。'
+        suggestion = '请设计方与邻楼住户共同确认保日照的前提，再讨论楼面底线。'
         route_path = self.origin + '/api/ai/negotiate-infeasible'
         p.route(route_path, lambda route: route.fulfill(json=dict(snapshotId=report['snapshotId'],
-                sceneVersion=report['sceneVersion'], summary=summary, relaxationOptions=[dict(
-                    boundaryCandidateId=boundary['candidateId'], suggestion=suggestion)])))
+                sceneVersion=report['sceneVersion'], summary='模拟程序边界。', conflictDiagnosis=summary, relaxationOptions=[dict(
+                    boundaryCandidateId=boundary['candidateId'], negotiationAdvice=suggestion)])))
         p.click('#dc-explain')
         expect(p.locator('#dc-comment')).to_contain_text(summary)
-        expect(p.locator('.dc-link')).to_have_text(suggestion)
+        expect(p.locator('.dc-link')).to_contain_text(suggestion)
         self.assertTrue(p.locator('.dc-body').evaluate('el => el.scrollWidth <= el.clientWidth'))
         p.route(route_path, lambda route: route.fulfill(status=502, json={'error': 'AI_PROTOCOL_REJECTED'}))
         p.click('#dc-explain')
         expect(p.locator('#dc-message')).to_contain_text('未通过事实核验')
         expect(p.locator('#dc-comment')).to_be_empty()
-        expect(p.locator('.dc-facts')).to_contain_text('700 ㎡')
+        expect(p.locator('.dc-facts')).to_contain_text('706 ㎡')
         expect(p.locator('[data-do=export]')).to_be_enabled()
 
 

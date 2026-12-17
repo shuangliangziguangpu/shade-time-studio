@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const clock = m => [Math.floor(m / 60), m % 60].map(v => String(v).padStart(2, '0')).join(':');
 const actionNames = { north_setback: '北退', side_setback: '侧退', shift_ew: '东西错位', shift_s: '南移', lower_floors: '减层' };
 const errors = {
+  RATE_LIMITED: '本机请求过于频繁，请稍后重试。',
   AI_UNAVAILABLE: 'AI 暂不可用，请使用手动条件与确定性求解。',
   AI_TIMEOUT: 'AI 请求超时，仍可使用程序结果。',
   AI_PROTOCOL_REJECTED: '模型回复未通过事实核验，已展示程序确定性边界结果',
@@ -123,6 +124,12 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     $('dc-source').textContent = ai ? '待确认约束草案' : '手动约束';
     $('dc-solve').textContent = ai ? '确认约束并求解' : '确定性求解';
     $('dc-questions').replaceChildren();
+    if (ai?.unmappedPhrases?.length) {
+      const warning = document.createElement('strong');
+      warning.className = 'dc-unmapped';
+      warning.textContent = '未映射到求解条件，需另行核对 · ' + ai.unmappedPhrases.join('、');
+      $('dc-questions').append(warning);
+    }
     for (const question of ai?.questions ?? []) {
       const node = document.createElement('label'), input = document.createElement('input');
       input.type = 'checkbox';
@@ -135,7 +142,9 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
   function populate(key, scene) {
     const entry = example(key, scene);
     text.value = entry.text;
-    fill(entry.constraints);
+    fill(entry.constraints, entry.unmappedPhrases.length ? {
+      unmappedPhrases: entry.unmappedPhrases, questions: ['是否暂不纳入外部诉求，仅试算窗点直射与楼面？'],
+    } : null);
     for (const button of root.querySelectorAll('[data-example]')) button.setAttribute('aria-pressed', button.dataset.example === key);
   }
   function sceneChanged(force = false) {
@@ -285,7 +294,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     }
     const html = reportHTML({ ...request, report, candidate: selected, explanation, ...frame });
     const a = document.createElement('a');
-    a.download = `荫时-日照退让决策证据简报-${report.snapshotId}.html`;
+    a.download = `荫时-概念体量窗点日照试算简报-${report.snapshotId}.html`;
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
@@ -308,8 +317,8 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
   function render() {
     if (!report) return;
     const { stats, infeasibleBoundary: b, snapshotId: id } = report;
-    const title = b ? '当前硬约束下无几何可行解' : report.status === 'ALREADY_SATISFIED' ? '起点已满足当前约束' : '满足约束的退让方案';
-    const candidates = b ? `<div class="dc-boundaries">${card(b.bestWithinArea, '保面积时的最高日照')}${card(b.bestMeetingSun, '保日照时的面积上限')}</div>` : report.candidates.map(c => card(c)).join('');
+    const title = b ? '本轮离散枚举未找到满足方案' : report.status === 'ALREADY_SATISFIED' ? '起点满足设定条件' : '满足设定条件的退让方案';
+    const candidates = b ? `<div class="dc-boundaries">${card(b.bestWithinArea, '保面积 · 本轮候选最长直射')}${card(b.bestMeetingSun, '保日照 · 本轮候选最高面积')}</div>` : report.candidates.map(c => card(c)).join('');
     const bottleneck = b?.bestWithinArea?.worstWindow;
     const risk = bottleneck ? `保面积瓶颈 ${bottleneck.windowId} · ${bottleneck.minutes} 分${bottleneck.primaryBlockerId ? ` · ${label(bottleneck.primaryBlockerId)}` : ''}`
       : '本轮没有保住面积底线的候选。';
@@ -318,9 +327,9 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     activeChips = explanation?.evidenceChips ?? selected.evidenceAnchors.slice(0, 5);
     const chips = activeChips.map((e, i) => `<button data-do="chip" data-index="${i}" data-mode-ref="${e.mode}">${e.mode.toUpperCase()} · ${e.windowId} · ${clock(e.minute)} · ${label(e.blockerPartId)}</button>`).join('');
     results.hidden = false;
-    results.innerHTML = `<div class="dc-title"><b>03</b>程序事实<small>${showing ? '候选预览中' : `起点 ${request.constraints.basePlan.toUpperCase()}`} · ${selected.candidateId}</small></div>
+    results.innerHTML = `<div class="dc-title"><b>03</b>程序事实<small>${showing ? '候选只读预览' : `起点 ${request.constraints.basePlan.toUpperCase()}`} · ${selected.candidateId}</small></div>
       <div class="dc-facts ${b ? 'conflict' : ''}"><header><strong>${title}</strong>
-      检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 达标 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</header>${candidates}</div>
+      检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 满足设定条件 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</header>${candidates}</div>
       <div class="dc-notes" id="dc-notes"><div class="dc-row"><strong>${explanation ? 'AI 绑定' : '程序'}${b ? '边界解读' : '证据解读'}</strong>
       ${configured ? `<button data-do="ai" id="dc-explain" ${pending ? 'disabled' : ''}>${b ? 'AI 谈判建议' : 'AI 对比解说'}</button>` : '<small>离线</small>'}</div>
       <p>${note}</p><div id="dc-comment"></div><div class="dc-chips">${chips}</div>
@@ -328,13 +337,16 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
       <button class="dc-primary" data-do="export">导出决策简报</button>`;
     if (explanation) {
       const comment = $('dc-comment');
-      comment.textContent = explanation.summary;
+      comment.textContent = '程序复算 · ' + explanation.summary;
+      const advice = document.createElement('p');
+      advice.textContent = 'AI 建议 · ' + (explanation.conflictDiagnosis ?? [explanation.focusSummary, explanation.riskAdvice].join(' '));
+      comment.append(advice);
       for (const option of explanation.relaxationOptions ?? []) {
         const button = document.createElement('button');
         button.className = 'dc-link';
         button.dataset.do = 'preview';
         button.dataset.id = option.boundaryCandidateId;
-        button.textContent = option.suggestion;
+        button.textContent = `${option.boundaryCandidateId} · ${option.negotiationAdvice}`;
         comment.append(button);
       }
     }

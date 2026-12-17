@@ -312,7 +312,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   function handles() {
     const el = addTag('model');
     const part = objects.find((p) => p.id === s.selection);
-    if (!part || s.shown !== 'b') return;
+    if (s.previewing || !part || s.shown !== 'b') return;
     const { showHandles } = s;
     const b = part.neighbor ?? s.scene.b,
       mid = center(part);
@@ -434,7 +434,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       if (e.button !== 0) return;
       down = { x: e.clientX, y: e.clientY };
       const hit = hitAt(e);
-      if (s.view === 'plan' && hit?.part && s.shown === 'b') {
+      if (!s.previewing && s.view === 'plan' && hit?.part && s.shown === 'b') {
         choose(hit);
         const part = objects.find((p) => p.id === hit.part);
         if (part) beginDrag(e, 'move', part, center(part));

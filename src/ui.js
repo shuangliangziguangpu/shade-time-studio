@@ -1,4 +1,4 @@
-import { partBoxes } from './engine/index.js';
+import { partBoxes, solarOffsetMinutes } from './engine/index.js';
 
 const glyphs = {
   layers: 'M3 7l9-5 9 5-9 5z M3 12l9 5 9-5M3 17l9 5 9-5',
@@ -36,6 +36,8 @@ export function flag(s, win) {
 }
 export const fmt = (n) => String(+n.toFixed(2));
 export const signed = (n) => (n > 0 ? '+' : '') + fmt(n);
+export const timeOffsetLabel = scene => `真太阳时相对北京时间 ${signed(solarOffsetMinutes(scene))} 分`;
+export const sensitivityLabel = '窗宽 1.5 m 端点参考敏感性，非国标满窗';
 export function baseOnlyHint({ scene, shown, result, winId, ray, coarse }) {
   return !coarse && ray.blockerId === 'P_BASE' && scene[shown]?.segments.length >= 2 &&
     !result[shown][winId].blockers.includes('P_TOP');

@@ -1,14 +1,15 @@
-"""Run against npm start: python test/browser_m15.py (external Playwright + Edge)."""
+"""Run against npm start: python test/browser_m15.py (Playwright + Edge or Chromium)."""
 import os
 import unittest
 from playwright.sync_api import sync_playwright
+from browser_support import launch_browser
 
 
 class Studio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pw = sync_playwright().start()
-        cls.browser = cls.pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL', 'msedge'))
+        cls.browser, cls.channel = launch_browser(cls.pw)
 
     @classmethod
     def tearDownClass(cls):
@@ -39,6 +40,23 @@ class Studio(unittest.TestCase):
         mouse.move(x + dx, y + dy, steps=8)
         mouse.up()
         self.settle()
+
+    def test_solar_clock_and_selected_window(self):
+        p = self.page
+        p.click('[data-group=site] > summary')
+        self.assertEqual(p.get_attribute('#scrub', 'aria-label'), '北京时间')
+        self.assertIn('-5.51 分', p.inner_text('[data-output=timeOffset]'))
+        field = p.locator('[data-field="b.segments.1.n"]')
+        field.fill('4.7')
+        field.press('Tab')
+        self.assertIn('227 分', p.inner_text('#sensitivity'))
+        self.action('timeMode', 'trueSolar')
+        self.assertEqual(p.get_attribute('#scrub', 'aria-label'), '真太阳时')
+        self.assertIn('228 分', p.inner_text('#sensitivity'))
+        p.select_option('[data-city]', '北京')
+        self.assertIn('-26.34 分', p.inner_text('#reference'))
+        self.action('timeMode', 'beijing')
+        self.assertEqual(p.get_attribute('#scrub', 'aria-label'), '北京时间')
 
     def test_reselect_project_after_adding_second_neighbor(self):
         p = self.page

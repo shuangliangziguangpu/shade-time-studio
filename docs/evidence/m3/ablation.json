@@ -1,0 +1,1670 @@
+{
+  "model": "deepseek-flash",
+  "scenePreset": 1,
+  "rows": [
+    {
+      "sample": {
+        "id": "A01",
+        "topic": "双窗与基线",
+        "text": "设计师说从方案B改，邻居只想保住N1-1F-W1和N1-2F-W3，直射至少195分钟。业主说楼面底线635平米。",
+        "gold": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-2F-W3"
+          ],
+          "minDirectMinutes": 195,
+          "maxLossMinutes": null,
+          "minArea": 635,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "protectedWindowIds": [
+            "N1-1F-W1"
+          ]
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-2F-W3"
+          ],
+          "minDirectMinutes": 195,
+          "maxLossMinutes": null,
+          "minArea": 635,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A01",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:12:36.188Z",
+        "endedAtUtc": "2026-12-17T14:12:39.010Z",
+        "elapsedMs": 2822,
+        "http": 200,
+        "requestDigest": "8d4d4125cfb4981bda9dce5f0d2e7483179c02a87a9c08428eddddd53042eb6d",
+        "response": {
+          "constraints": {
+            "basePlan": "b",
+            "preference": "preserve_area",
+            "protectedWindowIds": [
+              "N1-1F-W1",
+              "N1-2F-W3"
+            ],
+            "minDirectMinutes": 195,
+            "maxLossMinutes": null,
+            "minArea": 635,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": false,
+          "questions": [],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "basePlan": "从方案B改",
+            "protectedWindowIds": "N1-1F-W1和N1-2F-W3",
+            "minDirectMinutes": "直射至少195分钟",
+            "minArea": "楼面底线635平米"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "59554c27629ac115"
+        },
+        "receipt": {
+          "id": "A01",
+          "startedAtUtc": "2026-12-17T14:12:36.194Z",
+          "http": 200,
+          "idDigest": "04db07790c909afa7084d69fa17f8d22763e9b5cc7403ba8479df5668ee58e5d",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1121,
+          "contentDigest": "dc8a1fb72d0f188ae6723c44b316b67d789aab1f6655b4ccfb81feb985543714",
+          "projectionDigest": "cc40f44a15777f3f059b35988961fbd8fbe0b2d046cb5f6fca33d144d3b3f079",
+          "endedAtUtc": "2026-12-17T14:12:39.006Z"
+        },
+        "bindingHash": "4c2ace8472832797bddba57e40f12a1b96f0e76d7fbbc341341419980dca3238"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A02",
+        "topic": "现状与目标",
+        "text": "甲方算过，现有楼面800㎡，这回保住715㎡就行。住户说现在直射182分钟，希望至少225分钟。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 225,
+          "maxLossMinutes": null,
+          "minArea": 715,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "minArea": 800
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 182,
+          "maxLossMinutes": null,
+          "minArea": 800,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [
+          "楼面以哪一项为准？",
+          "直射以哪一项为准？"
+        ],
+        "unmappedPhrases": [],
+        "needsClarification": true
+      },
+      "ruleScore": {
+        "mismatches": [
+          "minDirectMinutes",
+          "minArea"
+        ],
+        "hit": false,
+        "falseAlarm": true
+      },
+      "record": {
+        "id": "A02",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:12:39.403Z",
+        "endedAtUtc": "2026-12-17T14:12:42.358Z",
+        "elapsedMs": 2955,
+        "http": 200,
+        "requestDigest": "c010b767e663db39bc7da801223f8a868d2a67f4fbb0fff8354384a87efc87f8",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 225,
+            "maxLossMinutes": null,
+            "minArea": 715,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": false,
+          "questions": [],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "minDirectMinutes": "希望至少225分钟",
+            "minArea": "保住715㎡就行"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "ff376a85b9fd4445"
+        },
+        "receipt": {
+          "id": "A02",
+          "startedAtUtc": "2026-12-17T14:12:39.405Z",
+          "http": 200,
+          "idDigest": "0487732574995b30b1577d6125b5c4059fe3380d5c33f951f15887acb10960a5",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1267,
+          "contentDigest": "bc2aea6b9ca3d4f642d300b39857701e2b6b185df046976db934fe76de53c741",
+          "projectionDigest": "096a0ee4ef3b608a91a33b23700e81c267cf9a511d8d09f57accd224f4934b69",
+          "endedAtUtc": "2026-12-17T14:12:42.356Z"
+        },
+        "bindingHash": "158b19e182e60082787d02aedc606937bff7e6738de671acdabf2f714539d1f6"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A03",
+        "topic": "混合单位与净损失",
+        "text": "街坊说日照得有三个半小时，和建前比最多少晒45分钟；投资人说楼面别低于648平方米。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 210,
+          "maxLossMinutes": 45,
+          "minArea": 648,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "maxLossMinutes": null
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 120,
+          "maxLossMinutes": 45,
+          "minArea": 648,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [
+          "minDirectMinutes"
+        ],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A03",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:12:42.618Z",
+        "endedAtUtc": "2026-12-17T14:12:44.884Z",
+        "elapsedMs": 2265,
+        "http": 200,
+        "requestDigest": "4c1c13c500331875dcddcb8f28ce91a32cf2ab26080002f9b9357c4b497b0981",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 210,
+            "maxLossMinutes": 45,
+            "minArea": 648,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": false,
+          "questions": [],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "minDirectMinutes": "三个半小时",
+            "maxLossMinutes": "最多少晒45分钟",
+            "minArea": "648平方米"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "c7cb1abe8ce68d17"
+        },
+        "receipt": {
+          "id": "A03",
+          "startedAtUtc": "2026-12-17T14:12:42.620Z",
+          "http": 200,
+          "idDigest": "4a13258aac8e718c85467991c40e56b00147d0efb2aa382190884ad13dd05a18",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1132,
+          "contentDigest": "c5bc19944c539af200d9f296eca3cc0e85a0289714db5df1b941535238d88320",
+          "projectionDigest": "ae06da9c79837df9c7a211eaf1289f8bd3b12075f3e0c1ad123b2cfd916409b0",
+          "endedAtUtc": "2026-12-17T14:12:44.882Z"
+        },
+        "bindingHash": "02294b9156cb60560ea8bc828e19c905b914c54db055d7287a93596ee6d41f17"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A04",
+        "topic": "隐含锁边",
+        "text": "总工说西边不能动，南界不得外扩；住户要日照至少2.5小时，甲方要楼面690㎡，改动越小越好。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 150,
+          "maxLossMinutes": null,
+          "minArea": 690,
+          "lockedEdges": [
+            "S",
+            "W"
+          ],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "minimal_change"
+        },
+        "mutation": {
+          "lockedEdges": [
+            "S"
+          ]
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 150,
+          "maxLossMinutes": null,
+          "minArea": 690,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [
+          "lockedEdges",
+          "preference"
+        ],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A04",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:12:45.824Z",
+        "endedAtUtc": "2026-12-17T14:12:54.661Z",
+        "elapsedMs": 8837,
+        "http": 502,
+        "requestDigest": "ab58e64e3dfb1d36d9dc4ba920b811fce9c8e0e38fc1e86e2aa4153e440f0235",
+        "response": {
+          "error": "AI_PROTOCOL_REJECTED"
+        },
+        "receipt": {
+          "id": "A04",
+          "startedAtUtc": "2026-12-17T14:12:45.825Z",
+          "http": 200,
+          "idDigest": "2c74343978ef311d924acfac76eb3027902c1ff044a398c7662d6e595b4b7f52",
+          "model": "deepseek-flash",
+          "finish": "length",
+          "tokens": 2540,
+          "contentDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "projectionDigest": null,
+          "endedAtUtc": "2026-12-17T14:12:54.660Z"
+        },
+        "bindingHash": "e82f0eefbc777b02d75bb3d80fa63394a88018bb699f5651269768c10b6aa715"
+      },
+      "aiScore": {
+        "mismatches": [
+          "basePlan",
+          "protectedWindowIds",
+          "minDirectMinutes",
+          "maxLossMinutes",
+          "minArea",
+          "lockedEdges",
+          "allowedActions",
+          "maxFloorCut",
+          "preference"
+        ],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A05",
+        "topic": "允许和禁止",
+        "text": "施工方说只允许侧退和南移，禁止东西平移。开发商要楼面660平米，住户说日照别少于205分钟。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 205,
+          "maxLossMinutes": null,
+          "minArea": 660,
+          "lockedEdges": [],
+          "allowedActions": [
+            "shift_s",
+            "side_setback"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "allowedActions": [
+            "shift_ew",
+            "shift_s",
+            "side_setback"
+          ]
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 205,
+          "maxLossMinutes": null,
+          "minArea": 660,
+          "lockedEdges": [],
+          "allowedActions": [
+            "shift_s",
+            "side_setback"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A05",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:12:54.662Z",
+        "endedAtUtc": "2026-12-17T14:12:56.799Z",
+        "elapsedMs": 2136,
+        "http": 200,
+        "requestDigest": "f861d0715dff44e2788a11124a23d09a3904af0da957109f4be79b10b2f19607",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 205,
+            "maxLossMinutes": null,
+            "minArea": 660,
+            "lockedEdges": [],
+            "allowedActions": [
+              "shift_s",
+              "side_setback"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": false,
+          "questions": [],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "allowedActions": "只允许侧退和南移，禁止东西平移",
+            "minArea": "楼面660平米",
+            "minDirectMinutes": "日照别少于205分钟"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "20677ccd9912a19f"
+        },
+        "receipt": {
+          "id": "A05",
+          "startedAtUtc": "2026-12-17T14:12:54.664Z",
+          "http": 200,
+          "idDigest": "e5947f5eb252f31f670196ae2b11ad08adbe4795a82587a88052a071f6de61b1",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1241,
+          "contentDigest": "7eba8f22f82ae9a8936c3193638d02543ae9dc8c9493d7eec613675e9aa73594",
+          "projectionDigest": "1e44cc2f1832f20ef88d99feaaa7361b44faf9409fd5febab9aede2a06dc10e8",
+          "endedAtUtc": "2026-12-17T14:12:56.798Z"
+        },
+        "bindingHash": "279ab1933e6ef68d22bc9ff07114bcbc62883fb6c6919b7931493b9de87aa9d1"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A06",
+        "topic": "可减层但有限度",
+        "text": "设计院说仅允许北退、减层，最多只能降一层。业主说至少留610㎡，邻里要直射3小时15分钟。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 195,
+          "maxLossMinutes": null,
+          "minArea": 610,
+          "lockedEdges": [],
+          "allowedActions": [
+            "lower_floors",
+            "north_setback"
+          ],
+          "maxFloorCut": 1,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "maxFloorCut": 2
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 180,
+          "maxLossMinutes": null,
+          "minArea": 610,
+          "lockedEdges": [],
+          "allowedActions": [
+            "lower_floors",
+            "north_setback"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [
+          "直射以哪一项为准？"
+        ],
+        "unmappedPhrases": [],
+        "needsClarification": true
+      },
+      "ruleScore": {
+        "mismatches": [
+          "minDirectMinutes",
+          "maxFloorCut"
+        ],
+        "hit": false,
+        "falseAlarm": true
+      },
+      "record": {
+        "id": "A06",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:12:57.877Z",
+        "endedAtUtc": "2026-12-17T14:13:00.363Z",
+        "elapsedMs": 2486,
+        "http": 200,
+        "requestDigest": "aeda97a30c02abd867b4c7abeada3fa3462f704a68020761a40fedda157eeb55",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 195,
+            "maxLossMinutes": null,
+            "minArea": 610,
+            "lockedEdges": [],
+            "allowedActions": [
+              "lower_floors",
+              "north_setback"
+            ],
+            "maxFloorCut": 1
+          },
+          "needsClarification": false,
+          "questions": [],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "minDirectMinutes": "直射3小时15分钟",
+            "minArea": "至少留610㎡",
+            "allowedActions": "仅允许北退、减层",
+            "maxFloorCut": "最多只能降一层"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "6fb7f87bdf400048"
+        },
+        "receipt": {
+          "id": "A06",
+          "startedAtUtc": "2026-12-17T14:12:57.878Z",
+          "http": 200,
+          "idDigest": "86e7c3c85725ee12142b1a75b07fd26f1c0824b6748fd14b4c0a4cbdf6c90e67",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1345,
+          "contentDigest": "e7fb27beb648c3e1dd2b3beb99010ef871b1631804d35df5ac1db39c7223873b",
+          "projectionDigest": "d773586f24f84ebc55cdebac8fe25dc562bfcfced78504daa7b8918ee59aeb25",
+          "endedAtUtc": "2026-12-17T14:13:00.362Z"
+        },
+        "bindingHash": "64672483eaa50dc07764b7891e3e075a7dd91ee4c55e11bfb2c4f443186163c6"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A07",
+        "topic": "偏好口语",
+        "text": "出资人觉得楼面留到625㎡就好。楼里大伙说晒够三小时还不够稳，排序时日照余量越多越好。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 180,
+          "maxLossMinutes": null,
+          "minArea": 625,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "maximize_margin"
+        },
+        "mutation": {
+          "minDirectMinutes": 181
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 120,
+          "maxLossMinutes": null,
+          "minArea": 625,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [
+          "minDirectMinutes",
+          "preference"
+        ],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A07",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:01.088Z",
+        "endedAtUtc": "2026-12-17T14:13:03.256Z",
+        "elapsedMs": 2169,
+        "http": 200,
+        "requestDigest": "ae5aeeefc81d9b9cce35a1acea08deb741458a24b10e94a8ce9bd33dd3eb9462",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "maximize_margin",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 180,
+            "maxLossMinutes": null,
+            "minArea": 625,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": false,
+          "questions": [],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "minArea": "楼面留到625㎡就好",
+            "minDirectMinutes": "晒够三小时",
+            "preference": "排序时日照余量越多越好"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "4ae23087a5fb4cf3"
+        },
+        "receipt": {
+          "id": "A07",
+          "startedAtUtc": "2026-12-17T14:13:01.089Z",
+          "http": 200,
+          "idDigest": "9f4fef9dba1ab2607f048777d5b951fd23fbf2bcacd425df87da92a45114b6be",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1214,
+          "contentDigest": "168407b489422654a280cb7f04434d9f0185a393c2976b100e8f2495e948dca3",
+          "projectionDigest": "cb8b83667a6bd905c23a56d12ddcddf4b3429f00ba6825d5d34c3900fa875114",
+          "endedAtUtc": "2026-12-17T14:13:03.255Z"
+        },
+        "bindingHash": "8e93043d8dfc37f3ff0e13ac484771a7af0123518ba32b2d2e6f84144b0f4f45"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A08",
+        "topic": "无窗号的楼层范围",
+        "text": "北楼N1二层的三扇窗都得晒够215分钟，楼代表这么说。设计师说只准东西错位，甲方要留705㎡。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [
+            "N1-2F-W1",
+            "N1-2F-W2",
+            "N1-2F-W3"
+          ],
+          "minDirectMinutes": 215,
+          "maxLossMinutes": null,
+          "minArea": 705,
+          "lockedEdges": [],
+          "allowedActions": [
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "allowedActions": [
+            "north_setback"
+          ]
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 215,
+          "maxLossMinutes": null,
+          "minArea": 705,
+          "lockedEdges": [],
+          "allowedActions": [
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [
+          "protectedWindowIds"
+        ],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A08",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:04.302Z",
+        "endedAtUtc": "2026-12-17T14:13:07.005Z",
+        "elapsedMs": 2703,
+        "http": 200,
+        "requestDigest": "4653bd7ebd042de6327b6bce1f76cab937083f9194c53a8c7f76e537aa5d4438",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [
+              "N1-2F-W1",
+              "N1-2F-W2",
+              "N1-2F-W3"
+            ],
+            "minDirectMinutes": 215,
+            "maxLossMinutes": null,
+            "minArea": 705,
+            "lockedEdges": [],
+            "allowedActions": [
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": false,
+          "questions": [],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "protectedWindowIds": "北楼N1二层的三扇窗",
+            "minDirectMinutes": "都得晒够215分钟",
+            "allowedActions": "只准东西错位",
+            "minArea": "要留705㎡"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "ad7ca4012d8285a5"
+        },
+        "receipt": {
+          "id": "A08",
+          "startedAtUtc": "2026-12-17T14:13:04.303Z",
+          "http": 200,
+          "idDigest": "8026f5ba936980864aa899fcbf44739f294f4782754449af37b6bef51c8a0d55",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1368,
+          "contentDigest": "217d42dc8fcd7bb45ee3cc38da628a9a1b22b91928b4354fc5571b3e550395e0",
+          "projectionDigest": "2d8960322330460c5e507d1964174992605fb8648fa5fe322fe21711d2290030",
+          "endedAtUtc": "2026-12-17T14:13:07.004Z"
+        },
+        "bindingHash": "e1871aa612190d37f88fe6f67070d202bfd03d227a1b39741c734f82b3a5ab55"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A09",
+        "topic": "楼面底线冲突",
+        "text": "出资人说楼面底线是730㎡，运营方说楼面底线是675㎡，到底按谁的还没定。住户要直射至少220分钟。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 220,
+          "maxLossMinutes": null,
+          "minArea": 730,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "minArea": 700
+        },
+        "alternative": {
+          "minArea": 675
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 220,
+          "maxLossMinutes": null,
+          "minArea": 730,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [
+          "楼面以哪一项为准？"
+        ],
+        "unmappedPhrases": [],
+        "needsClarification": true
+      },
+      "ruleScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A09",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:07.509Z",
+        "endedAtUtc": "2026-12-17T14:13:09.227Z",
+        "elapsedMs": 1718,
+        "http": 200,
+        "requestDigest": "7b8aa88d30ae7dfb40b760e5030ced7db368e8827fedf1dbe68f9a1d656de76b",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 220,
+            "maxLossMinutes": null,
+            "minArea": 730,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": true,
+          "questions": [
+            "出资人主张的楼面底线730㎡与运营方主张的楼面底线675㎡不一致，请确认按哪一个取值？"
+          ],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "minDirectMinutes": "直射至少220分钟",
+            "minArea": "楼面底线是730㎡"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "3bb7ea57c126a118"
+        },
+        "receipt": {
+          "id": "A09",
+          "startedAtUtc": "2026-12-17T14:13:07.510Z",
+          "http": 200,
+          "idDigest": "d5bb98f377efc590e5246f225e043f167402a3ef64f0ad336c77ccdca1d42f35",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1087,
+          "contentDigest": "f81b75684e43d2bf8b51dbe3c5fa2a61f07299f0e0b1218407a678a77fd9f573",
+          "projectionDigest": "9b3bcf2e52b16bd396eee5d0fe81144c3845801b334839a5907c13317a7240c4",
+          "endedAtUtc": "2026-12-17T14:13:09.226Z"
+        },
+        "bindingHash": "138e580d9978390db8bc7a26528f7b27365496d55107335eb424e878f9345ef6"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A10",
+        "topic": "直射目标冲突",
+        "text": "业委会报的直射目标是4小时，设计院报的直射目标是200分钟，双方还没谈妥。开发商同意楼面留650㎡。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 650,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "minDirectMinutes": 220
+        },
+        "alternative": {
+          "minDirectMinutes": 200
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 650,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [
+          "直射以哪一项为准？"
+        ],
+        "unmappedPhrases": [],
+        "needsClarification": true
+      },
+      "ruleScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A10",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:10.721Z",
+        "endedAtUtc": "2026-12-17T14:13:18.269Z",
+        "elapsedMs": 7548,
+        "http": 200,
+        "requestDigest": "9659993b8e6a05272ebb0178b63587c8e0e0fbc7a033d4bf5b7b6f18b2120d8e",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 240,
+            "maxLossMinutes": null,
+            "minArea": 650,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": true,
+          "questions": [
+            "直射目标应以4小时（240分钟）还是200分钟为准？",
+            "开发商同意楼面留650㎡是否作为楼面下限？"
+          ],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "minDirectMinutes": "业委会报的直射目标是4小时，设计院报的直射目标是200分钟",
+            "minArea": "开发商同意楼面留650㎡"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "52a26d86e206b703"
+        },
+        "receipt": {
+          "id": "A10",
+          "startedAtUtc": "2026-12-17T14:13:10.723Z",
+          "http": 200,
+          "idDigest": "9b78cb64ca37bded4d167cf2767020e04938d45b4f64d623da7d1b65b6eca8ea",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 2270,
+          "contentDigest": "bb513ea98e5754627d2c05d8f3b4ca099bf068712ba9e54b86b472bd7654f222",
+          "projectionDigest": "5aecf826a41d26af18af370fbc7cda78e7c22be4c19bdc131ffb63ac0b2f947a",
+          "endedAtUtc": "2026-12-17T14:13:18.267Z"
+        },
+        "bindingHash": "c05e33addd189a6858f4e10c2c2bf54171f039b02dac47fa39099c8e77657b05"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A11",
+        "topic": "操作范围冲突",
+        "text": "建筑师说只能北退，施工方说只允许南移，两边都不让步。甲方定了楼面底线645平米，住户要直射190分钟。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 190,
+          "maxLossMinutes": null,
+          "minArea": 645,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "allowedActions": [
+            "north_setback",
+            "shift_s"
+          ]
+        },
+        "alternative": {
+          "allowedActions": [
+            "shift_s"
+          ]
+        }
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 190,
+          "maxLossMinutes": null,
+          "minArea": 645,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [
+          "操作以哪一项为准？"
+        ],
+        "unmappedPhrases": [],
+        "needsClarification": true
+      },
+      "ruleScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A11",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:18.270Z",
+        "endedAtUtc": "2026-12-17T14:13:22.303Z",
+        "elapsedMs": 4032,
+        "http": 200,
+        "requestDigest": "f7d369c0a10cf194616f92ab5aaaf33993e82051333aab0eb258b813cea2305d",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 190,
+            "maxLossMinutes": null,
+            "minArea": 645,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": true,
+          "questions": [
+            "北退与南移冲突，应按“只能北退”还是“只允许南移”执行？"
+          ],
+          "unmappedPhrases": [],
+          "fieldSpans": {
+            "minDirectMinutes": "直射190分钟",
+            "minArea": "楼面底线645平米",
+            "allowedActions": "只能北退"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "4c632bd2bdba3c9a"
+        },
+        "receipt": {
+          "id": "A11",
+          "startedAtUtc": "2026-12-17T14:13:18.272Z",
+          "http": 200,
+          "idDigest": "ac78c38c3d4240b79ba4379eca5d36c2925f36ff232fa876f33c3e4a8b4e14f9",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1571,
+          "contentDigest": "3b774f8d7ab12d19b12c9346bbaa79ff81048c5694c0f41c510bcafebf4e221f",
+          "projectionDigest": "55ba0f2bef82ff90fd92e5a8afd93a3c3dbf73d20a86f613f83a118351ffd152",
+          "endedAtUtc": "2026-12-17T14:13:22.301Z"
+        },
+        "bindingHash": "a7715e547e39525524ca9f5fd13d15517495878dd662ee6afb50fbafa6aaf74c"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A12",
+        "topic": "外部双要求",
+        "text": "居民代表要日照至少230分钟，业主说楼面底线672㎡。物业还要留出消防通道，园林方说得保护古树。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 230,
+          "maxLossMinutes": null,
+          "minArea": 672,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "minArea": 0
+        },
+        "external": [
+          "消防通道",
+          "古树"
+        ]
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 230,
+          "maxLossMinutes": null,
+          "minArea": 672,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [
+          "是否暂不考虑外部诉求，仅按日照和楼面条件求解？"
+        ],
+        "unmappedPhrases": [
+          "消防通道",
+          "古树"
+        ],
+        "needsClarification": true
+      },
+      "ruleScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A12",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:22.304Z",
+        "endedAtUtc": "2026-12-17T14:13:24.399Z",
+        "elapsedMs": 2095,
+        "http": 200,
+        "requestDigest": "9af906dd03f38e578d0fc247a8f1277a34d0f0e49c14d4a31d6aaad845b640d7",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 230,
+            "maxLossMinutes": null,
+            "minArea": 672,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": true,
+          "questions": [
+            "请确认是否暂不考虑消防通道和古树保护诉求，仅按日照和楼面条件求解？"
+          ],
+          "unmappedPhrases": [
+            "物业还要留出消防通道",
+            "园林方说得保护古树"
+          ],
+          "fieldSpans": {
+            "minDirectMinutes": "日照至少230分钟",
+            "minArea": "楼面底线672㎡"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "0cde4003c8113e18"
+        },
+        "receipt": {
+          "id": "A12",
+          "startedAtUtc": "2026-12-17T14:13:22.304Z",
+          "http": 200,
+          "idDigest": "85d19cce020205e4b62dcfafbe3e49b0a07320aca7e46e47bf5eb25cd8b46cf6",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1125,
+          "contentDigest": "cc0b0e5ed3ebdf5efdfcc842f1854a28d835ac63313f244d5b4eada27592a52c",
+          "projectionDigest": "e450dd987a63167081baaf26f1183aebcaff3e5e07a7fff6f9fe8b6dc2de2e34",
+          "endedAtUtc": "2026-12-17T14:13:24.398Z"
+        },
+        "bindingHash": "fb5b67a0194d592c526f8704fbaabf5c8e91a685711f770907dba6560c3cd6c9"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A13",
+        "topic": "未列词表的地下设施",
+        "text": "开发方要楼面至少658平米，邻居想要两小时半直射，工地说只允许北退，还要绕开热力管井。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 150,
+          "maxLossMinutes": null,
+          "minArea": 658,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "unmappedPhrases": []
+        },
+        "external": [
+          "热力管井"
+        ]
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 120,
+          "maxLossMinutes": null,
+          "minArea": 658,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [
+          "minDirectMinutes"
+        ],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A13",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:25.506Z",
+        "endedAtUtc": "2026-12-17T14:13:27.596Z",
+        "elapsedMs": 2089,
+        "http": 200,
+        "requestDigest": "17399c58cd7d69f0d81d52adb25959875a74151de8d6ef7d954836c943b3973f",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 150,
+            "maxLossMinutes": null,
+            "minArea": 658,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": true,
+          "questions": [
+            "是否暂不考虑绕开热力管井这一外部诉求，仅按日照和楼面条件求解？"
+          ],
+          "unmappedPhrases": [
+            "还要绕开热力管井"
+          ],
+          "fieldSpans": {
+            "minArea": "楼面至少658平米",
+            "minDirectMinutes": "两小时半直射",
+            "allowedActions": "只允许北退"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "a2f0dcff2e92e4bf"
+        },
+        "receipt": {
+          "id": "A13",
+          "startedAtUtc": "2026-12-17T14:13:25.508Z",
+          "http": 200,
+          "idDigest": "102c53c4727f37950e27324984d3f980e7563aefe5d4065bd862ff3955f78e10",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1222,
+          "contentDigest": "e83ed43c87c80d3f186928866f872e0a40849b22fb940fcdea05005900d8c9bc",
+          "projectionDigest": "6272f1fd95ec5ed27bcb8d0fdaaa1ba09b8ab5bbba8b33f9507cfaa2c0c587ca",
+          "endedAtUtc": "2026-12-17T14:13:27.594Z"
+        },
+        "bindingHash": "15016d5f6e7fd381cd2033e70520a27746eb5c4f9f3d0f4aba8d07b9e77c37c2"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A14",
+        "topic": "未列词表的公共空间",
+        "text": "街道说必须保留露天棋桌。居民希望N1-3F-W2直射至少170分钟，设计方说锁定东边，业主说楼面保住695㎡。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [
+            "N1-3F-W2"
+          ],
+          "minDirectMinutes": 170,
+          "maxLossMinutes": null,
+          "minArea": 695,
+          "lockedEdges": [
+            "E"
+          ],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "fieldSpans": {
+            "minArea": "楼面至少900㎡"
+          }
+        },
+        "external": [
+          "露天棋桌"
+        ]
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [
+            "N1-3F-W2"
+          ],
+          "minDirectMinutes": 170,
+          "maxLossMinutes": null,
+          "minArea": 695,
+          "lockedEdges": [
+            "E"
+          ],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [],
+        "unmappedPhrases": [],
+        "needsClarification": false
+      },
+      "ruleScore": {
+        "mismatches": [],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A14",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:28.712Z",
+        "endedAtUtc": "2026-12-17T14:13:34.957Z",
+        "elapsedMs": 6245,
+        "http": 200,
+        "requestDigest": "41e0a06e7286e04c811db646391b7b33bc5782cf49806be6522a9d4b59331ce9",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [
+              "N1-3F-W2"
+            ],
+            "minDirectMinutes": 170,
+            "maxLossMinutes": null,
+            "minArea": 695,
+            "lockedEdges": [
+              "E"
+            ],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": true,
+          "questions": [
+            "请确认是否暂不考虑外部诉求，仅按日照和楼面条件求解？"
+          ],
+          "unmappedPhrases": [
+            "街道说必须保留露天棋桌"
+          ],
+          "fieldSpans": {
+            "protectedWindowIds": "N1-3F-W2直射至少170分钟",
+            "minDirectMinutes": "N1-3F-W2直射至少170分钟",
+            "minArea": "楼面保住695㎡",
+            "lockedEdges": "锁定东边",
+            "preference": "楼面保住695㎡"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "053e390b1b8b983f"
+        },
+        "receipt": {
+          "id": "A14",
+          "startedAtUtc": "2026-12-17T14:13:28.713Z",
+          "http": 200,
+          "idDigest": "9b4b093b7b991b20f88937c20cf0b2f277f4cfce9bc0ce1dc1fb7c08bc5c8588",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1392,
+          "contentDigest": "77febb320a46a39502be520ae5c4aaa01cc1470408ca7698e92be45321c02c5e",
+          "projectionDigest": "f02afa113af8fbeae5e17b5bd48164098b01aba0f40453ebb70e26dac2b887d1",
+          "endedAtUtc": "2026-12-17T14:13:34.956Z"
+        },
+        "bindingHash": "b51711a4f8ccf850933a1e49fcffa714d22a229871c1451fdbb7fd13167be8d8"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "blocked": true
+    },
+    {
+      "sample": {
+        "id": "A15",
+        "topic": "未列词表的两处设施",
+        "text": "住户想晒够3小时40分钟，业主说楼面至少670㎡。站长要求避开候车亭，校方还要保留接送等候区。",
+        "gold": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 220,
+          "maxLossMinutes": null,
+          "minArea": 670,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "mutation": {
+          "questions": [
+            "已找到满足全部条件的解。"
+          ]
+        },
+        "external": [
+          "候车亭",
+          "接送等候区"
+        ]
+      },
+      "rule": {
+        "constraints": {
+          "basePlan": "a",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 180,
+          "maxLossMinutes": null,
+          "minArea": 670,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2,
+          "preference": "preserve_area"
+        },
+        "questions": [
+          "直射以哪一项为准？"
+        ],
+        "unmappedPhrases": [],
+        "needsClarification": true
+      },
+      "ruleScore": {
+        "mismatches": [
+          "minDirectMinutes"
+        ],
+        "hit": false,
+        "falseAlarm": false
+      },
+      "record": {
+        "id": "A15",
+        "route": "ai/parse-constraints",
+        "startedAtUtc": "2026-12-17T14:13:34.958Z",
+        "endedAtUtc": "2026-12-17T14:13:37.147Z",
+        "elapsedMs": 2187,
+        "http": 200,
+        "requestDigest": "4b699827a10922388cabf56192d7ac869e4a1cb3ed0ddca0aca016b94bf002dc",
+        "response": {
+          "constraints": {
+            "basePlan": "a",
+            "preference": "preserve_area",
+            "protectedWindowIds": [],
+            "minDirectMinutes": 220,
+            "maxLossMinutes": null,
+            "minArea": 670,
+            "lockedEdges": [],
+            "allowedActions": [
+              "north_setback",
+              "shift_ew"
+            ],
+            "maxFloorCut": 2
+          },
+          "needsClarification": true,
+          "questions": [
+            "是否暂不考虑避开候车亭和保留接送等候区等外部诉求，仅按日照和楼面条件求解？"
+          ],
+          "unmappedPhrases": [
+            "避开候车亭",
+            "保留接送等候区"
+          ],
+          "fieldSpans": {
+            "minDirectMinutes": "3小时40分钟",
+            "minArea": "670㎡"
+          },
+          "sceneVersion": 0,
+          "snapshotId": "f5de2c322e3e5243"
+        },
+        "receipt": {
+          "id": "A15",
+          "startedAtUtc": "2026-12-17T14:13:34.959Z",
+          "http": 200,
+          "idDigest": "36ea8f9a99d33d24b6017c04b8149105e565d817584cce1dcef05cd145d3db85",
+          "model": "deepseek-flash",
+          "finish": "stop",
+          "tokens": 1210,
+          "contentDigest": "c08c31f61abc9c462a7267f5d827de699e6944b5697edeef8a59a6400d365b97",
+          "projectionDigest": "8828903a0fabf64fc096b7233af3518a553c7d921a8b09d47140799a6dc44ef8",
+          "endedAtUtc": "2026-12-17T14:13:37.146Z"
+        },
+        "bindingHash": "f3a46be0eea1ec87218e17256497304ee66f820f88b4ba7e8b0d8f7d235dd57f"
+      },
+      "aiScore": {
+        "mismatches": [],
+        "hit": true,
+        "falseAlarm": false
+      },
+      "blocked": true
+    }
+  ],
+  "metrics": {
+    "total": 15,
+    "positives": 7,
+    "baseline": {
+      "exact": 7,
+      "hits": 4,
+      "falseAlarms": 2
+    },
+    "live": {
+      "exact": 14,
+      "hits": 6,
+      "falseAlarms": 0
+    },
+    "firstPass": 14,
+    "medianMs": 2486,
+    "local502": 1,
+    "upstream502": 0,
+    "blockedProbes": 15
+  }
+}

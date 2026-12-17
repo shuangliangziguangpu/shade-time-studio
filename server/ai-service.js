@@ -1,7 +1,7 @@
 import { validate, windows } from '../src/engine/index.js';
 import { solve, snapshotId } from '../src/engine/solver.js';
 import { AiError, fields, prompts, validateDraft, validateComparison, validateNegotiation,
-  comparisonFacts, negotiationFacts } from './ai-protocol.js';
+  comparisonFacts, negotiationFacts, comparisonSummary, negotiationSummary } from './ai-protocol.js';
 
 function input(data, keys) {
   if (!fields(data, [...keys, 'sceneVersion'], keys)) throw new RangeError('请求字段无效');
@@ -54,7 +54,7 @@ export function createAiService(client) {
     const binding = { snapshotId: report.snapshotId, sceneVersion: report.sceneVersion };
     const facts = comparisonFacts(item, data.constraints);
     const value = await client.complete(prompts.explain, { ...binding, preference: data.constraints.preference, ...facts }, signal);
-    return { ...binding, ...validateComparison(value, item, facts) };
+    return { ...binding, ...validateComparison(value, item, facts), summary: comparisonSummary(item) };
   }
   async function negotiate(data, signal) {
     const report = await recompute(data, false);
@@ -62,7 +62,7 @@ export function createAiService(client) {
     const boundary = report.infeasibleBoundary;
     const facts = negotiationFacts(boundary, data.constraints);
     const value = await client.complete(prompts.negotiate, { ...binding, preference: data.constraints.preference, ...facts }, signal);
-    return { ...binding, ...validateNegotiation(value, boundary, facts) };
+    return { ...binding, ...validateNegotiation(value, boundary, facts), summary: negotiationSummary(boundary) };
   }
   return { health, run, parse, explain, negotiate };
 }

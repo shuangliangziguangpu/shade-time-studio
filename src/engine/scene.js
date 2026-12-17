@@ -24,6 +24,7 @@ export function preset(id = 1) {
     lat: 38.914,
     lon: 121.614,
     date: '2026-01-20',
+    timeMode: 'beijing',
     start: '08:00',
     end: '16:00',
     threshold: 120,
@@ -133,10 +134,14 @@ function position(b, name) {
   range(b.z, -500, 500, `${name}南北坐标`);
 }
 
-function checkClearance(first, second, name) {
+export function clearance(first, second) {
   const dx = Math.max(0, Math.abs(first.x - second.x) - (first.width + second.width) / 2);
   const dz = Math.max(0, Math.abs(first.z - second.z) - (first.depth + second.depth) / 2);
-  check(Math.hypot(dx, dz) >= 0.5 - EPS, `${name}与邻楼 ${second.id} 间距不足，至少保留 0.5 米`);
+  return Math.hypot(dx, dz);
+}
+
+function checkClearance(first, second, name) {
+  check(clearance(first, second) >= 0.5 - EPS, `${name}与邻楼 ${second.id} 间距不足，至少保留 0.5 米`);
 }
 
 function validateBuilding(b, scene, name) {
@@ -194,7 +199,9 @@ export function minuteOfDay(value) {
 }
 
 export function validate(scene) {
-  fields(scene, 'site lat lon date start end threshold neighbors a b', '场景');
+  const hasMode = scene && Object.hasOwn(scene, 'timeMode');
+  fields(scene, 'site lat lon date start end threshold neighbors a b' + (hasMode ? ' timeMode' : ''), '场景');
+  check(!hasMode || ['beijing', 'trueSolar'].includes(scene.timeMode), '时间口径无效');
   fields(scene.site, 'width depth', '用地红线');
   dimensions(scene.site, '用地');
   range(scene.lat, -90, 90, '纬度');
@@ -224,10 +231,12 @@ export function validate(scene) {
   return scene;
 }
 
-const NOTE = '城市近似坐标；北京时间，1 分钟中点采样；简化正交盒体直射试算，非现场实测或法定审批结论。';
+export const clockName = scene => scene.timeMode === 'trueSolar' ? '真太阳时' : '北京时间';
+const note = scene => `城市近似坐标；${clockName(scene)}，1 分钟中点采样；简化正交盒体直射试算，非现场实测或法定审批结论。`;
 export function serialize(scene) {
+  validate(scene);
   return JSON.stringify(
-    { format: 'ShadeTime-Studio', version: 1, note: NOTE, scene: validate(scene) },
+    { format: 'ShadeTime-Studio', version: 1, note: note(scene), scene },
     null,
     2
   );
@@ -243,6 +252,7 @@ export function deserialize(text) {
   }
   check(doc?.format === 'ShadeTime-Studio' && doc.version === 1, '场景格式或版本不受支持');
   fields(doc, 'format version note scene', '场景文件');
-  check(doc.note === NOTE, '场景计算口径不一致');
-  return validate(doc.scene);
+  const scene = validate(doc.scene);
+  check(doc.note === note(scene), '场景计算口径不一致');
+  return scene;
 }

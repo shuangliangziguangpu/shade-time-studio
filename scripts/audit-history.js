@@ -1,7 +1,11 @@
-// Local, read-only scan. Never read working files, print matches, or fetch missing objects.
+// Local, read-only scan. Working files are opt-in. Never print matches or fetch missing objects.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { gunzipSync } from 'node:zlib';
+import zlib from 'node:zlib';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const gitEnv = { ...process.env };
 for (const name of Object.keys(gitEnv)) if (/^SHADETIME_AI_/i.test(name)) delete gitEnv[name];
@@ -24,8 +28,137 @@ const archiveRules = {
   absolutePath: /\b[a-z]:[\\/]+[\w.-]+[\\/]+|file:\/\/\/|\/(?:Users|home)\/[\w.-]+\//gi,
 };
 
+function scope(compare) {
+  return { commits: 0, tags: 0, trees: 0, blobs: 0, templates: 0, nonemptyKeyTemplates: 0, envFiles: 0, tmpFiles: 0,
+    keyPattern: 0, literal: 0, credential: 0, testLiterals: 0, userPath: 0, userPathObjects: 0,
+    gzipPayloads: 0, exactKeyObjects: compare ? 0 : null };
+}
+
+function checkNames(scope, names) {
+  for (const name of names ?? []) {
+    if (/(^|\/)\.env\.example$/i.test(name)) scope.templates++;
+    else if (/\.env(?:\.|\/|$)/i.test(name)) scope.envFiles++;
+    if (/(^|\/)\.?tmp\//i.test(name)) scope.tmpFiles++;
+  }
+}
+
+function inspect(type, data, names, scopes, currentKey, archives = [], zipRootLength = 0) {
+  const count = (key, n = 1) => scopes.forEach(s => { s[key] += n; });
+  count(type + 's');
+  const fixture = names.length && names.every(n => /^tests?\//i.test(n.slice(zipRootLength)));
+  const texts = [data.toString(data[0] === 0xff && data[1] === 0xfe ? 'utf16le' : 'utf8')];
+  if (names.some(n => /(^|\/)\.env\.example$/i.test(n)) &&
+      /^\s*SHADETIME_AI_API_KEY\s*=[ \t]*[^\s#]/mi.test(texts[0])) count('nonemptyKeyTemplates');
+  if (data[0] === 0x1f && data[1] === 0x8b) {
+    count('gzipPayloads');
+    texts.push(zlib.gunzipSync(data, { maxOutputLength: 256 * 1024 * 1024 }).toString('utf8'));
+  }
+  if (currentKey && texts.some(text => text.includes(currentKey))) count('exactKeyObjects');
+  let hasUserPath = false;
+  for (const text of texts) {
+    for (const evidence of archives) {
+      for (const [key, pattern] of Object.entries(archiveRules)) {
+        evidence[key] += Array.from(text.matchAll(pattern)).length;
+      }
+    }
+    for (const [key, pattern] of Object.entries(rules)) {
+      for (const match of text.matchAll(pattern)) {
+        if (key === 'userPath') hasUserPath = true;
+        if (key === 'literal' && fixture && fixtureDigests.has(
+          createHash('sha256').update(match[1]).digest('hex').slice(0, 16))) count('testLiterals');
+        else count(key);
+      }
+    }
+  }
+  if (hasUserPath) count('userPathObjects');
+}
+
+// Read ordinary stored/deflated single-disk ZIPs in memory, never extract.
+// Reject unsupported layouts, truncated entries and mismatched local names.
+function readZip(file, visit) {
+  const limit = 256 * 1024 * 1024;
+  if (statSync(file).size > limit) throw Error();
+  const data = readFileSync(file);
+  const u16 = i => data.readUInt16LE(i), u32 = i => data.readUInt32LE(i);
+  const end = data.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0 || end + 22 + u16(end + 20) !== data.length || u32(end + 4) ||
+      u16(end + 8) !== u16(end + 10)) throw Error();
+  let pos = u32(end + 16), total = 0;
+  if (pos + u32(end + 12) !== end) throw Error();
+  for (let i = 0; i < u16(end + 10); i++) {
+    if (u32(pos) !== 0x02014b50 || (u16(pos + 8) & 1) || u16(pos + 34)) throw Error();
+    const method = u16(pos + 10), compressed = u32(pos + 20), size = u32(pos + 24);
+    const name = data.subarray(pos + 46, pos + 46 + u16(pos + 28));
+    const local = u32(pos + 42), crc = u32(pos + 16);
+    if (u32(local) !== 0x04034b50 || u16(local + 6) !== u16(pos + 8) ||
+        u16(local + 8) !== method || ![0, 8].includes(method) ||
+        !name.equals(data.subarray(local + 30, local + 30 + u16(local + 26)))) throw Error();
+    const start = local + 30 + name.length + u16(local + 28);
+    total += size;
+    if (total > limit || start + compressed > u32(end + 16)) throw Error();
+    visit(name.toString('utf8'), () => {
+      const bytes = data.subarray(start, start + compressed);
+      const content = method === 0 ? bytes : zlib.inflateRawSync(bytes, { maxOutputLength: size || 1 });
+      if (content.length !== size || (zlib.crc32 && zlib.crc32(content) !== crc)) throw Error();
+      return content;
+    });
+    pos += 46 + name.length + u16(pos + 30) + u16(pos + 32);
+  }
+  if (pos !== end) throw Error();
+}
+
+export function auditFiles({ workdir, zip }, currentKey) {
+  const report = {}, archives = new Set(zip ? [resolve(zip)] : []);
+  const normalize = raw => raw.replaceAll('\\', '/').replace(/ +(?=\/|$)/g, '');
+  function visit(target, name, read, zipRootLength = 0) {
+    if (!name || /[\0\uFFFD]|(^|\/)\.\.(\/|$)/.test(name)) throw Error();
+    const before = target.envFiles + target.tmpFiles;
+    checkNames(target, [name]);
+    // Count private paths without opening their contents.
+    if (target.envFiles + target.tmpFiles !== before || name.endsWith('/')) return;
+    inspect('blob', read(), [name], [target], currentKey, [], zipRootLength);
+  }
+  function walk(dir, prefix = '') {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === '.git') continue;
+      const path = join(dir, entry.name), name = prefix + entry.name;
+      if (entry.isDirectory()) {
+        checkNames(report.workdir, [name + '/']);
+        if (!/^(?:\.?tmp|\.env(?:\..*)?)$/i.test(entry.name)) walk(path, name + '/');
+      } else if (!entry.isFile()) throw Error();
+      else if (/\.zip$/i.test(name) && !/\.env\./i.test(name)) archives.add(resolve(path));
+      else visit(report.workdir, normalize(name), () => readFileSync(path));
+    }
+  }
+  if (workdir) {
+    report.workdir = scope(currentKey);
+    walk(workdir);
+  }
+  if (archives.size) {
+    report.zip = scope(currentKey);
+    for (const path of archives) {
+      // Decide per archive, including directory entries. Keep the full path for
+      // all private-file checks; only the fixture predicate sees the inner path.
+      const entries = [];
+      readZip(path, (name, read) => entries.push([normalize(name), read]));
+      const root = entries[0]?.[0].match(/^[^/]+\//)?.[0];
+      const shared = root && !/^(?:\.env|\.?tmp\/|\.\/|[a-z]:\/)/i.test(root) &&
+        entries.every(([name]) => name.startsWith(root));
+      for (const [name, read] of entries) {
+        const directTest = /^tests?\/[^/]+$/i.test(name);
+        visit(report.zip, name, read, shared && !directTest ? root.length : 0);
+      }
+    }
+  }
+  return report;
+}
+
 function scan() {
-  const compare = process.argv.includes('--verify-current-key');
+  const { values, positionals } = parseArgs({ options: {
+    'verify-current-key': { type: 'boolean' }, workdir: { type: 'boolean' }, zip: { type: 'string' },
+  }, allowPositionals: true });
+  if (values.zip === '' || (positionals.length && (!values.workdir || positionals.length !== 1 || values.zip))) throw Error();
+  const compare = values['verify-current-key'];
   // Optional exact match when the caller already supplied a server environment.
   // Do not load any environment file or accept the value on the command line.
   const currentKey = compare ? process.env.SHADETIME_AI_API_KEY?.trim() : null;
@@ -47,7 +180,7 @@ function scan() {
   if (git('rev-parse', '--is-shallow-repository').toString().trim() !== 'false' ||
       [...reachable].some(id => !objects.has(id))) throw Error();
 
-  const archive = /^docs\/(?:evidence|reports)\/m2/i;
+  const archives = { m2Evidence: /^docs\/(?:evidence|reports)\/m2/i, m3Evidence: /^docs\/(?:evidence|reports)\/m3/i };
   const paths = new Map(), staged = new Map(), head = new Map();
   function remember(map, id, name) {
     if (!map.has(id)) map.set(id, new Set());
@@ -83,24 +216,11 @@ function scan() {
     if (type === 'commit') walk(data.toString('ascii', 5, data.indexOf(10)));
   }
 
-  function scope() {
-    return { commits: 0, tags: 0, trees: 0, blobs: 0, templates: 0, nonemptyKeyTemplates: 0, envFiles: 0, tmpFiles: 0,
-      keyPattern: 0, literal: 0, credential: 0, testLiterals: 0, userPath: 0, userPathObjects: 0,
-      gzipPayloads: 0, exactKeyObjects: compare ? 0 : null };
-  }
-  const report = { history: scope(), head: scope(), index: scope(), otherLocal: scope(),
-    m2Evidence: { ...scope(), authHeader: 0, absolutePath: 0 } };
-  function checkNames(scope, names) {
-    for (const name of names ?? []) {
-      if (/(^|\/)\.env\.example$/i.test(name)) scope.templates++;
-      else if (/(^|\/)\.env(?:\.|$)/i.test(name)) scope.envFiles++;
-      if (/(^|\/)tmp\//i.test(name)) scope.tmpFiles++;
-    }
-  }
+  const report = { history: scope(compare), head: scope(compare), index: scope(compare), otherLocal: scope(compare) };
+  for (const key of Object.keys(archives)) report[key] = { ...scope(compare), authHeader: 0, absolutePath: 0 };
   for (const [id, { type, data }] of objects) {
     const names = [...new Set([...(paths.get(id) ?? []), ...(staged.get(id) ?? [])])];
-    const evidenceNames = names.filter(name => archive.test(name));
-    const scopes = [];
+    const scopes = [], evidence = [];
     function include(scope, names) {
       scopes.push(scope);
       checkNames(scope, names);
@@ -109,44 +229,31 @@ function scan() {
     if (head.has(id)) include(report.head, head.get(id));
     if (staged.has(id)) include(report.index, staged.get(id));
     if (!scopes.length) include(report.otherLocal, paths.get(id));
-    if (evidenceNames.length) include(report.m2Evidence, evidenceNames);
-    const count = (key, n = 1) => scopes.forEach(s => { s[key] += n; });
-    count(type + 's');
-    const fixture = names.length && names.every(n => /^tests?\//i.test(n));
-    const texts = [data.toString(data[0] === 0xff && data[1] === 0xfe ? 'utf16le' : 'utf8')];
-    if (names.some(n => /(^|\/)\.env\.example$/i.test(n)) &&
-        /^\s*SHADETIME_AI_API_KEY\s*=[ \t]*[^\s#]/mi.test(texts[0])) count('nonemptyKeyTemplates');
-    if (data[0] === 0x1f && data[1] === 0x8b) {
-      count('gzipPayloads');
-      texts.push(gunzipSync(data, { maxOutputLength: 256 * 1024 * 1024 }).toString('utf8'));
-    }
-    if (compare && texts.some(text => text.includes(currentKey))) count('exactKeyObjects');
-    let hasUserPath = false;
-    for (const text of texts) {
-      if (evidenceNames.length) {
-        for (const [key, pattern] of Object.entries(archiveRules)) {
-          report.m2Evidence[key] += Array.from(text.matchAll(pattern)).length;
-        }
-      }
-      for (const [key, pattern] of Object.entries(rules)) {
-        for (const match of text.matchAll(pattern)) {
-          if (key === 'userPath') hasUserPath = true;
-          if (key === 'literal' && fixture && fixtureDigests.has(
-            createHash('sha256').update(match[1]).digest('hex').slice(0, 16))) count('testLiterals');
-          else count(key);
-        }
+    for (const [key, pattern] of Object.entries(archives)) {
+      const archived = names.filter(name => pattern.test(name));
+      if (archived.length) {
+        include(report[key], archived);
+        evidence.push(report[key]);
       }
     }
-    if (hasUserPath) count('userPathObjects');
+    inspect(type, data, names, scopes, currentKey, evidence);
   }
-  // Legacy user-directory remnants are reported, never silently declared absent.
-  const blocked = Object.values(report).some(s => s.keyPattern || s.literal || s.credential || s.exactKeyObjects || s.envFiles ||
-    s.tmpFiles || s.nonemptyKeyTemplates || s.authHeader || s.absolutePath) || report.head.userPath || report.index.userPath || report.m2Evidence.userPath;
+  Object.assign(report, auditFiles({ workdir: values.workdir && process.cwd(), zip: values.zip ?? positionals[0] }, currentKey));
   console.log(JSON.stringify(report, null, 2));
-  if (blocked) process.exitCode = 1;
+  process.exitCode = auditExitCode(report);
 }
 
-try { scan(); } catch {
-  console.error('History audit incomplete. No private data printed.');
-  process.exitCode = 2;
+export function auditExitCode(report) {
+  // Legacy user-directory remnants are reported, never silently declared absent.
+  const blocked = Object.entries(report).some(([key, s]) => s.keyPattern || s.literal || s.credential || s.exactKeyObjects ||
+    s.envFiles || s.tmpFiles || s.nonemptyKeyTemplates || s.authHeader || s.absolutePath ||
+    (s.userPath && key !== 'history' && key !== 'otherLocal'));
+  return blocked ? 1 : 0;
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  try { scan(); } catch {
+    console.error('Audit incomplete. No private data printed.');
+    process.exitCode = 2;
+  }
 }

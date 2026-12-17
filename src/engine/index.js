@@ -1,12 +1,24 @@
 import { Box3, Ray, Vector3 } from 'three';
 import SunCalc from 'suncalc';
 import { footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
-export { preset, partBoxes, area, windows, validate, serialize, deserialize } from './scene.js';
+export { preset, partBoxes, area, windows, validate, serialize, deserialize, clockName } from './scene.js';
+
+// True solar time minus Beijing time. Only round for display, never for rays.
+export function solarOffsetMinutes(scene) {
+  const noon = new Date(`${scene.date}T12:00:00+08:00`);
+  const { solarNoon } = SunCalc.getTimes(noon, scene.lat, scene.lon);
+  return (noon - solarNoon) / 60000;
+}
+
+function midnight(scene) {
+  const offset = scene.timeMode === 'trueSolar' ? solarOffsetMinutes(scene) : 0;
+  return Date.parse(`${scene.date}T00:00:00+08:00`) - offset * 60000;
+}
 
 // The coordinate frame, 5° guard and ray offset come from v1.5-provincial
 // (ff2a530, src/core/{sun,geometry}.js). Only analytical boxes cast shadows.
-function sun(scene, minute) {
-  const instant = Date.parse(`${scene.date}T00:00:00+08:00`) + minute * 60000;
+function sun(scene, minute, origin = midnight(scene)) {
+  const instant = origin + minute * 60000;
   const { altitude, azimuth } = SunCalc.getPosition(new Date(instant), scene.lat, scene.lon);
   const direction = new Vector3(
     -Math.cos(altitude) * Math.sin(azimuth),
@@ -111,13 +123,31 @@ export function prepareAnalysis(scene, points, step = 1) {
   if (step !== 1 && step !== 5) throw new RangeError('仅支持 1 分钟或拖动时 5 分钟中点采样');
   const start = minuteOfDay(scene.start),
     duration = minuteOfDay(scene.end) - start;
-  const samples = [];
+  const samples = [], origin = midnight(scene);
   for (let index = 0; index < duration; index += step) {
     const span = Math.min(step, duration - index);
-    samples.push({ index, span, ...sun(scene, start + index + span / 2) });
+    samples.push({ index, span, ...sun(scene, start + index + span / 2, origin) });
   }
   const neighbors = obstacles(scene, 'before');
   return building => evaluate(points, neighbors.concat(partBoxes(building).map(block)), samples, duration);
+}
+
+// Only the selected window needs this reference. Keep the solver's point
+// objective unchanged and intersect all three rays within the same sample.
+export function windowEdgeMinutes(scene, mode, win, step = 1) {
+  if (!['before', 'a', 'b'].includes(mode)) throw new RangeError('未知对比方案');
+  const alongX = win.face === 'S' || win.face === 'N';
+  const axis = alongX ? 'x' : 'z', owner = scene.neighbors.find(n => n.id === win.buildingId);
+  if (Math.abs(win[axis] - owner[axis]) + 0.75 > (alongX ? owner.width : owner.depth) / 2 + 1e-8) return null;
+  const points = [-0.75, 0, 0.75].map((d, id) => ({ ...win, id, [axis]: win[axis] + d }));
+  const run = prepareAnalysis(scene, points, step);
+  const rows = Object.values(run(mode === 'before' ? null : scene[mode]));
+  if (rows.some(r => r.minutes === null)) return null;
+  let minutes = 0;
+  for (let i = 0; i < rows[0].blockers.length; i++) {
+    if (rows.every(r => r.blockers[i] === null)) minutes++;
+  }
+  return minutes;
 }
 
 export function analyze(scene, step = 1) {

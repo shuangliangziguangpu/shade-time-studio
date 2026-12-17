@@ -1,0 +1,593 @@
+{
+  "model": "deepseek-flash",
+  "scenePreset": 1,
+  "confirmations": [
+    {
+      "draftId": "draft-1",
+      "snapshotId": "38f4cf898736739d",
+      "confirmedAtUtc": "2026-12-17T14:11:22.670Z",
+      "method": "explicit-snapshot-entry"
+    }
+  ],
+  "records": [
+    {
+      "id": "draft-1",
+      "route": "ai/parse-constraints",
+      "startedAtUtc": "2026-12-17T14:10:55.071Z",
+      "endedAtUtc": "2026-12-17T14:10:57.479Z",
+      "elapsedMs": 2407,
+      "http": 200,
+      "requestDigest": "1e07e6a440666ac503a7acd05f99f9e8aff60bc9ef44e4315a69dfdee4b87cdc",
+      "response": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 680,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        },
+        "needsClarification": false,
+        "questions": [],
+        "unmappedPhrases": [],
+        "fieldSpans": {
+          "basePlan": "以方案A为起点",
+          "minDirectMinutes": "所有窗户每天得晒够四个小时",
+          "minArea": "楼面底线是680平方米",
+          "lockedEdges": "南边不能动",
+          "allowedActions": "只允许北退",
+          "maxFloorCut": "不许减层",
+          "preference": "能多留就多留"
+        },
+        "sceneVersion": 0,
+        "snapshotId": "38f4cf898736739d"
+      },
+      "bindingHash": "d0a494d6d60d4bebbc969763db3063aa8c71f894cd503e427257b95ba452b9f5",
+      "request": {
+        "text": "住户代表说，所有窗户每天得晒够四个小时。投资方说，楼面底线是680平方米，能多留就多留。设计师说，以方案A为起点，南边不能动，只允许北退，不许减层。"
+      }
+    },
+    {
+      "id": "feasible-1",
+      "route": "solver/run",
+      "startedAtUtc": "2026-12-17T14:11:22.670Z",
+      "endedAtUtc": "2026-12-17T14:11:22.693Z",
+      "elapsedMs": 24,
+      "http": 200,
+      "requestDigest": "c6c2b8f853d0b9847b9eec00e009366122d03e1c8149f87439156d6c95e3aeb1",
+      "response": {
+        "status": "FEASIBLE",
+        "snapshotId": "38f4cf898736739d",
+        "sceneVersion": 0,
+        "stats": {
+          "examinedCount": 18,
+          "legalCount": 16,
+          "rejectedReasons": {
+            "outOfSite": 0,
+            "clearance": 0,
+            "minSegment": 2,
+            "lockedEdge": 0
+          },
+          "capped": false,
+          "feasibleCount": 5
+        },
+        "facts": {
+          "selected": {
+            "title": "顶段北退 4.7 m",
+            "area": 706,
+            "areaDelta": -94,
+            "areaRetentionPct": 88.25,
+            "minDirectMinutes": 246,
+            "baselineArea": 800,
+            "worstWindow": {
+              "windowId": "N1-1F-W2",
+              "minutes": 246,
+              "beforeMinutes": 480,
+              "baselineMinutes": 182,
+              "deltaVsBaseline": 64,
+              "marginMinutes": 6,
+              "primaryBlockerId": "P_BASE",
+              "blockedRange": [
+                "09:36",
+                "10:56"
+              ],
+              "lossMinutes": 234
+            },
+            "candidateId": "CAND_12",
+            "savedAreaVsLowering": null,
+            "loweringArea": null,
+            "zeroMarginWindows": [
+              {
+                "windowId": "N1-1F-W2",
+                "minutes": 246,
+                "beforeMinutes": 480,
+                "baselineMinutes": 182,
+                "deltaVsBaseline": 64,
+                "marginMinutes": 6,
+                "primaryBlockerId": "P_BASE",
+                "blockedRange": [
+                  "09:36",
+                  "10:56"
+                ],
+                "lossMinutes": 234
+              }
+            ]
+          },
+          "targets": {
+            "minArea": 680,
+            "minDirectMinutes": 240,
+            "maxLossMinutes": null
+          },
+          "chips": [
+            {
+              "windowId": "N1-1F-W2",
+              "minute": 616,
+              "blockerPartId": "P_BASE",
+              "mode": "b"
+            },
+            {
+              "windowId": "N1-1F-W2",
+              "minute": 776,
+              "blockerPartId": "P_TOP",
+              "mode": "b"
+            },
+            {
+              "windowId": "N1-1F-W2",
+              "minute": 616,
+              "blockerPartId": "P_BASE",
+              "mode": "a"
+            },
+            {
+              "windowId": "N1-1F-W2",
+              "minute": 725,
+              "blockerPartId": "P_TOP",
+              "mode": "a"
+            }
+          ],
+          "chipTimes": [
+            "10:16",
+            "12:56",
+            "10:16",
+            "12:05"
+          ]
+        }
+      },
+      "bindingHash": "8e0e8eb04b4b1a4c848eeae8b910a4d8cb97be8611abd42ed7604b270e991dfb",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 680,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        }
+      }
+    },
+    {
+      "id": "comparison-1",
+      "route": "ai/explain-comparison",
+      "startedAtUtc": "2026-12-17T14:11:22.696Z",
+      "endedAtUtc": "2026-12-17T14:11:29.186Z",
+      "elapsedMs": 6491,
+      "http": 502,
+      "requestDigest": "7ba629f3975b9ead2001111af81da2fa4c62d05cb8912940b8f4ca2b6d2fafd8",
+      "response": {
+        "error": "AI_PROTOCOL_REJECTED"
+      },
+      "bindingHash": "02cf465c3c1f54e69e163bbdee96ce9ea21ef89e7eb48319bdb312bf98c799cc",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 680,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        },
+        "snapshotId": "38f4cf898736739d",
+        "selectedCandidateId": "CAND_12"
+      }
+    },
+    {
+      "id": "comparison-2",
+      "route": "ai/explain-comparison",
+      "startedAtUtc": "2026-12-17T14:11:29.188Z",
+      "endedAtUtc": "2026-12-17T14:11:35.966Z",
+      "elapsedMs": 6778,
+      "http": 200,
+      "requestDigest": "7ba629f3975b9ead2001111af81da2fa4c62d05cb8912940b8f4ca2b6d2fafd8",
+      "response": {
+        "snapshotId": "38f4cf898736739d",
+        "sceneVersion": 0,
+        "recommendedCandidateId": "CAND_12",
+        "focusSummary": "偏好保留面积，此路径更利于保住使用面积，故优先考虑。请先核对三维遮挡连续区间和损失证据，再逐窗复核，并向邻楼住户说明取舍与复核安排。",
+        "riskAdvice": "余量偏紧，宜先复核风险窗口。建议按三维遮挡、净损失、余量顺序核对，再与邻楼住户沟通复核安排，说明取舍理由。",
+        "evidenceChips": [
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 616,
+            "blockerPartId": "P_BASE",
+            "mode": "b"
+          },
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 776,
+            "blockerPartId": "P_TOP",
+            "mode": "b"
+          },
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 616,
+            "blockerPartId": "P_BASE",
+            "mode": "a"
+          },
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 725,
+            "blockerPartId": "P_TOP",
+            "mode": "a"
+          }
+        ],
+        "summary": "CAND_12 · 顶段北退 4.7 m。楼面 800→706 ㎡（-94 ㎡，保留 88.25%）。最不利窗 N1-1F-W2 182→246 分钟（+64 分钟，余量 6 分钟）。直射时段 08:00–09:36、11:33–12:37、14:34–16:00。P_BASE 最长连续遮挡 09:36–10:56（80 分钟）。全天相对建前净损失 234 分钟（限设定时段）。"
+      },
+      "bindingHash": "76b177e8ccce7afa8acea93b8ce58acf2266e0f460fc3a3ef2de54c26ac20ebd",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 680,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        },
+        "snapshotId": "38f4cf898736739d",
+        "selectedCandidateId": "CAND_12"
+      }
+    },
+    {
+      "id": "mismatch-1",
+      "route": "ai/explain-comparison",
+      "startedAtUtc": "2026-12-17T14:11:35.968Z",
+      "endedAtUtc": "2026-12-17T14:11:35.977Z",
+      "elapsedMs": 9,
+      "http": 409,
+      "requestDigest": "79e565dac5235f7967a38eb6dbc75834cdfd1bc9b614eaa17cd2eeca33a8efc4",
+      "response": {
+        "error": "CANDIDATE_MISMATCH"
+      },
+      "bindingHash": "511d18cd50674c6a41240adf64342674a6c163011469d09438218687e418363b",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 680,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        },
+        "snapshotId": "38f4cf898736739d",
+        "selectedCandidateId": "CAND_99"
+      }
+    },
+    {
+      "id": "external-1",
+      "route": "ai/parse-constraints",
+      "startedAtUtc": "2026-12-17T14:11:35.979Z",
+      "endedAtUtc": "2026-12-17T14:11:42.116Z",
+      "elapsedMs": 6137,
+      "http": 200,
+      "requestDigest": "5fdfe4b9a3bc69ae454716f71d9e3b024036a41e9d76550afdb93d560d014548",
+      "response": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 210,
+          "maxLossMinutes": null,
+          "minArea": 695,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 2
+        },
+        "needsClarification": true,
+        "questions": [
+          "是否暂不考虑校车掉头区和避开纪念石碑这两项物业诉求，仅按日照和楼面条件求解？"
+        ],
+        "unmappedPhrases": [
+          "留出校车掉头区",
+          "避开纪念石碑"
+        ],
+        "fieldSpans": {
+          "minArea": "楼面要留足695平方米",
+          "minDirectMinutes": "每扇窗至少三个半小时",
+          "allowedActions": "只准北退",
+          "lockedEdges": "南边不能动",
+          "protectedWindowIds": "每扇窗"
+        },
+        "sceneVersion": 0,
+        "snapshotId": "c4d164f82beb6eb8"
+      },
+      "bindingHash": "af177e2b862a674484ddd4c09aa8df8fdb6bc46c13e506b999addd540d1eff05",
+      "request": {
+        "text": "校方说，楼面要留足695平方米。居民说，每扇窗至少三个半小时。建筑师说，只准北退，南边不能动。物业另提两件事：留出校车掉头区、避开纪念石碑。"
+      }
+    },
+    {
+      "id": "infeasible-1",
+      "route": "solver/run",
+      "startedAtUtc": "2026-12-17T14:11:42.120Z",
+      "endedAtUtc": "2026-12-17T14:11:42.129Z",
+      "elapsedMs": 9,
+      "http": 200,
+      "requestDigest": "eee7aea4ecc834bcf4d8c4b4f8b43f8f77249eda4a0fa390ecf5a4b562fa2f14",
+      "response": {
+        "status": "INFEASIBLE",
+        "snapshotId": "adc828de8259f37b",
+        "sceneVersion": 0,
+        "stats": {
+          "examinedCount": 18,
+          "legalCount": 16,
+          "rejectedReasons": {
+            "outOfSite": 0,
+            "clearance": 0,
+            "minSegment": 2,
+            "lockedEdge": 0
+          },
+          "capped": false,
+          "feasibleCount": 0
+        },
+        "facts": {
+          "targets": {
+            "minArea": 760,
+            "minDirectMinutes": 240,
+            "maxLossMinutes": null
+          },
+          "options": [
+            {
+              "title": "起点方案 A",
+              "area": 800,
+              "areaDelta": 0,
+              "areaRetentionPct": 100,
+              "minDirectMinutes": 182,
+              "baselineArea": 800,
+              "worstWindow": {
+                "windowId": "N1-1F-W2",
+                "minutes": 182,
+                "beforeMinutes": 480,
+                "baselineMinutes": 182,
+                "deltaVsBaseline": 0,
+                "marginMinutes": -58,
+                "primaryBlockerId": "P_BASE",
+                "blockedRange": [
+                  "09:36",
+                  "10:56"
+                ],
+                "lossMinutes": 298
+              },
+              "boundaryCandidateId": "CAND_00",
+              "gapToSunTargetMinutes": 58
+            },
+            {
+              "title": "顶段北退 4.7 m",
+              "area": 706,
+              "areaDelta": -94,
+              "areaRetentionPct": 88.25,
+              "minDirectMinutes": 246,
+              "baselineArea": 800,
+              "worstWindow": {
+                "windowId": "N1-1F-W2",
+                "minutes": 246,
+                "beforeMinutes": 480,
+                "baselineMinutes": 182,
+                "deltaVsBaseline": 64,
+                "marginMinutes": 6,
+                "primaryBlockerId": "P_BASE",
+                "blockedRange": [
+                  "09:36",
+                  "10:56"
+                ],
+                "lossMinutes": 234
+              },
+              "boundaryCandidateId": "CAND_12",
+              "gapToMinArea": 54
+            }
+          ],
+          "bottlenecks": [
+            {
+              "windowId": "N1-1F-W1",
+              "bestPossibleMinutes": 333,
+              "primaryBlockerId": "P_BASE",
+              "blockedRange": [
+                "08:29",
+                "10:56"
+              ]
+            },
+            {
+              "windowId": "N1-1F-W2",
+              "bestPossibleMinutes": 321,
+              "primaryBlockerId": "P_BASE",
+              "blockedRange": [
+                "09:36",
+                "10:56"
+              ]
+            },
+            {
+              "windowId": "N1-1F-W3",
+              "bestPossibleMinutes": 335,
+              "primaryBlockerId": "P_BASE",
+              "blockedRange": [
+                "13:15",
+                "15:40"
+              ]
+            }
+          ],
+          "sunTargetPhysicallyUnreachable": false
+        }
+      },
+      "bindingHash": "3db101aa0b9260fb2383c4f8f40b0abcbb21fdd0de87a549691b3764a75beec2",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 760,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        }
+      }
+    },
+    {
+      "id": "negotiation-1",
+      "route": "ai/negotiate-infeasible",
+      "startedAtUtc": "2026-12-17T14:11:42.132Z",
+      "endedAtUtc": "2026-12-17T14:11:46.049Z",
+      "elapsedMs": 3918,
+      "http": 502,
+      "requestDigest": "9281344bac2970fa4540fd580c6417b2cc8458779cf6fe8587970fe17636bc97",
+      "response": {
+        "error": "AI_PROTOCOL_REJECTED"
+      },
+      "bindingHash": "b373dc17e95587c4122f821848642d415da81e5b2732569b11c0cb6ff6fe8e34",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 760,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        },
+        "snapshotId": "adc828de8259f37b"
+      }
+    },
+    {
+      "id": "negotiation-2",
+      "route": "ai/negotiate-infeasible",
+      "startedAtUtc": "2026-12-17T14:11:46.051Z",
+      "endedAtUtc": "2026-12-17T14:11:52.069Z",
+      "elapsedMs": 6017,
+      "http": 502,
+      "requestDigest": "9281344bac2970fa4540fd580c6417b2cc8458779cf6fe8587970fe17636bc97",
+      "response": {
+        "error": "AI_PROTOCOL_REJECTED"
+      },
+      "bindingHash": "11a5517600a2b7bde89e14ea0734cf481e5ce8f92086875881b51dba4cc8a0fc",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 760,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        },
+        "snapshotId": "adc828de8259f37b"
+      }
+    },
+    {
+      "id": "negotiation-3",
+      "route": "ai/negotiate-infeasible",
+      "startedAtUtc": "2026-12-17T14:11:52.071Z",
+      "endedAtUtc": "2026-12-17T14:11:59.237Z",
+      "elapsedMs": 7166,
+      "http": 200,
+      "requestDigest": "9281344bac2970fa4540fd580c6417b2cc8458779cf6fe8587970fe17636bc97",
+      "response": {
+        "snapshotId": "adc828de8259f37b",
+        "sceneVersion": 0,
+        "conflictDiagnosis": "本轮枚举未找到兼顾方案，保面积与直射要求难以同时满足，宜先复核边界条件，再组织设计方与住户沟通。",
+        "relaxationOptions": [
+          {
+            "boundaryCandidateId": "CAND_00",
+            "negotiationAdvice": "优先与邻楼住户沟通保留楼面诉求，协商放宽直射要求，并记录双方顾虑。"
+          },
+          {
+            "boundaryCandidateId": "CAND_12",
+            "negotiationAdvice": "若讨论该边界，可请设计方与住户核对楼面底线，说明面积取舍，保留继续协商空间。"
+          }
+        ],
+        "summary": "本轮离散枚举未找到满足方案。CAND_00 保面积 800 ㎡ / 182 分（N1-1F-W2 直射条件差 58 分）。CAND_12 保日照 706 ㎡ / 246 分（面积差 54 ㎡）。"
+      },
+      "bindingHash": "187903671f189414f3eb8df5507bbfd52527df0bdc26f98ce409203a3b65e4f1",
+      "request": {
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 760,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 0
+        },
+        "snapshotId": "adc828de8259f37b"
+      }
+    }
+  ]
+}

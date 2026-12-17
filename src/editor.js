@@ -1,4 +1,5 @@
 import { validate } from './engine/index.js';
+import { timeOffsetLabel } from './ui.js';
 
 export const cities = { 大连: [38.914, 121.614], 北京: [39.904, 116.407], 上海: [31.23, 121.474] };
 const partId = (i, count) => (!i ? 'P_BASE' : i === count - 1 ? 'P_TOP' : 'P_MID');
@@ -130,7 +131,8 @@ function siteEditor() {
       <label>日期<input type="date" data-field="date"></label></div>
     <div class="ed-pair"><label>开始时间<input type="time" step="60" data-field="start"></label>
       <label>结束时间<input type="text" aria-label="结束时间" inputmode="text" data-field="end" maxlength="5" placeholder="16:00"></label></div>
-    <div class="ed-note">北京时间 · 城市使用近似坐标</div>
+    ${tabs('timeMode', [['beijing', '北京时间'], ['trueSolar', '真太阳时']])}
+    <div class="ed-note" data-output="timeOffset"></div>
     <div class="ed-label">直射参考线</div>
     ${tabs(
       'threshold',
@@ -269,6 +271,7 @@ export function createEditor(root, { edit, select, notify }) {
     const city =
       Object.keys(cities).find((k) => cities[k][0] === scene.lat && cities[k][1] === scene.lon) || '自定义';
     out('site', `${city} · ${scene.date.slice(5).replace('-', '/')}`);
+    out('timeOffset', timeOffsetLabel(scene));
     out('project', b ? `${total(b)} 层  ·  ${total(b) * 3} m` : '未放置');
     out('neighbors', `${neighbors.length} / 4 栋`);
     root.querySelector('[data-city]').value = city;
@@ -318,6 +321,7 @@ export function createEditor(root, { edit, select, notify }) {
       segment: selectedPart,
       height: n?.refHeight,
       face: n?.face,
+      timeMode: scene.timeMode ?? 'beijing',
       threshold: scene.threshold,
       'quick-n': b?.segments[currentSegment]?.n,
     };
@@ -414,6 +418,9 @@ export function createEditor(root, { edit, select, notify }) {
         break;
       case 'segment':
         select(value);
+        break;
+      case 'timeMode':
+        update('timeMode', value);
         break;
       case 'threshold':
         update('threshold', +value);

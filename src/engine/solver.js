@@ -1,4 +1,4 @@
-import { area, footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
+import { area, clearance, footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
 import { prepareAnalysis, trace } from './index.js';
 import { diffBoxes } from './diff.js';
 
@@ -35,6 +35,8 @@ export function normalizeConstraints(scene, input) {
 }
 
 function canonical(key, value) {
+  // A legacy scene with no timeMode has the same clock and fingerprint.
+  if (key === 'timeMode' && value === 'beijing') return undefined;
   if (key === 'excluded') return [...value].sort();
   if (key === 'neighbors') return [...value].sort((a, b) => a.id < b.id ? -1 : 1);
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
@@ -52,7 +54,7 @@ export async function snapshotId(scene, constraints) {
 function* setbacks(base, side) {
   const top = base.segments.at(-1), box = partBoxes(base).at(-1);
   const length = side ? box.maxX - box.minX : box.maxZ - box.minZ;
-  for (let d = side ? 2 : 1; d <= length - 4 + (side ? 2 : 1); d += side ? 2 : 1) {
+  for (let d = 1; d <= length - 4 + 1; d++) {
     for (const floors of [1, 2]) {
       if (floors > top.floors || (floors === top.floors && base.segments.length === 1) ||
         (floors < top.floors && base.segments.length === 3)) continue;
@@ -62,9 +64,13 @@ function* setbacks(base, side) {
           parts.at(-1).floors -= floors;
           parts.push({ floors, n: 0, s: 0, e: 0, w: 0 });
         }
-        parts.at(-1)[edge] += d;
         const direction = { n: '北', w: '西', e: '东' }[edge];
-        yield { building, title: `顶${floors === 1 ? '段' : '部 2 层'}${direction}退 ${d} m` };
+        function at(distance) {
+          const next = structuredClone(building);
+          next.segments.at(-1)[edge] += distance;
+          return { building: next, title: `顶${floors === 1 ? '段' : '部 2 层'}${direction}退 ${distance} m` };
+        }
+        yield { ...at(d), series: edge + floors, d, at };
       }
     }
   }
@@ -76,9 +82,12 @@ function* shifts(scene, base, south) {
   const step = south ? 1 : 2;
   for (let d = step; d <= limit + step; d += step) {
     for (const sign of south ? [1] : [-1, 1]) {
-      const building = structuredClone(base);
-      building[south ? 'z' : 'x'] += sign * d;
-      yield { building, title: `整栋${south ? '南' : sign < 0 ? '西' : '东'}移 ${d} m` };
+      function at(distance) {
+        const building = structuredClone(base);
+        building[south ? 'z' : 'x'] += sign * distance;
+        return { building, title: `整栋${south ? '南' : sign < 0 ? '西' : '东'}移 ${distance} m` };
+      }
+      yield south ? { ...at(d), series: 'south', d, at } : at(d);
     }
   }
 }
@@ -103,7 +112,7 @@ function geometryKey(building) {
     Array(p.floors).fill([p.minX, p.maxX, p.minZ, p.maxZ])));
 }
 
-export function enumerate(scene, constraints) {
+export function enumerate(scene, constraints, evaluate) {
   const c = normalizeConstraints(scene, constraints), base = scene[c.basePlan];
   const enabled = name => c.allowedActions.includes(name);
   const streams = [
@@ -115,6 +124,8 @@ export function enumerate(scene, constraints) {
     enabled('north_setback') && enabled('shift_ew') && combinations(base),
   ].filter(Boolean);
   const seen = new Set(), legal = [], original = footprint(base);
+  const previous = new Map();
+  const gaps = scene.neighbors.map(n => Math.max(6, clearance(base, n) / 2));
   const rejectedReasons = { outOfSite: 0, clearance: 0, minSegment: 0, lockedEdge: 0 };
   function consider(option) {
     const b = option.building, key = geometryKey(b);
@@ -129,19 +140,45 @@ export function enumerate(scene, constraints) {
       else throw e;
       return;
     }
+    if ((b.x !== base.x || b.z !== base.z) && scene.neighbors.some((n, i) => clearance(b, n) < gaps[i] - 1e-8)) {
+      rejectedReasons.clearance++;
+      return;
+    }
     const box = footprint(b);
     const moves = { N: original.minZ - box.minZ, S: box.maxZ - original.maxZ,
       W: original.minX - box.minX, E: box.maxX - original.maxX };
-    if (c.lockedEdges.some(k => moves[k] > 1e-8)) return rejectedReasons.lockedEdge++;
-    legal.push({ ...option, candidateId: `CAND_${String(legal.length).padStart(2, '0')}` });
+    if (c.lockedEdges.some(k => moves[k] > 1e-8)) {
+      rejectedReasons.lockedEdge++;
+      return;
+    }
+    const item = { ...option, candidateId: `CAND_${String(legal.length).padStart(2, '0')}` };
+    const result = evaluate ? evaluate(item, legal.length) : item;
+    legal.push(result);
+    return result;
   }
   consider({ building: structuredClone(base), title: `起点方案 ${c.basePlan.toUpperCase()}` });
+  // Keep each side and split height separate. A sunlight flip also matters
+  // when neither integer endpoint meets both the area and sunlight targets.
+  function sample({ series, d, at, ...option }) {
+    const right = consider(option);
+    if (!evaluate || !series) return;
+    const left = d === 1 ? legal[0] : previous.get(series);
+    previous.set(series, right);
+    if (!left) return;
+    const meetsSun = o => o.minSafetyMargin >= 0;
+    const feasible = o => meetsSun(o) && o.area >= c.minArea;
+    if (right && meetsSun(left) === meetsSun(right) && feasible(left) === feasible(right)) return;
+    // A rejected upper endpoint may straddle a fractional site or segment limit.
+    for (let i = 1; i < 10 && legal.length < 96; i++) {
+      if (!consider(at((d * 10 - 10 + i) / 10)) && !right) break;
+    }
+  }
   // Round-robin prevents a long axis from crowding out a whole action family.
   while (streams.length && legal.length < 96) {
     for (const stream of [...streams]) {
       const { done, value } = stream.next();
       if (done) streams.splice(streams.indexOf(stream), 1);
-      else consider(value);
+      else sample(value);
       if (legal.length === 96) break;
     }
   }
@@ -181,11 +218,12 @@ function score(option, readings, points, before, baseline, base, c) {
 
 // Measured contiguous intervals are half-open. The slider uses whole minutes,
 // so re-trace its exact clock before advertising a midpoint run as clickable.
-function obstructions(blockers, start) {
+function obstructions(blockers, start, directRanges) {
   const totals = new Map();
   for (let i = 0, j; i < blockers.length; i = j) {
     const id = blockers[i];
     for (j = i + 1; j < blockers.length && blockers[j] === id; j++);
+    if (id === null) directRanges?.push([start + i, start + j]);
     if (!id || !/^(P_|N\d)/.test(id)) continue;
     const entry = totals.get(id) ?? { id, count: 0, longest: 0 };
     entry.count += j - i;
@@ -217,11 +255,11 @@ export async function solve(scene, constraints, sceneVersion = 0) {
   check(Number.isSafeInteger(sceneVersion) && sceneVersion >= 0, '场景版本无效');
   const c = normalizeConstraints(scene, constraints), base = scene[c.basePlan];
   const fingerprint = snapshotId(scene, c);
-  const { legal, stats } = enumerate(scene, c);
   const points = windows(scene).filter(w => !w.excluded &&
     (!c.protectedWindowIds.length || c.protectedWindowIds.includes(w.id))).sort((a, b) => a.id < b.id ? -1 : 1);
   const run = prepareAnalysis(scene, points), before = run(null), baseline = run(base);
-  const options = legal.map((o, i) => score(o, i ? run(o.building) : baseline, points, before, baseline, base, c));
+  const { legal: options, stats } = enumerate(scene, c, (o, i) =>
+    score(o, i ? run(o.building) : baseline, points, before, baseline, base, c));
   const withinArea = options.filter(o => o.area >= c.minArea);
   const meetingSun = options.filter(o => o.minSafetyMargin >= 0).sort(compare('preserve_area'));
   const feasible = meetingSun.filter(o => o.area >= c.minArea).sort(compare(c.preference));
@@ -239,7 +277,8 @@ export async function solve(scene, constraints, sceneVersion = 0) {
     o.savedAreaVsLowering = lowering ? +(o.area - lowering.area).toFixed(8) : null;
     o.evidenceAnchors = [];
     for (const [i, row] of o.windows.entries()) {
-      const runs = obstructions(readings[row.windowId].blockers, start);
+      if (row === o.worstWindow) row.directRanges = [];
+      const runs = obstructions(readings[row.windowId].blockers, start, row.directRanges);
       row.primaryBlockerId = runs[0]?.id ?? null;
       row.blockedRange = runs[0]?.range ?? null;
       if (row !== o.worstWindow && !o.zeroMarginWindows.includes(row)) continue;

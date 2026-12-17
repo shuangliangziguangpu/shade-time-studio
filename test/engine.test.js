@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import SunCalc from 'suncalc';
 import {
   analyze,
   area,
@@ -7,10 +8,68 @@ import {
   partBoxes,
   preset,
   serialize,
+  solarOffsetMinutes,
   trace,
   validate,
+  windowEdgeMinutes,
   windows,
 } from '../src/engine/index.js';
+
+test('北京时间默认兼容旧场景；真太阳时按城市、日期对齐当地太阳正午，时段与射线同步', () => {
+  const s = preset();
+  assert.equal(s.timeMode, 'beijing');
+  const legacy = structuredClone(s);
+  delete legacy.timeMode;
+  assert.deepEqual(analyze(legacy), analyze(s));
+  assert.deepEqual(deserialize(serialize(legacy)), legacy);
+  assert.throws(() => validate({ ...s, timeMode: 'UTC' }), /时间口径/);
+  for (const [lat, lon, date] of [[s.lat, s.lon, s.date], [39.904, 116.407, s.date], [39.904, 116.407, '2026-06-21']]) {
+    const solar = { ...s, lat, lon, date, timeMode: 'trueSolar' };
+    const noon = new Date(date + 'T12:00:00+08:00');
+    const { solarNoon } = SunCalc.getTimes(noon, lat, lon);
+    const offset = solarOffsetMinutes(solar);
+    assert.equal(offset, (noon - solarNoon) / 60000);
+    const point = windows(solar)[1];
+    assert.equal(trace(solar, 'b', point, 720).altitude, SunCalc.getPosition(solarNoon, lat, lon).altitude);
+    const clock = { ...solar, timeMode: 'beijing' };
+    const scan = analyze(solar).b[point.id];
+    assert.notDeepEqual(scan.blockers, analyze(clock).b[point.id].blockers);
+    for (let i = 0; i < scan.blockers.length; i++) {
+      assert.equal(scan.blockers[i], trace(clock, 'b', point, 480.5 + i - offset).blockerId);
+    }
+    assert.match(serialize(solar), /真太阳时/);
+    assert.deepEqual(deserialize(serialize(solar)), solar);
+    const tampered = JSON.parse(serialize(solar));
+    tampered.scene.timeMode = 'beijing';
+    assert.throws(() => deserialize(JSON.stringify(tampered)), /口径/);
+  }
+});
+
+test('窗宽 1.5 m：左右端和中心逐分钟取交集，不取三点各自时长的最小值', () => {
+  const s = preset();
+  s.b.segments.at(-1).n = 4.7;
+  const win = windows(s)[1];
+  assert.equal(analyze(s).b[win.id].minutes, 246);
+  assert.equal(windowEdgeMinutes(s, 'b', win), 227);
+  assert.equal(windowEdgeMinutes(s, 'before', win), 480);
+  for (const face of ['N', 'S', 'E', 'W']) {
+    const alongX = face === 'S' || face === 'N';
+    const axis = alongX ? 'x' : 'z';
+    const n = s.neighbors[0];
+    n.face = face;
+    if (!alongX) Object.assign(n, { x: face === 'E' ? -23 : 23, z: -10 });
+    const center = windows(s)[1];
+    const samples = [-0.75, 0, 0.75].map(d => ({ ...center, [axis]: center[axis] + d }));
+    for (const mode of ['a', 'b']) {
+      let expected = 0;
+      for (let t = 480.5; t < 960; t++) if (samples.every(w => trace(s, mode, w, t).blockerId === null)) expected++;
+      assert.equal(windowEdgeMinutes(s, mode, center), expected);
+    }
+  }
+  s.neighbors[0].depth = 4;
+  s.neighbors[0].columns = 6;
+  assert.equal(windowEdgeMinutes(s, 'b', windows(s)[0]), null, '端点超出立面，不应虚构结果');
+});
 
 // Lossless run lengths of the pre-M1 calculation.json minute histories, not
 // predictions made with the engine under test. D = direct, B = base, T = top.
