@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preset } from '../src/engine/index.js';
 import { solve } from '../src/engine/solver.js';
+import { example } from '../src/decision-state.js';
 import { prompts, validateDraft, validateComparison, validateNegotiation, comparisonFacts, chipOf, comparisonSummary, negotiationSummary } from '../server/ai-protocol.js';
 
 const scene = preset();
@@ -97,6 +98,85 @@ test('链 1 外部诉求逐条核对原文并强制提问，含未入词表的�
   rejected(() => validateDraft({ ...draft, needsClarification: true, questions: valid.questions }, scene, '古树和预算'));
 });
 
+test('链 1 非动作限定词不清空操作范围，减层上限不等于只允许减层', () => {
+  const c = { ...constraints, minArea: 700, maxFloorCut: 1, allowedActions: ['lower_floors', 'north_setback'] };
+  const value = { ...draft, constraints: c };
+  for (const text of ['面积最低只能让到700㎡', '仅限北楼1层', '最多只能减1层', '至多只能降一层',
+    '只允许北退和减一层，最多只能减1层']) assert.deepEqual(validateDraft(value, scene, text), value);
+  const lower = { ...value, constraints: { ...c, allowedActions: ['lower_floors'] } };
+  for (const action of ['减1层', '降1层', '减一层', '降一层']) {
+    assert.deepEqual(validateDraft(lower, scene, '只允许' + action), lower);
+    rejected(() => validateDraft(value, scene, '只允许' + action));
+    rejected(() => validateDraft(value, scene, '禁止' + action));
+  }
+  for (const text of ['最多减两层', '至多只能降2层', '最多只能减三层', '只允许北退', '面积最低只能让到760㎡']) {
+    rejected(() => validateDraft(value, scene, text));
+  }
+});
+
+test('链 1 支持偏好口语，仍要求室内、采光和未知外部要求澄清', () => {
+  for (const phrase of ['余量优先', '改动最小', '变化小', '保留偏好', '守住底线', '沿用方案', '采用基准', '保留现状', '保留阳光']) {
+    assert.deepEqual(validateDraft(draft, scene, '要求' + phrase), draft);
+  }
+  for (const text of ['要求室内阳光优先', '要求改善采光', '必须优先绕开纪念石']) {
+    rejected(() => validateDraft(draft, scene, text));
+  }
+});
+
+test('链 1 现状数与目标分开，建前净损失约束和明确单值仍须核实', () => {
+  const value = { ...draft, constraints: { ...constraints, minArea: 760, maxLossMinutes: 30 } };
+  for (const prefix of ['目前', '现在', '现有', '原来', '原有', '建前', '当前', '基准', '现状']) {
+    const text = prefix + '楼面800㎡，' + prefix + '直射3小时，底线760平米，阳光要4小时，较建前最多损失半小时。';
+    assert.deepEqual(validateDraft(value, scene, text), value);
+    for (const change of [{ minArea: 800 }, { minDirectMinutes: 180 }, { maxLossMinutes: null }]) {
+      rejected(() => validateDraft({ ...value, constraints: { ...value.constraints, ...change } }, scene, text));
+    }
+  }
+  for (const text of ['开发商要求在现有800㎡基础上保住760㎡', '基准800平方米、直射180分钟，保留760平米、直射4小时',
+    '目前有面积800㎡和直射3小时，要保留760㎡，日照至少4小时']) {
+    assert.deepEqual(validateDraft(value, scene, text), value);
+    rejected(() => validateDraft(draft, scene, text));
+  }
+  for (const text of ['目前要求楼面至少760㎡', '目前760㎡是底线', '当前楼面必须760㎡', '目前按760㎡以上', '当前底线760平方米', '基准方案需保住760㎡',
+    '现在日照至少三小时', '相对建前损失不超过30分钟', '楼面760㎡']) rejected(() => validateDraft(draft, scene, text));
+});
+
+test('链 1 示例 D 外部澄清不能篡改无争议的数值、窗号、许可、禁令与锁边', () => {
+  const d = example('D', scene);
+  const value = { ...draft, constraints: d.constraints, needsClarification: true,
+    unmappedPhrases: d.unmappedPhrases, questions: ['是否暂不考虑外部诉求？'] };
+  assert.deepEqual(validateDraft(value, scene, d.text), value);
+  for (const patch of [{ minArea: 680 }, { minDirectMinutes: 120 }, { lockedEdges: [] },
+    { allowedActions: ['shift_s'] }, { allowedActions: ['north_setback', 'shift_ew'] }]) {
+    rejected(() => validateDraft({ ...value, constraints: { ...d.constraints, ...patch } }, scene, d.text));
+  }
+  const text = '目前800㎡，保留760㎡，保护N1-1F-W2和N9-1F-W1，直射240分钟，损失最多半小时，禁止降层，还要留消防车道、避开古树。';
+  const c = { ...constraints, protectedWindowIds: ['N1-1F-W2'], minArea: 760, maxLossMinutes: 30 };
+  const mixed = { ...value, constraints: c, questions: ['请核对未知窗号和外部要求好吗？'] };
+  assert.deepEqual(validateDraft(mixed, scene, text), mixed);
+  for (const patch of [{ minArea: 800 }, { minDirectMinutes: 30 }, { maxLossMinutes: 240 }, { maxLossMinutes: null },
+    { protectedWindowIds: [] }, { protectedWindowIds: ['N1-1F-W1'] }, { allowedActions: ['lower_floors'] }]) {
+    rejected(() => validateDraft({ ...mixed, constraints: { ...c, ...patch } }, scene, text));
+  }
+  rejected(() => validateDraft({ ...draft, constraints: c }, scene, '保护N1-1F-W2和N9-1F-W1'));
+});
+
+test('链 1 多值冲突只影响对应字段，等值换算和重复条件不产生冲突', () => {
+  const clarify = { ...draft, needsClarification: true, questions: ['请确认双方冲突的要求？'] };
+  for (const [text, mismatch] of [
+    ['甲要680㎡，乙要760㎡，直射至少4小时，只允许北退', { minDirectMinutes: 180 }],
+    ['直射至少240分钟或180分钟，楼面680㎡', { minArea: 760 }],
+    ['甲只允许北退，乙只允许侧退，面积680㎡', { minArea: 760 }],
+  ]) {
+    assert.deepEqual(validateDraft(clarify, scene, text), clarify);
+    rejected(() => validateDraft(draft, scene, text));
+    rejected(() => validateDraft({ ...clarify, constraints: { ...constraints, ...mismatch } }, scene, text));
+  }
+  for (const text of ['保住760㎡和760平米', '直射3小时即180分钟', '只允许侧退，仅允许侧退',
+    '最多只能减1层', '保护N1-1F-W2']) rejected(() => validateDraft(clarify, scene, text));
+  rejected(() => validateDraft(clarify, scene, '甲要求700㎡，乙要求760㎡'));
+});
+
 const comparison = { recommendedCandidateId: selected.candidateId, focusSummary: '建议先核对遮挡变化，再权衡楼面代价。',
   riskAdvice: '请和邻楼住户复核最不利窗的余量。', evidenceChips: [chipOf(selected.evidenceAnchors[0])] };
 const negotiation = { conflictDiagnosis: '当前无法同时满足面积和时长要求，建议双方先核对最不利窗。', relaxationOptions: [
@@ -109,6 +189,38 @@ const negotiateText = (conflictDiagnosis, negotiationAdvice = negotiation.relaxa
   validateNegotiation({ conflictDiagnosis, relaxationOptions: [
     { ...negotiation.relaxationOptions[0], negotiationAdvice }, negotiation.relaxationOptions[1],
   ] }, boundary);
+
+test('链 2/3 允许非度量沟通用语，链 3 仅放行对应边界的条件协商', () => {
+  for (const text of ['先核对三维证据，降低分歧。', '讨论二者权衡，减少顾虑。']) {
+    assert.equal(compareText(text).focusSummary, text);
+    assert.equal(riskText(text).riskAdvice, text);
+    assert.equal(negotiateText(text).conflictDiagnosis, text);
+  }
+  const [keep, sun] = negotiation.relaxationOptions;
+  for (const negotiationAdvice of ['协商放宽直射要求', '讨论下调日照目标', '考虑降低时长底线', '协商是否适当降低条件',
+    '讨论是否可以降低对直射时长的要求']) {
+    assert.equal(negotiateText('建议讨论下调要求。', negotiationAdvice).relaxationOptions[0].negotiationAdvice, negotiationAdvice);
+  }
+  const options = [keep, { ...sun, negotiationAdvice: '考虑降低楼面底线，减少顾虑。' }];
+  assert.deepEqual(validateNegotiation({ ...negotiation, relaxationOptions: options }, boundary).relaxationOptions, options);
+  rejected(() => negotiateText('仍需协商。', '考虑降低楼面底线'));
+  rejected(() => negotiateText('仍需协商。', '讨论是否可以降低对楼面面积的要求'));
+  rejected(() => validateNegotiation({ ...negotiation, relaxationOptions: [keep, { ...sun, negotiationAdvice: '讨论下调日照目标' }] }, boundary));
+  for (const prompt of [prompts.narration, prompts.explain, prompts.negotiate]) {
+    assert.match(prompt, /纯汉字短句/);
+    assert.match(prompt, /三维.*3D/);
+    assert.match(prompt, /不写数字、字母.*方向.*增减量/);
+  }
+});
+
+test('链 2/3 沟通例外不能夹带事实增减、越权推论、数字或伪达标', () => {
+  for (const text of ['增加楼面', '楼面多了', '直射减少', '面积提高', '南退5米增加100㎡', '增至', '降至',
+    '协商降低楼面', '楼面底线已经下调', '降低分歧，直射减少', '直射减少，顾虑仍在', '二者权衡，面积提高',
+    '减少顾虑后增加楼面', '请先核对3D证据', '讨论下调目标至二小时', '协商降低要求，已经完全过关']) {
+    for (const check of [compareText, riskText, negotiateText, t => negotiateText('需要权衡。', t)]) rejected(() => check(text));
+  }
+  rejected(() => compareText('建议讨论下调日照目标。'));
+});
 
 test('对比：候选和证据逐字段匹配，拒绝未下发、重复或错配的证据', () => {
   const valid = comparison, [chip] = valid.evidenceChips;
