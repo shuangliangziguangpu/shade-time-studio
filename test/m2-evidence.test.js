@@ -23,7 +23,11 @@ test('2D 离线重放：两份转译、候选与每枚整分证据、两条边�
   for (const [i, record] of records.slice(0, 2).entries()) {
     const { snapshotId: id, sceneVersion, ...draft } = record.response;
     assert.equal(sceneVersion, 0);
-    assert.equal(validateDraft(draft, scene, record.text).needsClarification, i === 1);
+    // Historical replies lack M3 source spans. Recheck their constraints and
+    // bindings independently; no live endpoint accepts the legacy schema.
+    assert.throws(() => validateDraft(draft, scene, record.text), { code: 'AI_PROTOCOL_REJECTED' });
+    assert.equal(draft.needsClarification, i === 1);
+    assert.equal(draft.questions.length, i);
     assert.equal(await snapshotId(scene, draft.constraints), id);
   }
   const [, , comparison, rejected, negotiation] = records;
@@ -36,7 +40,10 @@ test('2D 离线重放：两份转译、候选与每枚整分证据、两条边�
   assert.equal(sceneVersion, r.sceneVersion);
   assert.equal(comparison.selectedCandidateId, best.candidateId);
   assert.equal(comparison.status, r.status);
-  validateComparison(explanation, best, comparisonFacts(best, comparison.constraints));
+  const projected = comparisonFacts(best, comparison.constraints);
+  assert.throws(() => validateComparison(explanation, best, projected), { code: 'AI_PROTOCOL_REJECTED' });
+  assert.equal(explanation.recommendedCandidateId, best.candidateId);
+  assert.deepEqual(explanation.evidenceChips, projected.chips);
   assert.deepEqual(comparison.facts, { area: best.area, minutes: best.worstWindow.minutes, verifiedChips: explanation.evidenceChips.length });
   for (const chip of explanation.evidenceChips) {
     const win = windows(scene).find(w => w.id === chip.windowId);
@@ -55,5 +62,6 @@ test('2D 离线重放：两份转译、候选与每枚整分证据、两条边�
   const historical = { ...conflict.infeasibleBoundary, bestMeetingSun: { ...best, gapToMinArea: negotiation.constraints.minArea - best.area } };
   const facts = negotiationFacts(historical, negotiation.constraints);
   assert.deepEqual(negotiation.facts, { feasibleCount: 0, ...facts });
-  assert.equal(validateNegotiation(advice, historical, facts).relaxationOptions.length, 2);
+  assert.throws(() => validateNegotiation(advice, historical, facts), { code: 'AI_PROTOCOL_REJECTED' });
+  assert.deepEqual(advice.relaxationOptions.map(o => o.boundaryCandidateId), facts.options.map(o => o.boundaryCandidateId));
 });

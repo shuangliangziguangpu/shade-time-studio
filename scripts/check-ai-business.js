@@ -2,7 +2,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { preset, trace, windows } from '../src/engine/index.js';
 import { snapshotId } from '../src/engine/solver.js';
-import { validateComparison, validateDraft, validateNegotiation, comparisonFacts, negotiationFacts } from '../server/ai-protocol.js';
+import { validateComparison, validateDraft, validateNegotiation, comparisonFacts, negotiationFacts, comparisonSummary, negotiationSummary } from '../server/ai-protocol.js';
 
 const task = process.argv[2];
 if (process.env.NODE_TEST_CONTEXT || !['--connect', '--business', '--generalization'].includes(task)) {
@@ -74,9 +74,10 @@ async function decision(minArea) {
     verify(report.status === 'FEASIBLE' && best.area === 706 && best.worstWindow.minutes === 246 && best.building.segments.at(-1).n === 4.7);
     const selectedCandidateId = best.candidateId;
     const result = await check('ai/explain-comparison', { ...bound, selectedCandidateId });
-    const { snapshotId: id, sceneVersion, ...reply } = result;
+    const { snapshotId: id, sceneVersion, summary, ...reply } = result;
     verify(id === bound.snapshotId && sceneVersion === 0);
     validateComparison(reply, best, comparisonFacts(best, constraints));
+    verify(summary === comparisonSummary(best));
     verify(reply.evidenceChips.length > 0);
     const preview = { ...scene, b: best.building };
     for (const chip of reply.evidenceChips) {
@@ -93,9 +94,10 @@ async function decision(minArea) {
     verify(report.status === 'INFEASIBLE' && report.stats.feasibleCount === 0 &&
       b.bestWithinArea.gapToSunTargetMinutes === 58 && b.bestMeetingSun.area === 706 && b.bestMeetingSun.gapToMinArea === 54);
     const result = await check('ai/negotiate-infeasible', bound);
-    const { snapshotId: id, sceneVersion, ...reply } = result;
+    const { snapshotId: id, sceneVersion, summary, ...reply } = result;
     verify(id === bound.snapshotId && sceneVersion === 0);
     validateNegotiation(reply, b, negotiationFacts(b, constraints));
+    verify(summary === negotiationSummary(b));
     verify(reply.relaxationOptions.length === 2);
     Object.assign(records.at(-1), { constraints, status: report.status,
       facts: { feasibleCount: report.stats.feasibleCount, ...negotiationFacts(b, constraints) }, response: result });

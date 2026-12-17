@@ -211,11 +211,12 @@ function score(option, readings, points, before, baseline, base, c) {
 
 // Measured contiguous intervals are half-open. The slider uses whole minutes,
 // so re-trace its exact clock before advertising a midpoint run as clickable.
-function obstructions(blockers, start) {
+function obstructions(blockers, start, directRanges) {
   const totals = new Map();
   for (let i = 0, j; i < blockers.length; i = j) {
     const id = blockers[i];
     for (j = i + 1; j < blockers.length && blockers[j] === id; j++);
+    if (id === null) directRanges?.push([start + i, start + j]);
     if (!id || !/^(P_|N\d)/.test(id)) continue;
     const entry = totals.get(id) ?? { id, count: 0, longest: 0 };
     entry.count += j - i;
@@ -269,7 +270,8 @@ export async function solve(scene, constraints, sceneVersion = 0) {
     o.savedAreaVsLowering = lowering ? +(o.area - lowering.area).toFixed(8) : null;
     o.evidenceAnchors = [];
     for (const [i, row] of o.windows.entries()) {
-      const runs = obstructions(readings[row.windowId].blockers, start);
+      if (row === o.worstWindow) row.directRanges = [];
+      const runs = obstructions(readings[row.windowId].blockers, start, row.directRanges);
       row.primaryBlockerId = runs[0]?.id ?? null;
       row.blockedRange = runs[0]?.range ?? null;
       if (row !== o.worstWindow && !o.zeroMarginWindows.includes(row)) continue;

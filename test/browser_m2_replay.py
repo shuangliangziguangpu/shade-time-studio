@@ -11,6 +11,7 @@ def replay(browser, origin):
     page = browser.new_page(viewport={'width': 1540, 'height': 1080}, locale='zh-CN', service_workers='block')
     page.set_default_timeout(6000)
     errors, delivered = [], []
+    expected = [comparison['route']]
 
     def handle(route):
         url = route.request.url
@@ -27,7 +28,13 @@ def replay(browser, origin):
                 return route.abort()
             # sceneVersion is a monotone local tab counter, not part of the hash.
             delivered.append(entry['route'])
-            return route.fulfill(json={**recorded, 'sceneVersion': request['sceneVersion']})
+            payload = {**recorded, 'sceneVersion': request['sceneVersion']}
+            # Historical free-text replies only exist in this isolated replay.
+            if 'relaxationOptions' in payload:
+                payload['relaxationOptions'] = [
+                    dict(boundaryCandidateId=o['boundaryCandidateId'], negotiationAdvice=o['suggestion'])
+                    for o in recorded['relaxationOptions']]
+            return route.fulfill(json=payload)
         if url.startswith(origin + '/') and '/api/ai/' not in url:
             return route.continue_()
         errors.append('unexpected request')
@@ -36,7 +43,7 @@ def replay(browser, origin):
     page.route('**/*', handle)
     page.on('pageerror', lambda _: errors.append('page error'))
     page.goto(origin)
-    page.add_style_tag(content='#dc-status:after {content:"· 真实响应离线回放";color:#96541e}')
+    page.add_style_tag(content='#dc-status:after {content:"· M2 历史离线回放";color:#96541e}')
     page.click('#assistant')
     page.click('.dc-windows summary')
     for box in page.locator('[name=protectedWindowIds]').all():
@@ -51,6 +58,19 @@ def replay(browser, origin):
         report = solve(page)
         reply = entry['response']
         assert report['snapshotId'] == reply['snapshotId'] and report['status'] == entry['status']
+        if not index:
+            page.locator(f'.dc-card[data-id="{entry["selectedCandidateId"]}"] [data-do=preview]').click()
+        else:
+            # M2's integer boundary has been superseded. Never show its
+            # historical advice alongside a different M3 candidate.
+            bound = report['infeasibleBoundary']
+            ids = [bound[k]['candidateId'] for k in ('bestWithinArea', 'bestMeetingSun')]
+            if ids != [o['boundaryCandidateId'] for o in reply['relaxationOptions']]:
+                assert bound['bestMeetingSun']['area'] > entry['facts']['options'][1]['area']
+                expect(page.locator('#dc-comment')).to_be_empty()
+                print('M2 negotiation boundary superseded, replay withheld')
+                continue
+            expected.extend([conflict['route']] * 2)
         page.click('#dc-explain')
         expect(page.locator('#dc-comment')).to_contain_text(reply['summary'])
         if not index:
@@ -80,7 +100,7 @@ def replay(browser, origin):
                 page.locator('.dc-link').nth(i).click()
                 expect(page.locator('.dc-card.selected')).to_have_attribute('data-id', option['boundaryCandidateId'])
         print(name, reply['snapshotId'], 'OK')
-    assert not errors and len(delivered) == 3
+    assert not errors and delivered == expected
     page.context.close()
 
 

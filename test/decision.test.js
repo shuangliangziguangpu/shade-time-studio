@@ -32,4 +32,8 @@ test('示例不改原场景；叠影 B 独立于已编辑 B 和锁定 A；无解
   assert.equal(b.status, 'INFEASIBLE');
   assert.equal(choices(b).length, 2);
   assert.equal(example('C', preset(2)).constraints.minDirectMinutes, 120);
+  const d = example('D', s);
+  assert.match(d.text, /开发商.*760㎡.*北楼.*4小时.*消防车道.*古树/);
+  assert.ok(d.unmappedPhrases.every(p => d.text.includes(p)));
+  assert.equal((await solve(s, d.constraints)).status, 'INFEASIBLE');
 });

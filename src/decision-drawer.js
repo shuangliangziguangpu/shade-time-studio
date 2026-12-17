@@ -123,6 +123,12 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     $('dc-source').textContent = ai ? '待确认约束草案' : '手动约束';
     $('dc-solve').textContent = ai ? '确认约束并求解' : '确定性求解';
     $('dc-questions').replaceChildren();
+    if (ai?.unmappedPhrases?.length) {
+      const warning = document.createElement('strong');
+      warning.className = 'dc-unmapped';
+      warning.textContent = '未映射到求解条件，需另行核对 · ' + ai.unmappedPhrases.join('、');
+      $('dc-questions').append(warning);
+    }
     for (const question of ai?.questions ?? []) {
       const node = document.createElement('label'), input = document.createElement('input');
       input.type = 'checkbox';
@@ -135,7 +141,9 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
   function populate(key, scene) {
     const entry = example(key, scene);
     text.value = entry.text;
-    fill(entry.constraints);
+    fill(entry.constraints, entry.unmappedPhrases.length ? {
+      unmappedPhrases: entry.unmappedPhrases, questions: ['是否暂不纳入外部诉求，仅试算窗点直射与楼面？'],
+    } : null);
     for (const button of root.querySelectorAll('[data-example]')) button.setAttribute('aria-pressed', button.dataset.example === key);
   }
   function sceneChanged(force = false) {
@@ -328,13 +336,16 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
       <button class="dc-primary" data-do="export">导出决策简报</button>`;
     if (explanation) {
       const comment = $('dc-comment');
-      comment.textContent = explanation.summary;
+      comment.textContent = '程序复算 · ' + explanation.summary;
+      const advice = document.createElement('p');
+      advice.textContent = 'AI 建议 · ' + (explanation.conflictDiagnosis ?? [explanation.focusSummary, explanation.riskAdvice].join(' '));
+      comment.append(advice);
       for (const option of explanation.relaxationOptions ?? []) {
         const button = document.createElement('button');
         button.className = 'dc-link';
         button.dataset.do = 'preview';
         button.dataset.id = option.boundaryCandidateId;
-        button.textContent = option.suggestion;
+        button.textContent = `${option.boundaryCandidateId} · ${option.negotiationAdvice}`;
         comment.append(button);
       }
     }

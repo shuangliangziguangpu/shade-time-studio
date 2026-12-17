@@ -4,15 +4,17 @@ export const examples = {
   A: '北楼1层3扇窗大寒日保住240分钟，楼面不低于680㎡，南边锁死，优先局部退台',
   B: '北楼1层3扇窗保住240分钟，楼面至少保760㎡，南边锁死且不能整栋降层',
   C: '全部窗位保住120分钟参考线，面积尽量高，允许东西错位与北向退台',
+  D: '开发商说楼面至少得留760㎡，北楼住户坚持首层三扇窗都要晒够4小时。南边锁死，只允许北退，现场还得留消防车道、避开古树。',
 };
 
 export function example(key, scene) {
   const first = windows(scene).filter(w => w.buildingId === 'N1' && w.floor === 1 && !w.excluded);
   const all = key === 'C';
-  return { text: examples[key], constraints: {
+  const unmappedPhrases = key === 'D' ? ['留消防车道', '避开古树'] : [];
+  return { text: examples[key], unmappedPhrases, constraints: {
     basePlan: scene.a ? 'a' : 'b', protectedWindowIds: all ? [] : first.map(w => w.id),
     minDirectMinutes: all ? 120 : 240, minArea: all ? 0 : key === 'A' ? 680 : 760,
-    maxLossMinutes: null, lockedEdges: all ? [] : ['S'], maxFloorCut: key === 'B' ? 0 : 2,
+    maxLossMinutes: null, lockedEdges: all ? [] : ['S'], maxFloorCut: key === 'B' || key === 'D' ? 0 : 2,
     allowedActions: all ? ['north_setback', 'shift_ew'] : key === 'A' ? ['north_setback', 'lower_floors'] : ['north_setback'],
     preference: 'preserve_area',
   } };

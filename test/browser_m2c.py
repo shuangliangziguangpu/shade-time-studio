@@ -280,11 +280,11 @@ class DecisionDrawer(unittest.TestCase):
             r = p.request.post(self.origin + '/api/solver/run', data=payload).json()
             reply = dict(snapshotId=r['snapshotId'], sceneVersion=r['sceneVersion'])
             if calls[-1] == 'parse-constraints':
-                reply.update(constraints=spec, needsClarification=True, questions=['是否只保护首层三扇窗？'])
+                reply.update(constraints=spec, needsClarification=True, unmappedPhrases=['消防车道'], fieldSpans={}, questions=['是否只保护首层三扇窗？'])
             else:
                 candidate = r['candidates'][0]
                 chip = next(a for a in candidate['evidenceAnchors'] if a['mode'] == 'a' and a['blockerPartId'] == 'P_TOP')
-                reply.update(recommendedCandidateId=candidate['candidateId'], summary='建议先核对遮挡变化，再权衡楼面代价。',
+                reply.update(recommendedCandidateId=candidate['candidateId'], summary='模拟程序事实。', focusSummary='建议先核对遮挡变化。', riskAdvice='权衡楼面代价。',
                              evidenceChips=[{k: chip[k] for k in ['windowId', 'minute', 'blockerPartId', 'mode']}])
             route.fulfill(json=reply)
 
@@ -294,8 +294,10 @@ class DecisionDrawer(unittest.TestCase):
         # Keep fixture screenshots unmistakable even outside the test folder.
         p.add_style_tag(content='''#dc-status:after { content: "· 模拟回复"; color: #96541e; font-weight: bold }''')
         p.click('#assistant')
+        p.fill('#dc-text', '请保留消防车道，保护北楼首层窗位。')
         p.click('#dc-parse')
         expect(p.locator('#dc-questions input')).to_be_visible()
+        expect(p.locator('.dc-unmapped')).to_contain_text('消防车道')
         self.shot('07-mock-draft')
         expect(p.locator('#dc-solve')).to_have_text('确认约束并求解')
         p.click('#dc-solve')
@@ -337,14 +339,14 @@ class DecisionDrawer(unittest.TestCase):
         report = self.solve()
         boundary = report['infeasibleBoundary']['bestMeetingSun']
         summary = '本轮面积底线和日照要求存在冲突，建议双方先核对可调整的条件。'
-        suggestion = '请设计方与邻楼住户共同确认保日照的前提，再讨论是否愿意将楼面底线下调 54 平方米。'
+        suggestion = '请设计方与邻楼住户共同确认保日照的前提，再讨论楼面底线。'
         route_path = self.origin + '/api/ai/negotiate-infeasible'
         p.route(route_path, lambda route: route.fulfill(json=dict(snapshotId=report['snapshotId'],
-                sceneVersion=report['sceneVersion'], summary=summary, relaxationOptions=[dict(
-                    boundaryCandidateId=boundary['candidateId'], suggestion=suggestion)])))
+                sceneVersion=report['sceneVersion'], summary='模拟程序边界。', conflictDiagnosis=summary, relaxationOptions=[dict(
+                    boundaryCandidateId=boundary['candidateId'], negotiationAdvice=suggestion)])))
         p.click('#dc-explain')
         expect(p.locator('#dc-comment')).to_contain_text(summary)
-        expect(p.locator('.dc-link')).to_have_text(suggestion)
+        expect(p.locator('.dc-link')).to_contain_text(suggestion)
         self.assertTrue(p.locator('.dc-body').evaluate('el => el.scrollWidth <= el.clientWidth'))
         p.route(route_path, lambda route: route.fulfill(status=502, json={'error': 'AI_PROTOCOL_REJECTED'}))
         p.click('#dc-explain')

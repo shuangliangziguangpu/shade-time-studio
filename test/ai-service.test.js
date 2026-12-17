@@ -28,23 +28,30 @@ test('未配置时三链 503，求解不需要模型，health 只含公开字段
 });
 
 test('转译只下发窗位和约束上下文，草案绑定版本与规范化快照，不改变场景', async () => {
-  const { service, calls } = mocked(() => ({ constraints, needsClarification: false, questions: [] }));
+  const { service, calls } = mocked(() => ({ constraints, needsClarification: false, questions: [], unmappedPhrases: [], fieldSpans: { allowedActions: '北退' } }));
   const draft = await service.parse({ scene, text: '只允许北退', sceneVersion: 8 });
   assert.equal(draft.snapshotId, (await service.run(input)).snapshotId);
   assert.equal(draft.sceneVersion, 8);
   assert.equal(calls[0].windowIds.length, 9);
+  assert.deepEqual(draft.fieldSpans, { allowedActions: '北退' });
+  assert.deepEqual(draft.unmappedPhrases, []);
+  await assert.rejects(service.parse({ scene, text: '只允许北退，楼面至少760㎡' }), { code: 'AI_PROTOCOL_REJECTED' });
   assert.equal(calls[0].scene, undefined);
   assert.deepEqual(scene, preset());
 });
 
 test('服务端独立复算并绑定候选；篡改、旧快照、伪造字段与错链不触发模型', async () => {
   const { service, calls } = mocked(f => ({ recommendedCandidateId: f.selected.candidateId,
-    summary: '顶段北退 4.7 米后，N1-1F-W2 的直射从 182 分钟增加到 246 分钟，较起点多 64 分钟。',
+    focusSummary: '满足设定条件，保留局部退让。', riskAdvice: '请复核最不利窗的余量。',
     evidenceChips: f.chips.slice(0, 1) }));
   const r = await service.run(input), id = r.candidates[0].candidateId;
   const request = { ...input, snapshotId: r.snapshotId, selectedCandidateId: id };
   const response = await service.explain(request);
   assert.equal(response.recommendedCandidateId, id);
+  assert.match(response.summary, /楼面 800→706 ㎡（-94 ㎡，保留 88.25%）/);
+  assert.match(response.summary, /最不利窗 N1-1F-W2 182→246 分钟（\+64 分钟，余量 6 分钟）/);
+  assert.equal(response.focusSummary, '满足设定条件，保留局部退让。');
+  assert.equal(response.riskAdvice, '请复核最不利窗的余量。');
   assert.equal(response.snapshotId, r.snapshotId);
   assert.equal(calls[0].selected.worstWindow.minutes, 246);
   assert.equal(calls[0].targets.minDirectMinutes, 240);
@@ -62,13 +69,15 @@ test('服务端独立复算并绑定候选；篡改、旧快照、伪造字段�
 });
 
 test('无解真实边界才进入谈判；非法回复拒收，程序事实仍可重取', async () => {
-  const { service, calls } = mocked(f => ({ summary: '保日照的本轮候选最高面积为 706㎡，低于要求的 760㎡。', relaxationOptions: f.options.map(o => ({
-    boundaryCandidateId: o.boundaryCandidateId, suggestion: o.gapToMinArea ? '讨论让出 54㎡。' : '先和邻楼协商 58 分钟的时长缺口。',
+  const { service, calls } = mocked(f => ({ conflictDiagnosis: '面积与时长目标冲突，建议分开协商。', relaxationOptions: f.options.map(o => ({
+    boundaryCandidateId: o.boundaryCandidateId, negotiationAdvice: o.gapToMinArea ? '协商楼面底线。' : '先和邻楼协商时长缺口。',
   })) }));
   const data = { ...input, constraints: { ...constraints, minArea: 760 } };
   const { snapshotId } = await service.run(data);
   const result = await service.negotiate({ ...data, snapshotId });
   assert.equal(result.relaxationOptions.length, 2);
+  assert.match(result.summary, /CAND_00 保面积 800 ㎡ \/ 182 分（N1-1F-W2 直射条件差 58 分）。CAND_\d+ 保日照 706 ㎡ \/ 246 分（面积差 54 ㎡）/);
+  assert.equal(result.relaxationOptions[1].negotiationAdvice, '协商楼面底线。');
   assert.equal(calls[0].options[1].area, 706);
   assert.equal(calls[0].options[0].worstWindow.minutes, 182);
   assert.equal(calls[0].targets.minArea, 760);
@@ -80,14 +89,14 @@ test('无解真实边界才进入谈判；非法回复拒收，程序事实仍�
 
 test('服务端仅用注入的可见事实：纯降层差值可用，模型杜撰数字与未下发窗位不能混入', async () => {
   const data = { ...input, constraints: { ...constraints, allowedActions: ['north_setback', 'lower_floors'], maxFloorCut: 2 } };
-  let summary = '退台相比整栋降层至 600㎡ 多保留 106㎡，建议先核对 240 分钟的目标。';
-  const { service, calls } = mocked(f => ({ recommendedCandidateId: f.selected.candidateId, summary,
+  let focusSummary = '建议先核对目标。';
+  const { service, calls } = mocked(f => ({ recommendedCandidateId: f.selected.candidateId, focusSummary, riskAdvice: '关注余量。',
     evidenceChips: f.chips.slice(0, 1) }));
   const r = await service.run(data);
   const req = { ...data, snapshotId: r.snapshotId, selectedCandidateId: r.candidates[0].candidateId };
-  assert.equal((await service.explain(req)).summary, summary);
+  assert.match((await service.explain(req)).summary, /较纯降层楼面差 \+106 ㎡/);
   assert.equal(calls[0].selected.loweringArea, 600);
-  for (summary of ['余量有 59 分钟。', '改成 8 分钟。', '额外的窗号 N1-3F-W1。', '增加 680 分钟。']) {
+  for (focusSummary of ['余量有 59 分钟。', '改成 8 分钟。', '额外的窗号 N1-3F-W1。', '增加 680 分钟。']) {
     await assert.rejects(service.explain(req), { code: 'AI_PROTOCOL_REJECTED' });
   }
   assert.equal((await service.run(data)).candidates[0].area, 706);
@@ -137,8 +146,9 @@ test('仅回环 HTTP：静态白名单、五条路由、JSON 类型、字节上�
 test('2D · 模型越界不可回显：回环接口两链仅返回统一 502，确定性事实不变', async t => {
   let invalid;
   const server = studioServer({ configured: true, model: 'local-mock', complete: async (_, facts) =>
-    facts.selected ? { recommendedCandidateId: facts.selected.candidateId, summary: invalid, evidenceChips: facts.chips.slice(0, 1) }
-      : { summary: '当前面积和时长存在冲突。', relaxationOptions: [{ boundaryCandidateId: facts.options[0].boundaryCandidateId, suggestion: invalid }] }
+    facts.selected ? { recommendedCandidateId: facts.selected.candidateId, focusSummary: invalid, riskAdvice: '核对余量。', evidenceChips: facts.chips.slice(0, 1) }
+      : { conflictDiagnosis: '当前面积和时长存在冲突。', relaxationOptions: facts.options.map(o => ({
+        boundaryCandidateId: o.boundaryCandidateId, negotiationAdvice: invalid })) }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());

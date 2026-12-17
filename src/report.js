@@ -56,7 +56,8 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
     : `${r.status === 'ALREADY_SATISFIED' ? '起点满足设定条件' : '满足设定条件'} · ${candidate.title} · 相对起点 ${signed(candidate.areaDelta)} ㎡`;
   const decision = JSON.stringify({ format: 'ShadeTime-Decision', version: 1, scene, constraints: c,
     snapshotId: id, selectedCandidateId: candidate.candidateId });
-  const details = explanation ? [explanation.summary, ...(explanation.relaxationOptions ?? []).map(o => o.suggestion)].join(' ')
+  const details = explanation ? [explanation.summary, 'AI 建议｜', explanation.conflictDiagnosis ?? explanation.focusSummary,
+    explanation.riskAdvice, ...(explanation.relaxationOptions ?? []).map(o => `${o.boundaryCandidateId} · ${o.negotiationAdvice}`)].filter(Boolean).join(' ')
     : `起点 ${c.basePlan.toUpperCase()} · ${worst.windowId} 直射 ${worst.baselineMinutes} → ${worst.minutes} 分，约束余量 ${signed(worst.marginMinutes)} 分。${candidate.savedAreaVsLowering > 0 ? `比纯降层保留 ${fmt(candidate.savedAreaVsLowering)} ㎡。` : ''}`;
   const stamp = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
   const time = [Math.floor(minute / 60), Math.floor(minute % 60)].map(v => String(v).padStart(2, '0')).join(':');
@@ -73,7 +74,7 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
   <div class="section"><h2>02　${boundary ? '退让边界' : '候选复核'}</h2><small>检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 满足设定条件 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</small></div>
   <p>保护 ${protectedIds.size} 窗　直射 ≥ ${c.minDirectMinutes} 分　楼面 ≥ ${fmt(c.minArea)} ㎡　净损失 ${c.maxLossMinutes === null ? '不限' : `≤ ${c.maxLossMinutes} 分`}　锁边 ${c.lockedEdges.join(' / ') || '无'}</p>
   <small>红线 ${fmt(scene.site.width)} × ${fmt(scene.site.depth)} m　·　窗点参考高 ${scene.neighbors.map(n => `${n.id} ${fmt(n.refHeight)} m`).join(' / ')}　·　起点 ${c.basePlan.toUpperCase()}</small>
-  <div class="finding ${boundary ? 'bad' : ''}"><strong>${escape(finding)}</strong><p>${explanation ? 'AI 绑定解说' : '程序摘要'}｜${escape(details)}</p></div>
+  <div class="finding ${boundary ? 'bad' : ''}"><strong>${escape(finding)}</strong><p>程序摘要｜${escape(details)}</p></div>
   <footer><span>城市近似坐标 · 简化正交盒体试算，仅限本轮离散候选。<br>不代表室内采光、现场实测或法定审批结论。</span><b>快照　${id}</b></footer>
   <nav>${link(decision, `ShadeTime-${id}`, '下载复算 JSON')}${link(serialize(shown), `ShadeTime-B-${id}`, '下载选定场景 JSON')}<span>在工作室导入复算 · Ctrl+P 打印 A4</span></nav></article></main></html>`;
 }
