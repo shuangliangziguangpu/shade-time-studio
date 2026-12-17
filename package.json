@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "start": "node --env-file-if-exists=.env server.js",
+    "start": "node server.js",
     "test": "node --import ./scripts/loopback-only.js --test --test-reporter=spec"
   },
   "dependencies": {

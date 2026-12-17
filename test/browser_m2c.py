@@ -3,13 +3,14 @@ import os
 from pathlib import Path
 import unittest
 from playwright.sync_api import sync_playwright, expect
+from browser_support import launch_browser
 
 
 class DecisionDrawer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pw = sync_playwright().start()
-        cls.browser = cls.pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL', 'msedge'))
+        cls.browser, cls.channel = launch_browser(cls.pw)
         cls.origin = 'http://127.0.0.1:' + os.getenv('PORT', '43151')
         cls.out = Path(os.getenv('M2_REVIEW_DIR', 'tmp/m2-review')).resolve()
         cls.out.mkdir(parents=True, exist_ok=True)

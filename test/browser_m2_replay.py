@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from browser_support import launch_browser
 from browser_m2d import offline_server, solve, jump, settle, OUT
 
 
@@ -109,8 +110,8 @@ if __name__ == '__main__':
         raise RuntimeError('Assertions must be enabled')
     OUT.mkdir(exist_ok=True, parents=True)
     with offline_server() as local, sync_playwright() as pw:
-        edge = pw.chromium.launch(channel='msedge')
+        browser, _ = launch_browser(pw)
         try:
-            replay(edge, local)
+            replay(browser, local)
         finally:
-            edge.close()
+            browser.close()

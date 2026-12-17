@@ -16,9 +16,15 @@ npm start
 
 ## 可选：启用真实 AI 服务
 
-首次配置时，将根目录的 `.env.example` 复制为 `.env`，填入 `SHADETIME_AI_API_KEY`，用 `npm start` 启动或重启服务。请勿提交 `.env`。
+首次配置时，将根目录的 `.env.example` 复制为 `.env`，填入 `SHADETIME_AI_API_KEY`，用 `npm start` 启动或重启服务。默认模型为 `deepseek-flash`，可显式设置 `SHADETIME_AI_MODEL=deepseek-flash`。服务启动时读取根目录的 `.env`，已有的进程环境变量优先。请勿提交 `.env`。
+本机服务每 60 秒允许 20 次 AI 请求和 120 次求解请求。触发限流时返回 HTTP 429 及 `Retry-After`。上游 HTTP 错误仅在终端记录状态码。
 使用自然语言转译、方案解说或谈判建议时，本机服务会请求 DeepSeek，可能产生费用。
 不配密钥时，手动 DIY、确定性求解和单页简报导出仍可 100% 离线使用。
+
+### 本机复核工具
+
+- 浏览器脚本的 Python 依赖见 `test/requirements-dev.txt`。先安装对应的 Playwright Chromium，再运行脚本。可用 `BROWSER_CHANNEL` 指定浏览器，指定通道或默认 Edge 不可用时回退到 Chromium。矩阵记录实际启动的通道。
+- `node scripts/audit-history.js --workdir` 同时检查 Git 对象、工作目录和目录内的 ZIP。加 `--zip <文件路径>` 可指定额外的提交包。即使 Git 已忽略本地 `.env` 或 `tmp/`，目录检查仍会拦截，且不会打开这些私有文件。单独核对提交包可用 `node scripts/audit-history.js --zip <文件路径>`。退出码 1 表示发现风险，2 表示扫描未完成。
 
 ## 省赛 v1.5 → 国赛 v2.1 演进对比
 

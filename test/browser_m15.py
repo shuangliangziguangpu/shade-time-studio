@@ -1,14 +1,15 @@
-"""Run against npm start: python test/browser_m15.py (external Playwright + Edge)."""
+"""Run against npm start: python test/browser_m15.py (Playwright + Edge or Chromium)."""
 import os
 import unittest
 from playwright.sync_api import sync_playwright
+from browser_support import launch_browser
 
 
 class Studio(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pw = sync_playwright().start()
-        cls.browser = cls.pw.chromium.launch(channel=os.getenv('BROWSER_CHANNEL', 'msedge'))
+        cls.browser, cls.channel = launch_browser(cls.pw)
 
     @classmethod
     def tearDownClass(cls):

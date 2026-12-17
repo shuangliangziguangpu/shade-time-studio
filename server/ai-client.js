@@ -1,7 +1,7 @@
 import { AiError } from './ai-protocol.js';
 
 export function createAiClient({ apiKey = '', baseUrl = 'https://api.deepseek.com',
-  model = 'deepseek-v4-flash', fetchImpl = fetch, timeoutMs = 20_000 } = {}) {
+  model = 'deepseek-flash', fetchImpl = fetch, timeoutMs = 20_000 } = {}) {
   let endpoint;
   try {
     const url = new URL(baseUrl);
@@ -21,7 +21,11 @@ export function createAiClient({ apiKey = '', baseUrl = 'https://api.deepseek.co
         body: JSON.stringify({ model, stream: false, response_format: { type: 'json_object' },
           max_tokens: 1800, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(facts) }] }),
       });
-      if (!response.ok) throw new AiError('AI_UNAVAILABLE', 503);
+      if (!response.ok) {
+        const { status } = response;
+        if (Number.isInteger(status) && status >= 100 && status <= 599) console.warn(`[ai] upstream HTTP ${status}`);
+        throw new AiError('AI_UNAVAILABLE', 503);
+      }
       const content = (await response.json())?.choices?.[0]?.message?.content;
       if (typeof content !== 'string' || content.length > 16384 || content.includes(apiKey.trim()))
         throw new AiError('AI_PROTOCOL_REJECTED');

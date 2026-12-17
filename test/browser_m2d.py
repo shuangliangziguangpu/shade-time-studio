@@ -11,6 +11,7 @@ import subprocess
 import traceback
 
 from playwright.sync_api import sync_playwright, expect
+from browser_support import launch_browser
 
 
 OUT = Path('tmp/m2d')
@@ -263,8 +264,12 @@ def main():
     OUT.mkdir(exist_ok=True, parents=True)
     rows = []
     with offline_server() as origin, sync_playwright() as pw:
-        for channel in ['chromium', 'msedge']:
-            browser = pw.chromium.launch(channel=channel)
+        requested = os.getenv('BROWSER_CHANNEL')
+        channels = [requested] if requested else ['msedge', 'chromium']
+        for target in channels:
+            if any(row['channel'] == target for row in rows):
+                continue
+            browser, channel = launch_browser(pw, target)
             try:
                 for width, height in SIZES:
                     rows.append(run(browser, channel, width, height, origin))

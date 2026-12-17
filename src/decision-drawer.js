@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const clock = m => [Math.floor(m / 60), m % 60].map(v => String(v).padStart(2, '0')).join(':');
 const actionNames = { north_setback: '北退', side_setback: '侧退', shift_ew: '东西错位', shift_s: '南移', lower_floors: '减层' };
 const errors = {
+  RATE_LIMITED: '本机请求过于频繁，请稍后重试。',
   AI_UNAVAILABLE: 'AI 暂不可用，请使用手动条件与确定性求解。',
   AI_TIMEOUT: 'AI 请求超时，仍可使用程序结果。',
   AI_PROTOCOL_REJECTED: '模型回复未通过事实核验，已展示程序确定性边界结果',

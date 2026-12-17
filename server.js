@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseEnv } from 'node:util';
 import { createAiClient } from './server/ai-client.js';
 import { createAiService } from './server/ai-service.js';
 import { AiError } from './server/ai-protocol.js';
@@ -21,6 +22,30 @@ const routes = new Map([
   ['/api/ai/negotiate-infeasible', 'negotiate'],
 ]);
 
+export async function loadEnv(file = new URL('./.env', import.meta.url), env = process.env) {
+  try {
+    const values = parseEnv((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
+    for (const [key, value] of Object.entries(values)) {
+      if (!Object.hasOwn(env, key)) env[key] = value;
+    }
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw new Error('无法读取本地环境配置');
+  }
+}
+
+// This server binds only to loopback. Share a bounded rolling minute across
+// all AI routes and host aliases, with a separate budget for local solves.
+function minuteLimit(limit, now) {
+  const hits = [];
+  return () => {
+    const time = now();
+    while (hits.length && time - hits[0] >= 60000) hits.shift();
+    if (hits.length === limit) return Math.ceil((hits[0] + 60000 - time) / 1000);
+    hits.push(time);
+    return 0;
+  };
+}
+
 async function jsonBody(req) {
   if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json')
     throw new AiError('JSON_REQUIRED', 415);
@@ -37,7 +62,7 @@ async function jsonBody(req) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-async function api(req, res, path, service) {
+async function api(req, res, path, service, limits) {
   function send(status, data) {
     if (!res.destroyed) res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).end(JSON.stringify(data));
@@ -48,6 +73,14 @@ async function api(req, res, path, service) {
   const { host, origin } = req.headers;
   if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host) || (origin && origin !== `http://${host}`))
     return send(403, { error: 'LOCAL_ONLY' });
+  if (method !== 'health') {
+    const wait = method === 'run' ? limits.solver() : limits.ai();
+    if (wait) {
+      req.resume();
+      res.setHeader('Retry-After', wait);
+      return send(429, { error: 'RATE_LIMITED' });
+    }
+  }
   const cancel = new AbortController();
   res.on('close', () => cancel.abort());
   try {
@@ -79,16 +112,18 @@ async function serveFile(req, res, path) {
   }
 }
 
-export function studioServer(client = createAiClient()) {
+export function studioServer(client = createAiClient(), now = Date.now) {
   const service = createAiService(client);
+  const limits = { ai: minuteLimit(20, now), solver: minuteLimit(120, now) };
   return createServer((req, res) => {
     const path = req.url.split('?')[0];
-    if (path.startsWith('/api/')) return api(req, res, path, service);
+    if (path.startsWith('/api/')) return api(req, res, path, service, limits);
     return serveFile(req, res, path);
   });
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  await loadEnv();
   const port = Number(process.env.PORT || 43151);
   const client = createAiClient({ apiKey: process.env.SHADETIME_AI_API_KEY, baseUrl: process.env.SHADETIME_AI_BASE_URL,
     model: process.env.SHADETIME_AI_MODEL });
