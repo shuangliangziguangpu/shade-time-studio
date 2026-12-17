@@ -473,6 +473,15 @@ select option { white-space: nowrap }
   height: 22px;
   border-left: 1px solid #e1e0d7;
 }
+#sensitivity {
+  margin-bottom: 9px;
+  color: var(--soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+#sensitivity b {
+  color: var(--green);
+}
 #breakdown {
   flex-direction: column;
   align-items: stretch;
@@ -1368,7 +1377,7 @@ footer {
   transform: none;
   bottom: 14px;
 }
-@media (max-height: 660px) {
+@media (max-height: 820px) {
   #evidence {
     max-height: calc(100% - 65px);
     overflow: auto;

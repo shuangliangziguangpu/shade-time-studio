@@ -40,6 +40,23 @@ class Studio(unittest.TestCase):
         mouse.up()
         self.settle()
 
+    def test_solar_clock_and_selected_window(self):
+        p = self.page
+        p.click('[data-group=site] > summary')
+        self.assertEqual(p.get_attribute('#scrub', 'aria-label'), '北京时间')
+        self.assertIn('-5.51 分', p.inner_text('[data-output=timeOffset]'))
+        field = p.locator('[data-field="b.segments.1.n"]')
+        field.fill('4.7')
+        field.press('Tab')
+        self.assertIn('227 分', p.inner_text('#sensitivity'))
+        self.action('timeMode', 'trueSolar')
+        self.assertEqual(p.get_attribute('#scrub', 'aria-label'), '真太阳时')
+        self.assertIn('228 分', p.inner_text('#sensitivity'))
+        p.select_option('[data-city]', '北京')
+        self.assertIn('-26.34 分', p.inner_text('#reference'))
+        self.action('timeMode', 'beijing')
+        self.assertEqual(p.get_attribute('#scrub', 'aria-label'), '北京时间')
+
     def test_reselect_project_after_adding_second_neighbor(self):
         p = self.page
         p.select_option('#preset', '3')

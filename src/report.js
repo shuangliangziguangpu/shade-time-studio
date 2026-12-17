@@ -1,7 +1,7 @@
-import { analyze, area, serialize } from './engine/index.js';
+import { analyze, area, serialize, clockName, windowEdgeMinutes } from './engine/index.js';
 import { snapshotId } from './engine/solver.js';
 import { previewScene } from './decision-state.js';
-import { fmt, signed } from './ui.js';
+import { fmt, signed, sensitivityLabel, timeOffsetLabel } from './ui.js';
 
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -39,6 +39,9 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
       (explanation.recommendedCandidateId && explanation.recommendedCandidateId !== candidate.candidateId)))
     throw new RangeError('解说已过期');
   const shown = previewScene(scene, candidate), result = analyze(shown), worst = candidate.worstWindow;
+  const selected = result.windows.find(w => w.id === (windowId ?? worst.windowId));
+  if (!selected) throw new RangeError('截图窗位不存在');
+  const edges = ['before', 'a', 'b'].map(m => windowEdgeMinutes(shown, m, selected) ?? '—');
   const protectedIds = new Set(candidate.windows.map(w => w.windowId));
   const points = result.windows.filter(w => !w.excluded);
   const ordered = points.length > 24 ? [...points].sort((a, b) =>
@@ -64,10 +67,11 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
   const view = { before: '建前', a: '基线 A', b: '候选 B', overlay: 'A/B 叠影' }[mode];
   const half = Math.ceil(Math.min(24, ordered.length) / 2);
   return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>概念体量窗点日照试算简报 · ${id}</title><style>${style}</style>
-  <main><header><div><b>荫时　/　SHADETIME STUDIO</b><span>北京时间 · ${stamp}</span></div><h1>概念体量窗点日照试算简报</h1><p>窗点累计直射 · 前期概念推敲，非报建满窗审查</p></header>
-  <article><div class="meta">${scene.date}　${scene.start}–${scene.end} 北京时间　·　纬度 ${scene.lat}°　经度 ${scene.lon}°　·　1 分钟中点采样　·　${scene.neighbors.length} 栋邻楼</div>
-  <figure><img style="height:${points.length <= 12 ? 350 : 232}px" alt="${view} 三维视口" src="${escape(image)}"><figcaption>${time}　/　${view} · ${escape(windowId ?? worst.windowId)}　/　对比 ${candidate.candidateId} · ${escape(candidate.title)}</figcaption></figure>
+  <main><header><div><b>荫时　/　SHADETIME STUDIO</b><span>生成于北京时间 · ${stamp}</span></div><h1>概念体量窗点日照试算简报</h1><p>窗点累计直射 · 前期概念推敲，非报建满窗审查</p></header>
+  <article><div class="meta">${scene.date}　${scene.start}–${scene.end} ${clockName(scene)}　·　${timeOffsetLabel(scene)}<br>纬度 ${scene.lat}°　经度 ${scene.lon}°　·　1 分钟中点采样　·　${scene.neighbors.length} 栋邻楼</div>
+  <figure><img style="height:${points.length <= 12 ? 300 : 185}px" alt="${view} 三维视口" src="${escape(image)}"><figcaption>${time}　/　${view} · ${selected.id}　/　对比 ${candidate.candidateId} · ${escape(candidate.title)}</figcaption></figure>
   <div class="metrics"><div>建前 / A / B 楼面（㎡）<b>0 / ${fmt(area(scene.a))} / ${fmt(candidate.area)}</b></div><div>最不利保护窗 · ${worst.windowId}<b>${worst.minutes} 分</b></div><div>最小约束余量<b>${signed(worst.marginMinutes)} 分</b></div></div>
+  <p><b>${selected.id} · 左中右同时直射（建前 / A / B） ${edges.join(' / ')} 分钟</b><br><small>${sensitivityLabel}${edges.includes('—') ? ' · — 表示端点超出立面或测点无效' : ''}</small></p>
   <div class="section"><h2>01　逐窗直射 / 分钟</h2><small>粗体为保护窗 · 不含排除窗${points.length > 24 ? ' · 印刷列示重点 24 窗' : ''}</small></div>
   <div class="tables">${table(ordered.slice(0, half))}${table(ordered.slice(half, 24))}</div>
   ${points.length > 24 ? `<details><summary>其余 ${points.length - 24} 窗（电子版）</summary>${table(ordered.slice(24))}</details>` : ''}

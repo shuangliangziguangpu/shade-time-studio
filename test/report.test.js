@@ -47,3 +47,20 @@ test('简报分列复算事实与定性建议，谈判选项绑定各自的候�
     else for (const o of choices(report)) assert.ok(html.includes(o.candidateId + ' · 先协商。'));
   }
 });
+
+test('简报按当前时制和截图所选窗列示三点同时直射，保留独立的中心点目标与复算口径', async () => {
+  for (const timeMode of ['beijing', 'trueSolar']) {
+    const scene = { ...preset(), timeMode }, { constraints } = example('A', scene);
+    const report = await solve(scene, constraints), candidate = report.candidates[0];
+    const input = { scene, constraints, report, candidate, image: '', minute: 720 };
+    const html = reportHTML(input), solar = timeMode === 'trueSolar';
+    assert.ok(html.includes('08:00–16:00 ' + (solar ? '真太阳时' : '北京时间')));
+    assert.ok(html.includes('真太阳时相对北京时间 -5.51 分'));
+    assert.ok(html.includes('窗宽 1.5 m 端点参考敏感性，非国标满窗'));
+    assert.ok(html.includes('N1-1F-W2 · 左中右同时直射（建前 / A / B） 480 / 163 / ' + (solar ? 228 : 227)));
+    assert.equal(candidate.worstWindow.minutes, solar ? 247 : 246);
+    assert.match(reportHTML({ ...input, windowId: 'N1-1F-W1' }), /N1-1F-W1 · 左中右同时直射.*480 \/ 182 \/ 261/);
+    const source = decodeURIComponent(html.match(/href="data:application\/json;charset=utf-8,([^"]+)"/)[1]);
+    assert.equal((await readDecision(source)).scene.timeMode, timeMode);
+  }
+});

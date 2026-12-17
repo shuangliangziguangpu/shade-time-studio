@@ -34,10 +34,47 @@ test('快照按场景与约束规范化：集合无序，分段、参考高、�
   reordered.neighbors = [...s.neighbors].reverse();
   assert.equal(await snapshotId(reordered, { ...spec, allowedActions: [...spec.allowedActions].reverse() }), id);
   assert.notEqual(await snapshotId(s, { ...spec, minArea: 700 }), id);
+  const legacy = structuredClone(s);
+  delete legacy.timeMode;
+  assert.equal(await snapshotId(legacy, spec), id);
+  assert.notEqual(await snapshotId({ ...s, timeMode: 'trueSolar' }, spec), id);
   for (const edit of [t => t.neighbors[0].refHeight = 0.9, t => t.date = '2026-01-21', t => t.a.segments.reverse()]) {
     const t = structuredClone(s);
     edit(t);
     assert.notEqual(await snapshotId(t, spec), id);
+  }
+});
+
+test('移楼按每栋邻楼保留 6 m 和基准净距一半的较大值，手动 0.5 m 仍合法', () => {
+  const s = preset();
+  s.site.depth = 56;
+  s.neighbors.push({ ...s.neighbors[0], z: 17.5, id: 'N2' });
+  const c = { ...spec, lockedEdges: [], allowedActions: ['shift_s'] };
+  s.b.z = 8;
+  validate(s);
+  const { legal, stats } = enumerate(s, c);
+  assert.ok(stats.rejectedReasons.clearance > 0);
+  assert.equal(Math.max(...legal.map(o => o.building.z)), 2);
+  s.neighbors[1].z = 29;
+  assert.equal(Math.max(...enumerate(s, c).legal.map(o => o.building.z)), 10);
+  s.neighbors[1].x = 27;
+  s.neighbors[1].z = 0;
+  s.b.z = 0;
+  const east = enumerate(s, { ...c, allowedActions: ['shift_ew', 'north_setback'] });
+  assert.equal(Math.max(...east.legal.map(o => o.building.x)), 2);
+});
+
+test('真太阳时的求解结果与证据都按同一口径复算', async () => {
+  const s = { ...preset(), timeMode: 'trueSolar' };
+  const r = await solve(s, spec);
+  assert.equal(r.status, 'FEASIBLE');
+  const candidate = r.candidates[0], preview = { ...s, b: candidate.building };
+  const exact = analyze(preview);
+  for (const w of candidate.windows) assert.equal(w.minutes, exact.b[w.windowId].minutes);
+  assert.ok(candidate.evidenceAnchors.length);
+  for (const e of candidate.evidenceAnchors) {
+    const point = exact.windows.find(w => w.id === e.windowId);
+    assert.equal(trace(preview, e.mode, point, e.minute).blockerId, e.blockerPartId);
   }
 });
 

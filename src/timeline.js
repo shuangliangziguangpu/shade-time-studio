@@ -1,7 +1,7 @@
-import { area } from './engine/index.js';
+import { area, clockName, solarOffsetMinutes } from './engine/index.js';
 import { minuteOfDay } from './engine/scene.js';
 import { cities } from './editor.js';
-import { fmt, label, signed } from './ui.js';
+import { fmt, label, signed, timeOffsetLabel } from './ui.js';
 
 const hhmm = (m) => [Math.floor(m / 60), Math.floor(m % 60)].map((n) => String(n).padStart(2, '0')).join(':');
 const shade = (id) => {
@@ -176,6 +176,7 @@ export function createTimeline({ setTime, peek, mode }) {
     const { scene, result, winId } = s;
     start = minuteOfDay(scene.start);
     end = minuteOfDay(scene.end);
+    scrub.setAttribute('aria-label', clockName(scene));
     scrub.min = start;
     scrub.max = end;
     const divisions = Math.min(end - start, 4);
@@ -204,10 +205,12 @@ export function createTimeline({ setTime, peek, mode }) {
     }
     const city = Object.keys(cities).find((k) => cities[k][0] === scene.lat && cities[k][1] === scene.lon);
     const location = city ? city + '近似坐标' : `${fmt(scene.lat)}°, ${fmt(scene.lon)}°`;
+    const offset = signed(solarOffsetMinutes(scene));
+    const clockInfo = scene.timeMode === 'trueSolar' ? `真太阳时（相对北京 ${offset} 分）` : `北京时间（真太阳时 ${offset} 分）`;
     const sample = s.coarse ? '拖动预览 · 5 分钟中点' : '1 分钟中点采样';
     byId('reference').textContent =
-      `${location}  ·  ${scene.date}  ·  北京时间  ·  ${sample}${limited ? '  ·  斜纹：夜间 / 低角 / 背向' : ''}`;
-    byId('reference').title = `纬度 ${scene.lat}° · 经度 ${scene.lon}°；太阳高度角低于 5° 时不计直射`;
+      `${location}  ·  ${scene.date}  ·  ${clockInfo}  ·  ${sample}${limited ? '  ·  斜纹：夜间 / 低角 / 背向' : ''}`;
+    byId('reference').title = `${timeOffsetLabel(scene)} · 纬度 ${scene.lat}° · 经度 ${scene.lon}° · 太阳高度角低于 5° 时不计直射`;
     tick(s);
   }
   return { sync, tick, pause };

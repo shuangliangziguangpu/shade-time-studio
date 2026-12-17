@@ -1,4 +1,4 @@
-import { area, footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
+import { area, clearance, footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
 import { prepareAnalysis, trace } from './index.js';
 import { diffBoxes } from './diff.js';
 
@@ -35,6 +35,8 @@ export function normalizeConstraints(scene, input) {
 }
 
 function canonical(key, value) {
+  // A legacy scene with no timeMode has the same clock and fingerprint.
+  if (key === 'timeMode' && value === 'beijing') return undefined;
   if (key === 'excluded') return [...value].sort();
   if (key === 'neighbors') return [...value].sort((a, b) => a.id < b.id ? -1 : 1);
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
@@ -123,6 +125,7 @@ export function enumerate(scene, constraints, evaluate) {
   ].filter(Boolean);
   const seen = new Set(), legal = [], original = footprint(base);
   const previous = new Map();
+  const gaps = scene.neighbors.map(n => Math.max(6, clearance(base, n) / 2));
   const rejectedReasons = { outOfSite: 0, clearance: 0, minSegment: 0, lockedEdge: 0 };
   function consider(option) {
     const b = option.building, key = geometryKey(b);
@@ -135,6 +138,10 @@ export function enumerate(scene, constraints, evaluate) {
       else if (/间距/.test(e.message)) rejectedReasons.clearance++;
       else if (/退台超限/.test(e.message)) rejectedReasons.minSegment++;
       else throw e;
+      return;
+    }
+    if ((b.x !== base.x || b.z !== base.z) && scene.neighbors.some((n, i) => clearance(b, n) < gaps[i] - 1e-8)) {
+      rejectedReasons.clearance++;
       return;
     }
     const box = footprint(b);

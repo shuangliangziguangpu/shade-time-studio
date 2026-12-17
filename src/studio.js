@@ -1,4 +1,4 @@
-import { analyze, area, deserialize, partBoxes, preset, serialize, trace } from './engine/index.js';
+import { analyze, area, deserialize, partBoxes, preset, serialize, trace, windowEdgeMinutes, clockName } from './engine/index.js';
 import { minuteOfDay } from './engine/scene.js';
 import { createEditor } from './editor.js';
 import { createTimeline } from './timeline.js';
@@ -6,7 +6,7 @@ import { createViewport } from './viewport.js';
 import { createDecisionDrawer } from './decision-drawer.js';
 import { previewScene } from './decision-state.js';
 import { readDecision } from './report.js';
-import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed } from './ui.js';
+import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed, sensitivityLabel } from './ui.js';
 
 const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
@@ -118,6 +118,7 @@ function refreshClock() {
   const edge = s.edge,
     ray = s.ray;
   const stamp = new Date(Math.round(s.minute * 60000)).toISOString().slice(11, s.minute % 1 ? 19 : 16);
+  $('#dc-reading').title = clockName(s.scene);
   $('#dc-reading').textContent = s.win ? `${s.winId}　·　${s.shown === 'before' ? '建前' : s.shown.toUpperCase()}　${s.minute === 1440 ? '24:00' : stamp}　·　${label(ray.blockerId)}` : '尚未选择窗位';
   $('#instant').innerHTML =
     `<div><b>${s.minute === 1440 ? '24:00' : stamp}</b><span>${icon('sun')} ${((ray.altitude * 180) / Math.PI).toFixed(1)}°</span></div>
@@ -252,7 +253,11 @@ function sync(rebuild = true) {
           `<div class="${m === shown ? 'active' : ''}"><small>${['建前', '基线 A', '当前 B'][i]}</small><b>${result[m][id].minutes ?? '—'}</b></div>`
       )
       .join('<i></i>');
-    $('#totals').title = '直射时长（分钟）';
+    $('#totals').title = '窗点累计直射时长（分钟）';
+    const edgeMinutes = windowEdgeMinutes(scene, shown, s.win, s.coarse ? 5 : 1);
+    const current = shown === 'before' ? '建前' : shown.toUpperCase();
+    $('#sensitivity').innerHTML = `<b>${current} · 左中右同时直射 ${edgeMinutes === null ? '—' : edgeMinutes + ' 分'}</b><br>${sensitivityLabel}`;
+    $('#sensitivity').title = edgeMinutes === null ? '参考端点超出立面或测点无效' : '沿立面左右各偏移 0.75 m，计算三点同时直射的时长';
     const tally = new Map();
     for (const key of blockers) if (key) tally.set(key, (tally.get(key) ?? 0) + 1);
     $('#breakdown').innerHTML =
