@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preset } from '../src/engine/index.js';
 import { solve } from '../src/engine/solver.js';
-import { validateDraft, validateComparison, validateNegotiation, chipOf } from '../server/ai-protocol.js';
+import { prompts, validateDraft, validateComparison, validateNegotiation, chipOf } from '../server/ai-protocol.js';
 
 const scene = preset();
 const constraints = { basePlan: 'a', protectedWindowIds: [], minDirectMinutes: 240, maxLossMinutes: null,
@@ -33,6 +33,27 @@ test('2D · 外部诉求保留澄清，不以解释能力为由放宽禁词或�
     rejected(() => validateDraft({ ...draft, questions: [question] }, scene, text));
   }
 });
+
+test('链 1 的领域规则不包含核验样例，也不把外部诉求转成移动指令', () => {
+  assert.doesNotMatch(prompts.parse, /地铁|房价|通风|容积率|停车位|学区/);
+  assert.match(prompts.parse, /正交退让/);
+  assert.match(prompts.parse, /不得[^。]*平移[^。]*方向/);
+});
+
+for (const [text, action, minDirectMinutes, minArea, question] of [
+  ['只允许减层，日照至少 240 分钟，还能改善通风、提高容积率吗？', 'lower_floors', 240, 0,
+    '是否先搁置通风和容积率要求，仅按日照与楼面条件求解？'],
+  ['只允许北退，楼面至少 680 ㎡，还想增加停车位并优先考虑学区。', 'north_setback', scene.threshold, 680,
+    '可以暂不考虑这些外部诉求，只按日照和楼面要求求解吗？'],
+]) {
+  test(`链 1 外部诉求必须澄清：${text}`, () => {
+    const draft = { constraints: { ...constraints, minDirectMinutes, minArea, allowedActions: [action], lockedEdges: [], maxFloorCut: 2 },
+      needsClarification: true, questions: [question] };
+    assert.deepEqual(validateDraft(draft, scene, text), draft);
+    rejected(() => validateDraft({ ...draft, needsClarification: false, questions: [] }, scene, text));
+    rejected(() => validateDraft({ ...draft, questions: [question.slice(0, -1)] }, scene, text));
+  });
+}
 
 test('对比：候选和证据必须属于同一个选择，逐字段匹配；拒绝审批、健康、售价和编造数字', () => {
   const chip = chipOf(selected.evidenceAnchors[0]);
