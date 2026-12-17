@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { preset, trace, windows } from '../src/engine/index.js';
+import SunCalc from 'suncalc';
+import { partBoxes, preset, solarOffsetMinutes, trace, windows } from '../src/engine/index.js';
 import { snapshotId, solve } from '../src/engine/solver.js';
 import { validateDraft, validateComparison, validateNegotiation, comparisonSummary, negotiationSummary } from '../server/ai-protocol.js';
 import { coreText, externalText, projectReport, safeEvidence, verifyRecord } from '../scripts/provider-observer.mjs';
@@ -15,6 +16,65 @@ const scene = preset(1);
 const constraints = { basePlan: 'a', preference: 'preserve_area', protectedWindowIds: [], minDirectMinutes: 240,
   minArea: 680, maxLossMinutes: null, lockedEdges: ['S'], allowedActions: ['north_setback'], maxFloorCut: 0 };
 const hash = /^[0-9a-f]{64}$/;
+
+test('M3 NOAA 外部基准：五整点、正午、临界退台及三维前缘与归档逐项一致', () => {
+  const root = new URL('../docs/evidence/m3/', import.meta.url);
+  const doc = readFileSync(new URL('noaa-calibration.md', root), 'utf8');
+  const image = 'screens/noaa-solcalc-20260120-1200.jpg';
+  const checksum = createHash('sha256').update(readFileSync(new URL(image, root))).digest('hex');
+  assert.equal(checksum, '45797f1bde5fe6ebe6b99c38416893a7f0a35f2b93120e9b48864608629e5b65');
+  assert.ok(doc.includes(`](${image})`) && doc.includes(checksum));
+  const s = preset(1), win = windows(s).find(w => w.id === 'N1-1F-W2');
+  assert.deepEqual([s.date, s.lat, s.lon, s.timeMode], ['2026-01-20', 38.914, 121.614, 'beijing']);
+  const at = time => new Date(`${s.date}T${time}+08:00`);
+  const rows = doc.split(/\r?\n/).filter(line => line.startsWith('| ')).map(line => line.split('|').slice(1, -1).map(v => v.trim()));
+  function checkRow(label, ...values) {
+    assert.deepEqual(rows.filter(row => row[0] === label), [[label, ...values]]);
+  }
+  // NOAA values are fixed external observations, never synthesized from the engine.
+  const noaa = [[8, 7.95, 123.94], [10, 24.18, 147.89], [12, 30.97, 178.78], [14, 25.11, 210.05], [16, 9.41, 234.55]];
+  const degrees = rad => rad * 180 / Math.PI;
+  const angle = x => `${x.toFixed(2)}°`;
+  const delta = (x, ref) => angle(Number(x.toFixed(2)) - ref).replace(/^(?!-)/, '+');
+  for (const [hour, refAlt, refAz] of noaa) {
+    const clock = `${String(hour).padStart(2, '0')}:00`;
+    const pos = SunCalc.getPosition(at(clock + ':00'), s.lat, s.lon);
+    const { altitude, direction } = trace(s, 'b', win, hour * 60);
+    const alt = degrees(altitude), az = (degrees(Math.atan2(direction.x, -direction.z)) + 360) % 360;
+    assert.equal(altitude, pos.altitude);
+    assert.ok(Math.abs(az - (degrees(pos.azimuth) + 180)) < 1e-10);
+    checkRow(clock, angle(alt), angle(refAlt), delta(alt, refAlt), angle(az), angle(refAz), delta(az, refAz));
+  }
+
+  const { solarNoon } = SunCalc.getTimes(at('12:00:00'), s.lat, s.lon);
+  const noon = new Date(+solarNoon + 8 * 3600000).toISOString().slice(11, -1);
+  const gap = (solarNoon - at('12:04:19')) / 1000;
+  const offset = solarOffsetMinutes(s);
+  assert.equal(offset, (at('12:00:00') - solarNoon) / 60000);
+  checkRow('太阳正午（截至秒）', noon.slice(0, 8), '12:04:19', `+${Math.trunc(gap)} s`);
+  assert.ok(doc.includes(noon) && doc.includes(`+${gap.toFixed(3)} s`) && doc.includes(`solarOffsetMinutes = ${offset.toFixed(2)} min`));
+
+  const [base, top] = partBoxes(s.b), distance = base.minZ - win.z;
+  const slope = Math.tan(trace(s, 'b', win, 720).altitude);
+  const reference = Math.tan(noaa[2][1] * Math.PI / 180);
+  const critical = x => (top.maxY - win.y) / x - distance;
+  const metres = x => `${x.toFixed(2)} m`;
+  const cm = x => Math.round(x * 100);
+  checkRow('d_crit', metres(critical(slope)), metres(critical(reference)), `+${cm(critical(slope)) - cm(critical(reference))} cm`);
+  for (const d of [4, 5]) {
+    s.b.segments.at(-1).n = d;
+    const ray = trace(s, 'b', win, 720);
+    const y = win.y + (distance + d) * slope, ref = win.y + (distance + d) * reference;
+    const actual = win.y + (partBoxes(s.b).at(-1).minZ - win.z) * ray.direction.y / ray.direction.z;
+    const blocked = d === 4;
+    assert.equal(y < top.maxY, blocked);
+    assert.equal(ref < top.maxY, blocked);
+    assert.equal(ray.blockerId, blocked ? 'P_TOP' : null);
+    if (blocked) assert.ok(Math.abs(ray.hit.y - actual) < 1e-10);
+    checkRow(`${d} m`, metres(y), metres(ref), blocked ? '均受遮挡' : '均越顶');
+    checkRow(`三维 ${d} m`, metres(actual), `+${((actual - y) * 1000).toFixed(3)} mm`, `+${metres((cm(actual) - cm(y)) / 100)}`);
+  }
+});
 
 function bound({ request, ...record }, receipt) {
   return verifyRecord({ ...record, receipt }, { scene, ...request });
