@@ -1,6 +1,7 @@
 // Offline replay: local consistency, not a provider signature or a second live run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { preset, trace, windows } from '../src/engine/index.js';
 import { snapshotId, solve } from '../src/engine/solver.js';
@@ -153,4 +154,44 @@ test('M3 仅改面积下限后无解，保面积差 58 分、保日照差 54 ㎡
     assert.deepEqual(r.request, { constraints: conflict, snapshotId: report.snapshotId });
   }
   checkReply(attempts.at(-1).response, report);
+});
+
+test('M3 两次独立浏览器会话：PNG 摘要、确认前后请求、程序事实、AI 槽位和高亮射线', async () => {
+  const { captures } = evidence('screens/captures');
+  assert.deepEqual(captures.map(c => c.flow), ['feasible', 'negotiation']);
+  for (const capture of captures) {
+    const { file, requests, clicked, flow } = capture;
+    const isConflict = flow === 'negotiation';
+    assert.equal(file, `live-chain-${flow}.png`);
+    const image = readFileSync(new URL(`../docs/evidence/m3/screens/${file}`, import.meta.url));
+    assert.equal(createHash('sha256').update(image).digest('hex'), capture.sha256);
+    assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], capture.pixels);
+    assert.ok(capture.pixels[0] >= 1920 && capture.pixels[1] >= 1080);
+    assert.equal(capture.pageErrors + capture.unexpected, 0);
+    assert.deepEqual(requests.map(r => r.route), ['health', 'ai/parse-constraints', 'solver/run',
+      isConflict ? 'ai/negotiate-infeasible' : 'ai/explain-comparison']);
+    assert.ok(requests.every(r => r.http === 200));
+    const [health, parse, run, reply] = requests;
+    assert.equal(health.response.aiConfigured, true);
+    assert.equal(health.response.modelConfigured, business.model);
+    const { snapshotId: id, sceneVersion, ...draft } = parse.response;
+    const minArea = isConflict ? 760 : 680;
+    const text = coreText.replace('680', String(minArea));
+    assert.deepEqual(parse.request, { sceneVersion, text });
+    assert.deepEqual(validateDraft(draft, scene, text).constraints, { ...constraints, minArea });
+    assert.equal(draft.needsClarification, false);
+    assert.deepEqual(run.request, { sceneVersion, constraints: draft.constraints });
+    const report = await solve(scene, draft.constraints, sceneVersion);
+    assert.equal(report.snapshotId, id);
+    const { elapsedMs, ...stats } = run.response.stats;
+    assert.deepEqual({ ...run.response, stats }, { status: report.status, sceneVersion, snapshotId: id,
+      stats: projectReport(report, draft.constraints).stats });
+    const item = isConflict ? report.infeasibleBoundary.bestWithinArea : report.candidates[0];
+    assert.deepEqual(reply.request, { ...run.request, snapshotId: id, ...(!isConflict && { selectedCandidateId: item.candidateId }) });
+    checkReply(reply.response, report);
+    const chips = isConflict ? item.evidenceAnchors : reply.response.evidenceChips;
+    assert.ok(chips.some(c => Object.entries(clicked).every(([key, value]) => c[key] === value)));
+    const win = windows(scene).find(w => w.id === clicked.windowId);
+    assert.equal(trace({ ...scene, b: item.building }, clicked.mode, win, clicked.minute).blockerId, clicked.blockerPartId);
+  }
 });
