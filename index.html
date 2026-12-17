@@ -7,6 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="/brand.svg" />
     <link rel="stylesheet" href="/src/studio.css" />
     <link rel="stylesheet" href="/src/editor.css" />
+    <link rel="stylesheet" href="/src/decision.css" />
     <script type="importmap">
       { "imports": { "three": "/lib/three.js", "suncalc": "/src/sun-adapter.js" } }
     </script>
@@ -32,7 +33,7 @@
           <div id="duration"></div>
         </div>
         <button id="worst" class="metric" title="定位直射时间最短的受测窗">
-          <span>低于参考线 <i data-i="aim"></i></span>
+          <span>低于 <span id="threshold-minutes"></span> 分参考线 <i data-i="aim"></i></span>
           <div id="count"></div>
         </button>
         <div class="metric">
@@ -52,6 +53,9 @@
           <i data-i="save"></i><span>保存</span>
         </button>
       </nav>
+      <button id="assistant" aria-expanded="false" aria-controls="decision" aria-label="退让求解与 AI 助手">
+        ✦ <span>退让求解与 AI 助手</span><i></i>
+      </button>
     </header>
     <main id="workspace">
       <aside id="sidebar">
@@ -128,6 +132,42 @@
           </footer>
         </section>
       </div>
+      <aside id="decision" hidden aria-label="退让求解与 AI 助手">
+        <div class="dc-heading"><strong>退让决策</strong><span id="dc-status"></span><button id="dc-close" aria-label="收起决策抽屉">×</button></div>
+        <div id="dc-reading"></div>
+        <div class="dc-body">
+          <div id="dc-stale" role="status" hidden></div>
+          <details id="dc-request" open>
+            <summary><b>01</b>提出退让诉求</summary>
+            <div class="dc-examples"><button data-example="A">A · 局部退台</button><button data-example="B">B · 无解谈判</button><button data-example="C">C · 双邻楼</button></div>
+            <textarea id="dc-text" aria-label="多方诉求" maxlength="800" rows="2" placeholder="想保护哪些窗？允许怎样退让？"></textarea>
+            <div class="dc-row"><small id="dc-hint"></small><button id="dc-parse" disabled>AI 转译</button></div>
+          </details>
+          <details id="dc-conditions" open>
+            <summary><b>02</b><span id="dc-source">手动约束</span></summary>
+            <div id="dc-badges"></div>
+            <form id="dc-form">
+              <div id="dc-questions"></div>
+              <div class="dc-grid">
+                <label>求解起点<select name="basePlan"><option value="a">基线 A</option><option value="b">当前 B</option></select></label>
+                <label>排序偏好<select name="preference"><option value="preserve_area">面积优先</option><option value="maximize_margin">余量优先</option><option value="minimal_change">改动最小</option></select></label>
+              </div>
+              <details class="dc-windows"><summary id="dc-scope"></summary><small>留空表示全部未排除窗位</small><div id="dc-window-options"></div></details>
+              <div class="dc-grid">
+                <label>直射下限 / 分<input name="minDirectMinutes" type="number" required min="0" max="1440"></label>
+                <label>楼面底线 / ㎡<input name="minArea" type="number" required min="0" step="any"></label>
+                <label>较建前最多损失 / 分<input name="maxLossMinutes" type="number" min="0" max="1440" placeholder="不限"></label>
+                <label>最多减层<input name="maxFloorCut" type="number" required min="0" max="4"></label>
+              </div>
+              <div class="dc-checks" id="dc-edges"></div>
+              <div class="dc-checks" id="dc-actions"></div>
+              <button type="submit" class="dc-primary" id="dc-solve">确定性求解</button>
+            </form>
+          </details>
+          <div id="dc-message" role="status" hidden></div>
+          <section id="dc-results" hidden></section>
+        </div>
+      </aside>
     </main>
     <noscript>请开启 JavaScript 以查看三维实验。</noscript>
   </body>

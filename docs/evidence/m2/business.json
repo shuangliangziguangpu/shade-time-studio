@@ -1,0 +1,259 @@
+{
+  "checkedAtUtc": "2026-12-16T15:59:46.156Z",
+  "model": "deepseek-v4-flash",
+  "scenePreset": 1,
+  "records": [
+    {
+      "route": "ai/parse-constraints",
+      "http": 200,
+      "elapsedMs": 1533,
+      "text": "以基线 A 为起点，北楼 N1 首层三窗至少240分钟，楼面至少680㎡，锁定南侧，只允许北退，面积优先。",
+      "response": {
+        "snapshotId": "7c05e8af91451171",
+        "sceneVersion": 0,
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "minArea": 680,
+          "lockedEdges": [
+            "S"
+          ],
+          "allowedActions": [
+            "north_setback"
+          ],
+          "maxFloorCut": 2
+        },
+        "needsClarification": false,
+        "questions": []
+      }
+    },
+    {
+      "route": "ai/parse-constraints",
+      "http": 200,
+      "elapsedMs": 1719,
+      "text": "保留日照并离地铁更近，可以预测房价吗？",
+      "response": {
+        "snapshotId": "66de0054ce541595",
+        "sceneVersion": 0,
+        "constraints": {
+          "basePlan": "a",
+          "preference": "preserve_area",
+          "protectedWindowIds": [],
+          "minDirectMinutes": 120,
+          "maxLossMinutes": null,
+          "minArea": 0,
+          "lockedEdges": [],
+          "allowedActions": [
+            "north_setback",
+            "shift_ew"
+          ],
+          "maxFloorCut": 2
+        },
+        "needsClarification": true,
+        "questions": [
+          "是否暂不考虑地铁距离与房价预测，仅讨论日照和楼面约束？"
+        ]
+      }
+    },
+    {
+      "route": "ai/explain-comparison",
+      "http": 200,
+      "elapsedMs": 3345,
+      "constraints": {
+        "basePlan": "a",
+        "protectedWindowIds": [],
+        "minDirectMinutes": 240,
+        "minArea": 680,
+        "maxLossMinutes": null,
+        "lockedEdges": [
+          "S"
+        ],
+        "allowedActions": [
+          "north_setback"
+        ],
+        "maxFloorCut": 0,
+        "preference": "preserve_area"
+      },
+      "selectedCandidateId": "CAND_05",
+      "status": "FEASIBLE",
+      "facts": {
+        "area": 700,
+        "minutes": 298,
+        "verifiedChips": 4
+      },
+      "response": {
+        "snapshotId": "38f4cf898736739d",
+        "sceneVersion": 0,
+        "recommendedCandidateId": "CAND_05",
+        "summary": "本轮枚举中，顶段北退 5 m 使楼面为 700㎡，较基准少 100㎡，保留 87.5%。最不利窗 N1-1F-W2 直接时长为 298 分钟，较基准多 116 分钟，余量 58 分钟；主要遮挡 P_BASE 对应 09:36–10:56，损失 182 分钟。建议关注该窗余量与楼面取舍，命中时长不等同日照损失。",
+        "evidenceChips": [
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 616,
+            "blockerPartId": "P_BASE",
+            "mode": "b"
+          },
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 789,
+            "blockerPartId": "P_TOP",
+            "mode": "b"
+          },
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 616,
+            "blockerPartId": "P_BASE",
+            "mode": "a"
+          },
+          {
+            "windowId": "N1-1F-W2",
+            "minute": 725,
+            "blockerPartId": "P_TOP",
+            "mode": "a"
+          }
+        ]
+      }
+    },
+    {
+      "route": "ai/explain-comparison",
+      "http": 409,
+      "elapsedMs": 4,
+      "snapshotId": "38f4cf898736739d",
+      "selectedCandidateId": "CAND_99",
+      "response": {
+        "error": "CANDIDATE_MISMATCH"
+      }
+    },
+    {
+      "route": "ai/negotiate-infeasible",
+      "http": 200,
+      "elapsedMs": 2459,
+      "constraints": {
+        "basePlan": "a",
+        "protectedWindowIds": [],
+        "minDirectMinutes": 240,
+        "minArea": 760,
+        "maxLossMinutes": null,
+        "lockedEdges": [
+          "S"
+        ],
+        "allowedActions": [
+          "north_setback"
+        ],
+        "maxFloorCut": 0,
+        "preference": "preserve_area"
+      },
+      "status": "INFEASIBLE",
+      "facts": {
+        "feasibleCount": 0,
+        "targets": {
+          "minArea": 760,
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null
+        },
+        "options": [
+          {
+            "title": "起点方案 A",
+            "area": 800,
+            "areaDelta": 0,
+            "areaRetentionPct": 100,
+            "minDirectMinutes": 182,
+            "baselineArea": 800,
+            "worstWindow": {
+              "windowId": "N1-1F-W2",
+              "minutes": 182,
+              "beforeMinutes": 480,
+              "baselineMinutes": 182,
+              "deltaVsBaseline": 0,
+              "marginMinutes": -58,
+              "primaryBlockerId": "P_BASE",
+              "blockedRange": [
+                "09:36",
+                "10:56"
+              ],
+              "lossMinutes": 298
+            },
+            "boundaryCandidateId": "CAND_00",
+            "gapToSunTargetMinutes": 58
+          },
+          {
+            "title": "顶段北退 5 m",
+            "area": 700,
+            "areaDelta": -100,
+            "areaRetentionPct": 87.5,
+            "minDirectMinutes": 298,
+            "baselineArea": 800,
+            "worstWindow": {
+              "windowId": "N1-1F-W2",
+              "minutes": 298,
+              "beforeMinutes": 480,
+              "baselineMinutes": 182,
+              "deltaVsBaseline": 116,
+              "marginMinutes": 58,
+              "primaryBlockerId": "P_BASE",
+              "blockedRange": [
+                "09:36",
+                "10:56"
+              ],
+              "lossMinutes": 182
+            },
+            "boundaryCandidateId": "CAND_05",
+            "gapToMinArea": 60
+          }
+        ],
+        "bottlenecks": [
+          {
+            "windowId": "N1-1F-W1",
+            "bestPossibleMinutes": 333,
+            "primaryBlockerId": "P_BASE",
+            "blockedRange": [
+              "08:29",
+              "10:56"
+            ]
+          },
+          {
+            "windowId": "N1-1F-W2",
+            "bestPossibleMinutes": 321,
+            "primaryBlockerId": "P_BASE",
+            "blockedRange": [
+              "09:36",
+              "10:56"
+            ]
+          },
+          {
+            "windowId": "N1-1F-W3",
+            "bestPossibleMinutes": 335,
+            "primaryBlockerId": "P_BASE",
+            "blockedRange": [
+              "13:15",
+              "15:40"
+            ]
+          }
+        ],
+        "sunTargetPhysicallyUnreachable": false
+      },
+      "response": {
+        "snapshotId": "adc828de8259f37b",
+        "sceneVersion": 0,
+        "summary": "本轮枚举无解：CAND_00保留面积800㎡，但最短日照182分钟，距240分钟差58分钟；CAND_05日照298分钟，但面积700㎡，距760㎡差60㎡。冲突在于面积与日照的取舍，需围绕遮挡段和面积缺口协商。",
+        "relaxationOptions": [
+          {
+            "boundaryCandidateId": "CAND_00",
+            "suggestion": "CAND_00边界下面积800㎡、最短日照182分钟，距240分钟目标差58分钟，建议协商遮挡段让步。"
+          },
+          {
+            "boundaryCandidateId": "CAND_05",
+            "suggestion": "CAND_05边界下最短日照298分钟、面积700㎡，距760㎡目标差60㎡，建议协商面积缺口。"
+          }
+        ]
+      }
+    }
+  ]
+}

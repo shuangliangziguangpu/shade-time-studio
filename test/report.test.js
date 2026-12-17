@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { preset, deserialize } from '../src/engine/index.js';
+import { solve } from '../src/engine/solver.js';
+import { choices, example } from '../src/decision-state.js';
+import { reportHTML, readDecision } from '../src/report.js';
+
+test('简报为离线单文件：整页打印样式、截图、逐窗结果、可复算原快照与可导入预览几何', async () => {
+  for (const key of ['A', 'B', 'C']) {
+    const scene = preset(key === 'C' ? 2 : 1), { constraints } = example(key, scene);
+    const report = await solve(scene, constraints, 2), candidate = choices(report)[0] ?? report.baselineSummary;
+    const html = reportHTML({ scene, constraints, report, candidate, image: 'data:image/png;base64,AAAA', minute: 720 });
+    assert.match(html, /@page\s*\{\s*size:\s*A4/);
+    assert.match(html, /data:image\/png;base64,AAAA/);
+    assert.doesNotMatch(html, /<script|https?:\/\//i);
+    assert.ok(html.includes(report.snapshotId) && html.includes('N1-1F-W2'));
+    if (key === 'B') assert.match(html, /面积上限.*700/);
+    const [source, preview] = [...html.matchAll(/href="data:application\/json;charset=utf-8,([^"]+)"/g)].map(m => decodeURIComponent(m[1]));
+    assert.deepEqual(deserialize(preview).b, candidate.building);
+    const doc = await readDecision(source);
+    assert.equal((await solve(doc.scene, doc.constraints)).snapshotId, report.snapshotId);
+    const altered = JSON.parse(source);
+    altered.constraints.minArea++;
+    await assert.rejects(readDecision(JSON.stringify(altered)), /快照/);
+    await assert.rejects(readDecision(JSON.stringify({ ...JSON.parse(source), minutes: 900 })), RangeError);
+    assert.throws(() => reportHTML({ scene, constraints, report, candidate, explanation: { snapshotId: 'old' } }), /过期/);
+  }
+});

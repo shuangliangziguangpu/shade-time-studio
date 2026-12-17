@@ -3,6 +3,9 @@ import { minuteOfDay } from './engine/scene.js';
 import { createEditor } from './editor.js';
 import { createTimeline } from './timeline.js';
 import { createViewport } from './viewport.js';
+import { createDecisionDrawer } from './decision-drawer.js';
+import { previewScene } from './decision-state.js';
+import { readDecision } from './report.js';
 import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed } from './ui.js';
 
 const $ = (q) => document.querySelector(q),
@@ -25,7 +28,68 @@ function notify(message, error = true) {
 }
 const editor = createEditor($('#editor'), { edit, select, notify });
 const timeline = createTimeline({ setTime, peek, mode });
-const view = createViewport($('#world'), $('#tags'), { edit, select, toggleWindow, notify });
+const view = createViewport($('#world'), $('#tags'), { edit, select, toggleWindow, notify, beginEdit });
+let original = null;
+const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: s.sceneVersion });
+const drawer = createDecisionDrawer({
+  source, preview, restore: restorePreview,
+  capture: () => ({ image: view.capture(), minute: s.minute, mode: s.mode, windowId: s.winId }),
+  apply(item) {
+    if (edit(d => { d.b = structuredClone(item.building); }, { selection: partBoxes(item.building).at(-1).id })) {
+      mode('overlay');
+      notify('已应用为当前 B，基线 A 保持不变', false);
+    }
+  },
+  choosePreset(id) {
+    if (!confirm('此示例需要切换预设，当前未保存的编辑将重置。继续吗？')) return false;
+    $('#preset').value = id;
+    load(preset(+id));
+    return true;
+  },
+});
+
+// The view may borrow a candidate, but edits, requests and project saves all
+// start from the committed scene. The editor never borrows preview values.
+function preview(item, chip) {
+  hover = null;
+  timeline.pause();
+  original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan,
+    winId: s.winId, minute: s.minute, selection: s.selection, showHandles: s.showHandles };
+  s.scene = previewScene(original.scene, item);
+  s.result = analyze(s.scene);
+  s.changed = JSON.stringify(s.scene.a) !== JSON.stringify(s.scene.b);
+  s.mode = chip?.mode ?? 'overlay';
+  s.winId = chip?.windowId ?? item.worstWindow.windowId;
+  s.selection = chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
+  s.showHandles = false;
+  s.fan = true;
+  if (chip) {
+    s.minute = chip.minute;
+    if (s.view === 'section') s.view = 'oblique';
+  }
+  sync();
+  if (chip) view.reset(s);
+}
+function restorePreview() {
+  if (!original) return;
+  hover = null;
+  timeline.pause();
+  Object.assign(s, original);
+  original = null;
+  sync();
+}
+function beginEdit() {
+  if (drawer.invalidate()) {
+    s.sceneVersion++;
+    drawer.sceneChanged();
+  }
+}
+$('#editor').addEventListener('input', e => {
+  if (e.target.matches('[data-field],[data-range]')) beginEdit();
+}, true);
+$('#editor').addEventListener('pointerdown', e => {
+  if (e.target.matches('[data-range]')) beginEdit();
+}, true);
 const buttonState = (attr, value) =>
   all(`[data-${attr}]`).forEach((button) =>
     button.setAttribute('aria-pressed', button.dataset[attr] === value)
@@ -54,6 +118,7 @@ function refreshClock() {
   const edge = s.edge,
     ray = s.ray;
   const stamp = new Date(Math.round(s.minute * 60000)).toISOString().slice(11, s.minute % 1 ? 19 : 16);
+  $('#dc-reading').textContent = s.win ? `${s.winId}　·　${s.shown === 'before' ? '建前' : s.shown.toUpperCase()}　${s.minute === 1440 ? '24:00' : stamp}　·　${label(ray.blockerId)}` : '尚未选择窗位';
   $('#instant').innerHTML =
     `<div><b>${s.minute === 1440 ? '24:00' : stamp}</b><span>${icon('sun')} ${((ray.altitude * 180) / Math.PI).toFixed(1)}°</span></div>
     <strong>${ray.hit ? '命中 · ' : ''}${label(ray.blockerId)}</strong>` +
@@ -99,6 +164,7 @@ function mode(m) {
   sync(false);
 }
 function edit(mutate, options = {}) {
+  beginEdit();
   const draft = structuredClone(s.scene);
   let result, coarse;
   try {
@@ -126,6 +192,7 @@ function edit(mutate, options = {}) {
   if (!same) s.sceneVersion++;
   s.changed = JSON.stringify(draft.a) !== JSON.stringify(draft.b);
   s.minute = Math.min(minuteOfDay(draft.end), Math.max(minuteOfDay(draft.start), s.minute));
+  drawer.sceneChanged(!same);
   sync();
   return true;
 }
@@ -145,6 +212,7 @@ function sync(rebuild = true) {
     .filter((w) => !w.excluded && result[shown][w.id].minutes !== null)
     .sort((a, b) => result[shown][a.id].minutes - result[shown][b.id].minutes);
   const below = s.worst.filter((w) => result[shown][w.id].minutes < scene.threshold);
+  $('#threshold-minutes').textContent = scene.threshold;
   $('#count').innerHTML = `<b>${below.length}</b> / ${s.worst.length} 窗`;
   $('#worst').disabled = !s.worst.length;
   $('#worst').title = `低于 ${scene.threshold} 分钟 · 定位直射最短的窗位`;
@@ -161,8 +229,9 @@ function sync(rebuild = true) {
       : '');
   $('#area').title =
     '估算楼面为各层矩形面积之和' + (aSize ? `，相对 A 保留 ${fmt((100 * size) / aSize)}%` : '');
-  $('#restore').disabled = !s.changed;
-  $('#pin').disabled = !s.changed || shown !== 'b';
+  $('#restore').disabled = !s.changed && !original;
+  $('#restore').title = original ? '退出候选预览' : '还原回基线 A';
+  $('#pin').disabled = !!original || !s.changed || shown !== 'b';
   $('#evidence').hidden = !s.win;
   $('#metric-label').textContent =
     `${s.win?.id ?? '选中窗'} · ${{ a: '基线 A', before: '建前', b: '当前' }[shown]}直射`;
@@ -213,13 +282,15 @@ function sync(rebuild = true) {
           ? '拖动楼体平移 · 滚轮缩放'
           : '拖动旋转 · 滚轮缩放 · 点选窗位或楼段';
   refreshClock();
-  editor.sync(s);
+  $('.side-title strong').textContent = original ? '场景编辑 · 原 B 参数' : '场景编辑';
+  editor.sync(original ? { ...s, scene: original.scene, selection: original.selection } : s);
   if (rebuild) timeline.sync(s);
   else timeline.tick(s);
   view.sync(s);
 }
 function load(scene) {
   const result = analyze(scene);
+  drawer.invalidate();
   hover = null;
   timeline.pause();
   Object.assign(s, {
@@ -236,6 +307,7 @@ function load(scene) {
     coarse: false,
     changed: JSON.stringify(scene.a) !== JSON.stringify(scene.b),
   });
+  drawer.sceneChanged();
   sync();
   view.reset(s);
   $('#editor').scrollTop = 0;
@@ -259,6 +331,7 @@ $('#pin').onclick = () => {
     notify('当前拟建方案已保存为基线 A', false);
 };
 $('#restore').onclick = () => {
+  if (original) return drawer.leavePreview();
   if (
     edit(
       (d) => {
@@ -296,7 +369,7 @@ $('#reset').onclick = () => view.reset(s);
 $('#save').onclick = () => {
   const a = document.createElement('a');
   a.download = `ShadeTime-${s.scene.date}.json`;
-  a.href = URL.createObjectURL(new Blob([serialize(s.scene)], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([serialize(source().scene)], { type: 'application/json' }));
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   notify('已导出场景和 A/B 几何参数', false);
@@ -308,8 +381,10 @@ $('#file').onchange = async (e) => {
   e.target.value = '';
   try {
     if (file.size > 131072) throw Error('场景文件过大');
-    const scene = deserialize(await file.text());
-    load(scene);
+    const text = await file.text();
+    const decision = JSON.parse(text)?.format === 'ShadeTime-Decision' ? await readDecision(text) : null;
+    load(decision?.scene ?? deserialize(text));
+    if (decision) drawer.importDecision(decision);
     $('#preset').value = '4';
     notify('已导入并重新计算全部窗位', false);
   } catch (error) {

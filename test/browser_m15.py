@@ -82,7 +82,8 @@ class Studio(unittest.TestCase):
             with self.subTest(width=width):
                 p.set_viewport_size({'width': width, 'height': 900})
                 self.settle()
-                checks = p.locator('select').evaluate_all('''els => els.map(el => {
+                # The closed M2 drawer has two additional, zero-width selects.
+                checks = p.locator('#mast select, #editor select').evaluate_all('''els => els.map(el => {
                   const css = getComputedStyle(el), ctx = document.createElement('canvas').getContext('2d');
                   ctx.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
                   const fullWidth = ctx.measureText(el.selectedOptions[0].textContent).width;

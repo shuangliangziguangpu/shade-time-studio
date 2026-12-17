@@ -1,0 +1,109 @@
+#assistant {
+  border: 1px solid #326151; border-radius: 18px; color: var(--green); padding-inline: 13px;
+  font-weight: 600; font-size: 12px; background: #fcfcf7;
+}
+#assistant i, #dc-status:before {
+  content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  border: 1.5px solid #ba750e; margin-inline: 2px;
+}
+#assistant.ready i, #dc-status.ready:before { background: var(--green); border-color: var(--green) }
+#assistant[aria-expanded=true], #assistant:hover { background: #e8efe7 }
+#workspace.deciding { grid-template-columns: 300px minmax(0, 1fr) 340px }
+#workspace.closed.deciding { grid-template-columns: 44px minmax(0, 1fr) 340px }
+.deciding #evidence { display: none }
+.deciding .tools button { padding-inline: 8px }
+.deciding #tip { display: none }
+#decision {
+  width: 340px; min-height: 0; display: flex; flex-direction: column; background: #fdfcf8ef;
+  border-left: 1px solid #d9ddcf; backdrop-filter: blur(16px); z-index: 4; color: var(--ink); font-size: 12px;
+}
+.dc-heading, .dc-row, .dc-examples, #dc-reading, .dc-buttons, .dc-title { display: flex; align-items: center; gap: 6px }
+.dc-heading { min-height: 49px; padding-inline: 16px 10px; gap: 12px }
+.dc-heading strong { font-size: 15px; letter-spacing: .5px }
+#dc-status { font-size: 11px; color: var(--soft); display: flex; align-items: center; gap: 3px }
+#dc-close { margin-left: auto; font-size: 20px; font-weight: normal; border: none }
+#dc-reading { background: #eef1e9; min-height: 32px; font-size: 11px; padding: 6px 16px; justify-content: space-between }
+.dc-body { flex: 1; min-height: 0; overflow: auto; padding: 0 15px 18px; scrollbar-width: thin; scrollbar-color: #d1d7cc transparent }
+.dc-body > details { border-bottom: 1px solid var(--edge); padding-bottom: 1px }
+.dc-body > details[open] { padding-bottom: 13px }
+#decision summary, .dc-title { list-style: none; display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 13px; min-height: 41px }
+#decision summary { cursor: pointer }
+#decision summary:after { content: ''; margin-left: auto; margin-right: 5px; width: 6px; height: 6px; border: solid #688377; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) }
+#decision details[open] > summary:after { transform: rotate(225deg) }
+#decision summary b, .dc-title b { font-size: 11px; letter-spacing: 1px; color: #648375 }
+#decision small, .dc-muted { font-size: 11px; color: #63766c; line-height: 1.55 }
+#decision button { font-size: 12px; border: 1px solid #cdd7cc; height: 30px; padding: 0 8px }
+#decision #dc-close { font-size: 20px; border: none }
+.dc-examples button { flex: 1; border-radius: 16px }
+#decision .dc-examples button { font-size: 11px; padding-inline: 4px; height: 26px }
+#decision button[aria-pressed=true] { background: #e1ede4; border-color: #769887; color: #114535 }
+#decision textarea, #decision select, #decision input:not([type=checkbox]) {
+  font: inherit; color: var(--ink); width: 100%; min-width: 0; background-color: #fff;
+  border: 1px solid #d9ded4; border-radius: 6px; padding: 6px 8px; line-height: 1.5;
+}
+#decision select { padding-right: var(--arrow-space) }
+#decision textarea { margin: 9px 0 5px; resize: vertical; display: block; min-height: 54px }
+#decision textarea:disabled { background: #f6f5ef; color: #707a71; opacity: 1 }
+.dc-row { justify-content: space-between }
+.dc-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 10px }
+.dc-grid label { color: #52675c; display: grid; gap: 4px; font-size: 11.5px }
+.dc-windows { margin: 6px 0 9px; padding: 0 8px; background: #f1f3ec; border-radius: 6px }
+#decision .dc-windows summary { font-weight: normal; font-size: 12px; min-height: 32px }
+#dc-window-options { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 150px; overflow: auto; padding: 6px 0 10px }
+.dc-checks { margin-top: 11px; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; line-height: 1.6 }
+.dc-checks span { font-size: 11.5px; color: #5d7166 }
+#decision input[type=checkbox] { margin: 0 5px 0 0; accent-color: var(--green); vertical-align: -2px }
+#dc-actions { column-gap: 4px; justify-content: space-between }
+#dc-actions label { display: inline-flex; align-items: center; white-space: nowrap }
+#decision #dc-actions input { margin-right: 3px }
+#decision .dc-primary { background: var(--green); color: white; width: 100%; border: none; height: 35px; font-weight: 600; margin-top: 13px }
+#decision .dc-primary:hover { background: #285f4d }
+#dc-questions:not(:empty), #dc-message, #dc-stale { padding: 9px 10px; margin: 10px 0; border-radius: 7px; background: #f8ecd9; color: #88561a; line-height: 1.6 }
+#dc-stale { background: #e9ebe6; color: #59675f }
+#dc-questions label { display: block; margin-top: 4px }
+#dc-badges:not(:empty), .dc-chips { display: flex; gap: 5px; flex-wrap: wrap; margin: 0 0 10px }
+#dc-badges span { color: #2f5e4a; background: #e6efe6; border-radius: 4px; padding: 3px 5px; font-size: 11px }
+.dc-title small { margin-left: auto; font-weight: 400 }
+.dc-facts { background: white; border: 1px solid #538171; border-radius: 10px; overflow: hidden }
+.dc-facts header { background: #edf4ed; padding: 10px 11px; line-height: 1.6 }
+.dc-facts header strong { display: block; font-size: 13px }
+.dc-facts.conflict { border-color: #be8067 }
+.dc-facts.conflict header { background: #f9ece5; color: #9b442a }
+.dc-card { padding: 10px; line-height: 1.6; min-width: 0; border-top: 1px solid #e4e7de }
+.dc-card.selected { background: #f3f7f1; box-shadow: inset 3px 0 #27614f }
+.dc-card strong { display: block; font-size: 12.5px }
+.dc-card p, .dc-notes p { margin: 5px 0; line-height: 1.65 }
+.dc-card p b { font-size: 15px; color: var(--green) }
+.dc-buttons { margin-top: 7px; flex-wrap: wrap }
+#decision .dc-buttons button { height: 27px; padding-inline: 7px; font-size: 11px }
+.dc-buttons button:first-child { background: #e4eee7; color: #174e3d }
+.dc-boundaries { display: grid; grid-template-columns: 1fr 1fr }
+.dc-boundaries .dc-card + .dc-card { border-left: 1px solid #e0e2d8 }
+.dc-boundaries .dc-card { font-size: 11.5px; padding: 9px }
+.dc-boundaries .dc-card strong { font-size: 12px }
+.dc-risk { color: #a24b30 }
+.dc-notes { margin-top: 12px; padding: 10px; background: #f2f3ec; border-radius: 8px }
+.dc-notes .dc-row { margin-bottom: 6px }
+#decision .dc-chips { margin: 7px 0 }
+#decision .dc-chips button { font-size: 11px; border-radius: 14px; height: 26px; background: #fffefa }
+#decision .dc-chips button:hover { border-color: #48826c; background: #e8f1e9 }
+#dc-comment { overflow-wrap: anywhere; line-height: 1.6 }
+#decision .dc-link {
+  display: block; max-width: 100%; height: auto; white-space: normal; text-align: left;
+  padding: 4px 0; border: none; color: #1e5b47; text-decoration: underline;
+}
+@media(max-width:1300px){
+  #mast { gap: 10px } .identity span, .global #save span { display: none }
+  .deciding .tools button { padding-inline: 6px; font-size: 11px }
+  .deciding .tools button i { display: none } .deciding .tools #reset i { display: flex }
+  .deciding #legend { display: none } .deciding footer { flex-wrap: wrap }
+  .deciding .track .read { grid-template-columns: 67px 65px }
+}
+@media(max-width:1120px){
+  #assistant { padding-inline: 8px; font-size: 11px }
+  .deciding:not(.closed) #views { top: 54px }
+  #workspace.deciding:not(.closed) { grid-template-columns: 268px minmax(0,1fr) 340px }
+}
+@media(max-width:990px){ #assistant span { display: none } #assistant { gap: 3px } }
+@media(max-width:900px){ #decision { position: absolute; right: 0; top: 62px; bottom: 0; max-width: 96vw; box-shadow: -4px 0 14px #203e3512 } }
+@media(max-width:700px){ #decision { top: 89px } #mast { gap: 0 } #assistant { padding: 0 4px } }
