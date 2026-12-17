@@ -2,7 +2,7 @@
 
 本页依据本地 Git 历史、[开发日志](../../DEVELOPMENT_LOG.md)、[M2 验收记录](../m2/README.md)与 [M3 实证](../m3/README.md)整理。下文是工程复盘，不是逐字聊天 Prompt。未留存的对话、审查者原话与模型分工不作还原；业务测试输入不等于开发对话，浏览器自动化不等于真人试用。[省赛 Prompt 档案](../provincial-prompts/README.md)仅说明历史能力来源。
 
-可沿提交核对：`v1.5-provincial`（`ff2a530`）→ `v2.0-m1`（`8b0de15`）→ `v2.1-m2`（`4d46607`）→ M3 分支 `feature/m3-redteam-polish`。M3-B1 的归档节点是 `f1fc2b4`，B2 补入外部对照；本页不预记 M3 合并或发版。
+可沿提交核对：`v1.5-provincial`（`ff2a530`）→ `v2.0-m1`（`8b0de15`）→ `v2.1-m2`（`4d46607`）→ M3 分支 `feature/m3-redteam-polish`。M3-B1 的归档节点是 `f1fc2b4`，B2 补入外部对照；本页已随 `v2.2-m3` 合入 `main` 归档。
 
 ## 1. M1：庭院遮阴算法能否解释邻窗损失？
 
