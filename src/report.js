@@ -52,8 +52,8 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
     }).join('')}</tbody></table>`;
   }
   const keep = boundary?.bestWithinArea, sun = boundary?.bestMeetingSun;
-  const finding = boundary ? `当前硬约束下无几何可行解 · ${keep ? `保面积最高 ${keep.minDirectMinutes} 分` : '无满足面积下限的几何'} · ${sun ? `保日照面积上限 ${fmt(sun.area)} ㎡` : '枚举内日照不可达'}`
-    : `${r.status === 'ALREADY_SATISFIED' ? '起点已满足约束' : '满足当前约束'} · ${candidate.title} · 相对起点 ${signed(candidate.areaDelta)} ㎡`;
+  const finding = boundary ? `本轮离散枚举未找到满足方案 · ${keep ? `保面积 · 本轮候选最长直射 ${keep.minDirectMinutes} 分` : '本轮无满足面积下限的候选'} · ${sun ? `保日照 · 本轮候选最高面积 ${fmt(sun.area)} ㎡` : '本轮无满足直射条件的候选'}`
+    : `${r.status === 'ALREADY_SATISFIED' ? '起点满足设定条件' : '满足设定条件'} · ${candidate.title} · 相对起点 ${signed(candidate.areaDelta)} ㎡`;
   const decision = JSON.stringify({ format: 'ShadeTime-Decision', version: 1, scene, constraints: c,
     snapshotId: id, selectedCandidateId: candidate.candidateId });
   const details = explanation ? [explanation.summary, ...(explanation.relaxationOptions ?? []).map(o => o.suggestion)].join(' ')
@@ -62,15 +62,15 @@ export function reportHTML({ scene, constraints: c, report: r, candidate, explan
   const time = [Math.floor(minute / 60), Math.floor(minute % 60)].map(v => String(v).padStart(2, '0')).join(':');
   const view = { before: '建前', a: '基线 A', b: '候选 B', overlay: 'A/B 叠影' }[mode];
   const half = Math.ceil(Math.min(24, ordered.length) / 2);
-  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>日照退让决策证据简报 · ${id}</title><style>${style}</style>
-  <main><header><div><b>荫时　/　SHADETIME STUDIO</b><span>北京时间 · ${stamp}</span></div><h1>日照退让决策证据简报</h1></header>
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>概念体量窗点日照试算简报 · ${id}</title><style>${style}</style>
+  <main><header><div><b>荫时　/　SHADETIME STUDIO</b><span>北京时间 · ${stamp}</span></div><h1>概念体量窗点日照试算简报</h1><p>窗点累计直射 · 前期概念推敲，非报建满窗审查</p></header>
   <article><div class="meta">${scene.date}　${scene.start}–${scene.end} 北京时间　·　纬度 ${scene.lat}°　经度 ${scene.lon}°　·　1 分钟中点采样　·　${scene.neighbors.length} 栋邻楼</div>
   <figure><img style="height:${points.length <= 12 ? 350 : 232}px" alt="${view} 三维视口" src="${escape(image)}"><figcaption>${time}　/　${view} · ${escape(windowId ?? worst.windowId)}　/　对比 ${candidate.candidateId} · ${escape(candidate.title)}</figcaption></figure>
   <div class="metrics"><div>建前 / A / B 楼面（㎡）<b>0 / ${fmt(area(scene.a))} / ${fmt(candidate.area)}</b></div><div>最不利保护窗 · ${worst.windowId}<b>${worst.minutes} 分</b></div><div>最小约束余量<b>${signed(worst.marginMinutes)} 分</b></div></div>
   <div class="section"><h2>01　逐窗直射 / 分钟</h2><small>粗体为保护窗 · 不含排除窗${points.length > 24 ? ' · 印刷列示重点 24 窗' : ''}</small></div>
   <div class="tables">${table(ordered.slice(0, half))}${table(ordered.slice(half, 24))}</div>
   ${points.length > 24 ? `<details><summary>其余 ${points.length - 24} 窗（电子版）</summary>${table(ordered.slice(24))}</details>` : ''}
-  <div class="section"><h2>02　${boundary ? '退让边界' : '候选复核'}</h2><small>检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 达标 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</small></div>
+  <div class="section"><h2>02　${boundary ? '退让边界' : '候选复核'}</h2><small>检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 满足设定条件 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</small></div>
   <p>保护 ${protectedIds.size} 窗　直射 ≥ ${c.minDirectMinutes} 分　楼面 ≥ ${fmt(c.minArea)} ㎡　净损失 ${c.maxLossMinutes === null ? '不限' : `≤ ${c.maxLossMinutes} 分`}　锁边 ${c.lockedEdges.join(' / ') || '无'}</p>
   <small>红线 ${fmt(scene.site.width)} × ${fmt(scene.site.depth)} m　·　窗点参考高 ${scene.neighbors.map(n => `${n.id} ${fmt(n.refHeight)} m`).join(' / ')}　·　起点 ${c.basePlan.toUpperCase()}</small>
   <div class="finding ${boundary ? 'bad' : ''}"><strong>${escape(finding)}</strong><p>${explanation ? 'AI 绑定解说' : '程序摘要'}｜${escape(details)}</p></div>

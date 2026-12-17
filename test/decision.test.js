@@ -24,10 +24,10 @@ test('示例不改原场景；叠影 B 独立于已编辑 B 和锁定 A；无解
   const a = example('A', s);
   assert.equal(a.constraints.protectedWindowIds.length, 3);
   const options = choices(await solve(s, a.constraints));
-  assert.equal(options[0].area, 700);
+  assert.equal(options[0].area, 706);
   const shown = previewScene(s, options[0]);
-  assert.equal(analyze(shown).b['N1-1F-W2'].minutes, 298);
-  assert.deepEqual([area(s.a), area(s.b), area(shown.b)], [800, 720, 700]);
+  assert.equal(analyze(shown).b['N1-1F-W2'].minutes, 246);
+  assert.deepEqual([area(s.a), area(s.b), area(shown.b)], [800, 720, 706]);
   const b = await solve(s, example('B', s).constraints);
   assert.equal(b.status, 'INFEASIBLE');
   assert.equal(choices(b).length, 2);

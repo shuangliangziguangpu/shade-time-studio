@@ -285,7 +285,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     }
     const html = reportHTML({ ...request, report, candidate: selected, explanation, ...frame });
     const a = document.createElement('a');
-    a.download = `荫时-日照退让决策证据简报-${report.snapshotId}.html`;
+    a.download = `荫时-概念体量窗点日照试算简报-${report.snapshotId}.html`;
     a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
@@ -308,8 +308,8 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
   function render() {
     if (!report) return;
     const { stats, infeasibleBoundary: b, snapshotId: id } = report;
-    const title = b ? '当前硬约束下无几何可行解' : report.status === 'ALREADY_SATISFIED' ? '起点已满足当前约束' : '满足约束的退让方案';
-    const candidates = b ? `<div class="dc-boundaries">${card(b.bestWithinArea, '保面积时的最高日照')}${card(b.bestMeetingSun, '保日照时的面积上限')}</div>` : report.candidates.map(c => card(c)).join('');
+    const title = b ? '本轮离散枚举未找到满足方案' : report.status === 'ALREADY_SATISFIED' ? '起点满足设定条件' : '满足设定条件的退让方案';
+    const candidates = b ? `<div class="dc-boundaries">${card(b.bestWithinArea, '保面积 · 本轮候选最长直射')}${card(b.bestMeetingSun, '保日照 · 本轮候选最高面积')}</div>` : report.candidates.map(c => card(c)).join('');
     const bottleneck = b?.bestWithinArea?.worstWindow;
     const risk = bottleneck ? `保面积瓶颈 ${bottleneck.windowId} · ${bottleneck.minutes} 分${bottleneck.primaryBlockerId ? ` · ${label(bottleneck.primaryBlockerId)}` : ''}`
       : '本轮没有保住面积底线的候选。';
@@ -318,9 +318,9 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     activeChips = explanation?.evidenceChips ?? selected.evidenceAnchors.slice(0, 5);
     const chips = activeChips.map((e, i) => `<button data-do="chip" data-index="${i}" data-mode-ref="${e.mode}">${e.mode.toUpperCase()} · ${e.windowId} · ${clock(e.minute)} · ${label(e.blockerPartId)}</button>`).join('');
     results.hidden = false;
-    results.innerHTML = `<div class="dc-title"><b>03</b>程序事实<small>${showing ? '候选预览中' : `起点 ${request.constraints.basePlan.toUpperCase()}`} · ${selected.candidateId}</small></div>
+    results.innerHTML = `<div class="dc-title"><b>03</b>程序事实<small>${showing ? '候选只读预览' : `起点 ${request.constraints.basePlan.toUpperCase()}`} · ${selected.candidateId}</small></div>
       <div class="dc-facts ${b ? 'conflict' : ''}"><header><strong>${title}</strong>
-      检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 达标 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</header>${candidates}</div>
+      检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 满足设定条件 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</header>${candidates}</div>
       <div class="dc-notes" id="dc-notes"><div class="dc-row"><strong>${explanation ? 'AI 绑定' : '程序'}${b ? '边界解读' : '证据解读'}</strong>
       ${configured ? `<button data-do="ai" id="dc-explain" ${pending ? 'disabled' : ''}>${b ? 'AI 谈判建议' : 'AI 对比解说'}</button>` : '<small>离线</small>'}</div>
       <p>${note}</p><div id="dc-comment"></div><div class="dc-chips">${chips}</div>

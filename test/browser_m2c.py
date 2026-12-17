@@ -62,10 +62,11 @@ class DecisionDrawer(unittest.TestCase):
         self.assertEqual(report['status'], 'FEASIBLE')
         expect(p.locator('#dc-stale')).to_be_hidden(timeout=500)
         p.locator('[data-do=preview]').first.click()
-        expect(p.locator('#duration b')).to_have_text('298')
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#duration b')).to_have_text('246')
+        expect(p.locator('#area b')).to_have_text('706')
         expect(p.locator('[data-row=a] .read b').first).to_have_text('182')
         expect(p.locator('#pin')).to_be_disabled()
+        expect(p.locator('[data-handle]')).to_have_count(0)
         self.shot('02-preview')
         with p.expect_download() as download:
             p.click('[data-do=export]')
@@ -85,7 +86,7 @@ class DecisionDrawer(unittest.TestCase):
         p.set_input_files('#file', data.value.path())
         expect(p.locator('#dc-message')).to_contain_text(report['snapshotId'])
         self.assertEqual(self.solve()['snapshotId'], report['snapshotId'])
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#area b')).to_have_text('706')
 
     def test_boundary_and_height(self):
         p = self.page
@@ -95,7 +96,7 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#dc-notes')).to_contain_text('瓶颈 N1-1F-W2', timeout=500)
         expect(p.locator('.dc-boundaries [data-do=preview]')).to_have_count(2)
         p.locator('[data-do=preview]').last.click()
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#area b')).to_have_text('706')
         self.shot('03-boundary')
         p.click('[data-action=height][data-value="0.9"]')
         expect(p.locator('#dc-stale')).to_be_visible()
@@ -117,7 +118,7 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#fan')).to_have_attribute('aria-pressed', 'false')
         expect(p.locator('.dc-card.selected')).to_have_count(0)
         expect(p.locator('[data-do=restore]')).to_have_count(0)
-        self.assertIn('0 / 800 / 700', download.value.path().read_text(encoding='utf-8'))
+        self.assertIn('0 / 800 / 706', download.value.path().read_text(encoding='utf-8'))
         p.evaluate("() => { document.querySelector('#world').toDataURL = () => { throw Error('capture failed') } }")
         p.click('[data-do=export]')
         expect(p.locator('#dc-message')).to_contain_text('导出失败')
@@ -162,7 +163,7 @@ class DecisionDrawer(unittest.TestCase):
         p.locator('[data-do=preview]').first.click()
         p.locator('[data-do=apply]').first.click()
         expect(p.locator('#pin')).to_be_enabled()
-        expect(p.locator('#area b')).to_have_text('700')
+        expect(p.locator('#area b')).to_have_text('706')
         expect(p.locator('[data-row=a] .read b').last).to_have_text('800')
         expect(p.locator('#dc-results')).to_be_hidden()
         p.click('#restore')
@@ -250,6 +251,8 @@ class DecisionDrawer(unittest.TestCase):
         expect(p.locator('#fan')).to_have_attribute('aria-pressed', 'true')
         expect(p.locator('#instant strong')).to_contain_text('基座段')
         self.shot('05-evidence')
+        expect(p.locator('[data-handle]')).to_have_count(0)
+        p.click('[data-do=restore]')
         rect = p.locator('[data-handle=move]').bounding_box()
         mouse = p.mouse
         x, y = rect['x'] + rect['width']/2, rect['y'] + rect['height']/2
@@ -334,7 +337,7 @@ class DecisionDrawer(unittest.TestCase):
         report = self.solve()
         boundary = report['infeasibleBoundary']['bestMeetingSun']
         summary = '本轮面积底线和日照要求存在冲突，建议双方先核对可调整的条件。'
-        suggestion = '请设计方与邻楼住户共同确认保日照的前提，再讨论是否愿意将楼面底线下调 60 平方米。'
+        suggestion = '请设计方与邻楼住户共同确认保日照的前提，再讨论是否愿意将楼面底线下调 54 平方米。'
         route_path = self.origin + '/api/ai/negotiate-infeasible'
         p.route(route_path, lambda route: route.fulfill(json=dict(snapshotId=report['snapshotId'],
                 sceneVersion=report['sceneVersion'], summary=summary, relaxationOptions=[dict(
@@ -347,7 +350,7 @@ class DecisionDrawer(unittest.TestCase):
         p.click('#dc-explain')
         expect(p.locator('#dc-message')).to_contain_text('未通过事实核验')
         expect(p.locator('#dc-comment')).to_be_empty()
-        expect(p.locator('.dc-facts')).to_contain_text('700 ㎡')
+        expect(p.locator('.dc-facts')).to_contain_text('706 ㎡')
         expect(p.locator('[data-do=export]')).to_be_enabled()
 
 

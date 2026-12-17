@@ -8,7 +8,7 @@ const scene = preset();
 const constraints = { basePlan: 'a', protectedWindowIds: [], minDirectMinutes: 240, maxLossMinutes: null,
   minArea: 680, lockedEdges: ['S'], allowedActions: ['north_setback'], maxFloorCut: 0, preference: 'preserve_area' };
 const report = await solve(scene, constraints);
-const selected = report.candidates[0];
+const selected = report.candidates.find(o => o.building.segments.at(-1).n === 5);
 const boundary = (await solve(scene, { ...constraints, minArea: 760 })).infeasibleBoundary;
 const rejected = fn => assert.throws(fn, { code: 'AI_PROTOCOL_REJECTED' });
 
@@ -129,7 +129,7 @@ test('链 3 可定制冲突摘要与两条建议，各建议只许引用本边�
   const keep = boundary.bestWithinArea, sun = boundary.bestMeetingSun;
   const reply = { summary: '当前无法同时满足面积和时长要求，建议双方先核对最不利窗 N1-1F-W2。', relaxationOptions: [
     { boundaryCandidateId: keep.candidateId, suggestion: '若保留 800㎡，直射只有 182 分钟，需协商 58 分钟的缺口。' },
-    { boundaryCandidateId: sun.candidateId, suggestion: '保住日照需讨论将面积下调 60 平方米至 700㎡。' },
+    { boundaryCandidateId: sun.candidateId, suggestion: '保住日照需讨论将面积下调 54 平方米至 706㎡。' },
   ] };
   assert.deepEqual(validateNegotiation(reply, boundary), reply);
   for (const summary of ['未找到同时满足两项约束的方案，建议分开协商。', '当前没有可行解，若要满足日照要求，需讨论楼面底线。']) {

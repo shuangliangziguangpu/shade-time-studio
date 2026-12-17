@@ -28,7 +28,9 @@ test('2D 离线重放：两份转译、候选与每枚整分证据、两条边�
   }
   const [, , comparison, rejected, negotiation] = records;
   const r = await solve(scene, comparison.constraints);
-  const best = r.candidates[0];
+  // M2 chose the integer 5 m candidate. M3 ranks a finer setback ahead of it.
+  const best = r.candidates.find(o => o.candidateId === comparison.selectedCandidateId);
+  assert.ok(r.candidates[0].area > best.area);
   const { snapshotId: id, sceneVersion, ...explanation } = comparison.response;
   assert.equal(id, r.snapshotId);
   assert.equal(sceneVersion, r.sceneVersion);
@@ -49,7 +51,9 @@ test('2D 离线重放：两份转译、候选与每枚整分证据、两条边�
   assert.equal(version, conflict.sceneVersion);
   assert.equal(conflict.status, 'INFEASIBLE');
   assert.equal(conflict.stats.feasibleCount, 0);
-  const facts = negotiationFacts(conflict.infeasibleBoundary, negotiation.constraints);
+  assert.ok(conflict.infeasibleBoundary.bestMeetingSun.area > best.area);
+  const historical = { ...conflict.infeasibleBoundary, bestMeetingSun: { ...best, gapToMinArea: negotiation.constraints.minArea - best.area } };
+  const facts = negotiationFacts(historical, negotiation.constraints);
   assert.deepEqual(negotiation.facts, { feasibleCount: 0, ...facts });
-  assert.equal(validateNegotiation(advice, conflict.infeasibleBoundary, facts).relaxationOptions.length, 2);
+  assert.equal(validateNegotiation(advice, historical, facts).relaxationOptions.length, 2);
 });

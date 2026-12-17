@@ -120,7 +120,7 @@ function references(facts) {
     values.area.push(plan.area, plan.baselineArea, plan.areaDelta, plan.loweringArea, plan.savedAreaVsLowering, plan.gapToMinArea);
     values.pct.push(plan.areaRetentionPct);
     values.time.push(plan.gapToSunTargetMinutes, plan.minDirectMinutes);
-    for (const [, n, unit] of plan.title.matchAll(/(\d+)\s*(m|层)/g)) values[units[unit]].push(Number(n));
+    for (const [, n, unit] of plan.title.matchAll(/(\d+(?:\.\d+)?)\s*(m|层)/g)) values[units[unit]].push(Number(n));
     if (/顶段|顶部/.test(plan.title)) ids.add('P_TOP');
     addRow(plan.worstWindow);
     for (const w of plan.zeroMarginWindows ?? []) addRow(w);

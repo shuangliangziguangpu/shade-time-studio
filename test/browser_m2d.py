@@ -64,7 +64,7 @@ def export_unchanged(p):
     assert download.value.failure() is None
     assert state() == before
     html = download.value.path().read_text(encoding='utf-8')
-    assert '0 / 800 / 700' in html and 'data:image/png;base64,' in html
+    assert '0 / 800 / 706' in html and 'data:image/png;base64,' in html
     assert '<script' not in html and 'https://' not in html and 'http://' not in html
     return html
 
@@ -101,18 +101,18 @@ def offline_flow(p, row, shot):
     report = solve(p)
     assert report['status'] == 'FEASIBLE'
     candidate = report['candidates'][0]
-    assert [candidate['building']['segments'][-1]['n'], candidate['area'], candidate['worstWindow']['minutes']] == [5, 700, 298]
+    assert [candidate['building']['segments'][-1]['n'], candidate['area'], candidate['worstWindow']['minutes']] == [4.7, 706, 246]
     expect(p.locator('#area b')).to_have_text('720')
     expect(p.locator('.dc-card.selected')).to_have_count(0)
     row['checks'].append('offline-diy-solve')
     assert report['snapshotId'] in export_unchanged(p)
     row['checks'].append('export-without-preview')
     p.locator('[data-do=preview]').first.click()
-    expect(p.locator('#area b')).to_have_text('700')
-    expect(p.locator('#duration b')).to_have_text('298')
+    expect(p.locator('#area b')).to_have_text('706')
+    expect(p.locator('#duration b')).to_have_text('246')
     expect(p.locator('#pin')).to_be_disabled()
     expect(p.locator('[data-row=a] .read b')).to_have_text(['182', '800'])
-    expect(p.locator('[data-row=b] .read b')).to_have_text(['298', '700'])
+    expect(p.locator('[data-row=b] .read b')).to_have_text(['246', '706'])
     row['checks'].append('preview-keeps-A')
     shot('preview')
     anchors = candidate['evidenceAnchors']
@@ -128,7 +128,7 @@ def offline_flow(p, row, shot):
     p.locator('[data-do=apply]').first.click()
     expect(p.locator('#pin')).to_be_enabled()
     expect(p.locator('[data-row=a] .read b')).to_have_text(['182', '800'])
-    expect(p.locator('[data-row=b] .read b')).to_have_text(['298', '700'])
+    expect(p.locator('[data-row=b] .read b')).to_have_text(['246', '706'])
     stale(p)
     p.click('#restore')
     expect(p.locator('#area b')).to_have_text('800')
@@ -139,8 +139,8 @@ def offline_flow(p, row, shot):
     assert conflict['status'] == 'INFEASIBLE' and conflict['stats']['feasibleCount'] == 0
     boundary = conflict['infeasibleBoundary']
     assert boundary['bestWithinArea']['gapToSunTargetMinutes'] == 58
-    assert boundary['bestMeetingSun']['gapToMinArea'] == 60
-    for name, area, minutes in [('bestWithinArea', 800, 182), ('bestMeetingSun', 700, 298)]:
+    assert boundary['bestMeetingSun']['gapToMinArea'] == 54
+    for name, area, minutes in [('bestWithinArea', 800, 182), ('bestMeetingSun', 706, 246)]:
         item = boundary[name]
         assert (item['area'], item['worstWindow']['minutes']) == (area, minutes)
         p.locator(f'.dc-boundaries [data-id="{item["candidateId"]}"] [data-do=preview]').click()
@@ -185,6 +185,9 @@ def race_flow(p, row, origin, shot):
     p.click('#dc-explain')
     p.wait_for_function('typeof window.pendingAI?.release === "function"')
     settle(p)
+    expect(p.locator('[data-handle]')).to_have_count(0)
+    p.click('[data-do=restore]')
+    assert p.evaluate('pendingAI.signal.aborted')
     handle = p.locator('[data-handle=move]')
     expect(handle).to_be_visible()
     box = handle.bounding_box()

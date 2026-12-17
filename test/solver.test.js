@@ -60,13 +60,45 @@ test('单段拆顶 1/2 层，平移、组合、侧退、跨段减层；对称锁
   assert.ok(enumerate(s, { ...all, lockedEdges: [] }).legal.length <= 96);
 });
 
-test('基准场 240/680：北退 5 m 保住 700㎡，比纯降至三层多 100㎡；证据整分命中', async () => {
+test('705 ㎡ / 240 分：整数两端均不满足，北退 4.7 m 首次同时满足面积和最不利窗', async () => {
+  const r = await solve(preset(), { ...spec, minArea: 705 });
+  assert.equal(r.status, 'FEASIBLE');
+  const [best] = r.candidates;
+  assert.deepEqual([best.building.segments.at(-1).n, best.area, best.worstWindow.minutes], [4.7, 706, 246]);
+  assert.equal(r.stats.feasibleCount, 1);
+  assert.equal(r.stats.legalCount, enumerate(preset(), { ...spec, minArea: 705 }).legal.length + 9);
+});
+
+test('侧退按东西两边分别细搜；南移含起点到首个整数的翻转，锁边仍生效', async () => {
+  const side = await solve(preset(), { ...spec, allowedActions: ['side_setback'], minDirectMinutes: 186, minArea: 741 });
+  assert.equal(side.status, 'FEASIBLE');
+  assert.ok(side.candidates.some(o => o.building.segments.at(-1).w === 5.8));
+  assert.ok(side.candidates.some(o => o.building.segments.at(-1).e === 5.9));
+  const move = { ...spec, allowedActions: ['shift_s'], lockedEdges: [], minDirectMinutes: 190, preference: 'minimal_change' };
+  const south = await solve(preset(), move);
+  assert.equal(south.candidates[0].building.z, 0.4);
+  assert.equal((await solve(preset(), { ...move, lockedEdges: ['S'] })).status, 'INFEASIBLE');
+});
+
+test('总可行性单独翻转也细搜，红线在相邻整数内时保留合法的末端', async () => {
+  const c = { ...spec, minArea: 695, preference: 'maximize_margin' };
+  const r = await solve(preset(), c);
+  assert.equal(r.candidates[0].building.segments.at(-1).n, 5.2);
+  const s = preset();
+  s.site.depth = 17.4;
+  const move = await solve(s, { ...spec, allowedActions: ['shift_s'], lockedEdges: [] });
+  assert.equal(move.candidates[0].building.z, 3.7);
+  assert.ok(move.candidates.every(o => validate({ ...s, b: o.building })));
+});
+
+test('基准场 240/680：保面积优先，整数北退 5 m 仍可选；证据整分命中', async () => {
   const s = preset(), r = await solve(s, spec, 7);
   assert.equal(r.sceneVersion, 7);
   assert.equal(r.status, 'FEASIBLE');
   assert.equal(r.baselineSummary.windows.length, 9);
   assert.equal(r.baselineSummary.worstWindow.minutes, 182);
-  const best = r.candidates[0];
+  assert.equal(r.candidates[0].area, 706);
+  const best = r.candidates.find(o => o.building.segments.at(-1).n === 5);
   assert.deepEqual([best.building.segments[1].n, best.area, best.savedAreaVsLowering], [5, 700, 100]);
   assert.deepEqual([best.areaDelta, best.areaRetentionPct, best.changedVolume], [-100, 87.5, 300]);
   assert.equal(best.worstWindow.windowId, 'N1-1F-W2');
@@ -93,8 +125,8 @@ test('240/760 无解：双边界；0.9 m 只退顶时 182 分、主因基座；�
   assert.deepEqual(r.candidates, []);
   const { bestWithinArea: keep, bestMeetingSun: sun } = r.infeasibleBoundary;
   assert.equal(keep.gapToSunTargetMinutes, 58);
-  assert.equal(sun.area, 700);
-  assert.equal(sun.gapToMinArea, 60);
+  assert.equal(sun.area, 706);
+  assert.equal(sun.gapToMinArea, 54);
   s.neighbors[0].refHeight = 0.9;
   const low = await solve(s, { ...spec, allowedActions: ['north_setback'] });
   const b = low.infeasibleBoundary;
@@ -119,7 +151,7 @@ test('B 起算，净损失按建前；临界余量、排除窗、已满足和稳
   const max = await solve(preset(), { ...spec, minArea: 0, preference: 'maximize_margin' });
   assert.ok(max.candidates[0].minSafetyMargin > 58);
   const min = await solve(preset(), { ...spec, minArea: 0, preference: 'minimal_change' });
-  assert.equal(min.candidates[0].changedVolume, 300);
+  assert.equal(min.candidates[0].changedVolume, 282);
   assert.deepEqual((await solve(s, c)).candidates, r.candidates);
 });
 

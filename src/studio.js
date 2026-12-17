@@ -282,7 +282,8 @@ function sync(rebuild = true) {
           ? '拖动楼体平移 · 滚轮缩放'
           : '拖动旋转 · 滚轮缩放 · 点选窗位或楼段';
   refreshClock();
-  $('.side-title strong').textContent = original ? '场景编辑 · 原 B 参数' : '场景编辑';
+  s.previewing = Boolean(original);
+  $('.side-title strong').textContent = original ? '原 B · 编辑即退出预览' : '场景编辑';
   editor.sync(original ? { ...s, scene: original.scene, selection: original.selection } : s);
   if (rebuild) timeline.sync(s);
   else timeline.tick(s);

@@ -71,7 +71,7 @@ async function decision(minArea) {
   verify(report.snapshotId === bound.snapshotId && report.sceneVersion === 0);
   if (minArea === 680) {
     const best = report.candidates[0];
-    verify(report.status === 'FEASIBLE' && best.area === 700 && best.worstWindow.minutes === 298 && best.building.segments.at(-1).n === 5);
+    verify(report.status === 'FEASIBLE' && best.area === 706 && best.worstWindow.minutes === 246 && best.building.segments.at(-1).n === 4.7);
     const selectedCandidateId = best.candidateId;
     const result = await check('ai/explain-comparison', { ...bound, selectedCandidateId });
     const { snapshotId: id, sceneVersion, ...reply } = result;
@@ -91,7 +91,7 @@ async function decision(minArea) {
   } else {
     const b = report.infeasibleBoundary;
     verify(report.status === 'INFEASIBLE' && report.stats.feasibleCount === 0 &&
-      b.bestWithinArea.gapToSunTargetMinutes === 58 && b.bestMeetingSun.area === 700 && b.bestMeetingSun.gapToMinArea === 60);
+      b.bestWithinArea.gapToSunTargetMinutes === 58 && b.bestMeetingSun.area === 706 && b.bestMeetingSun.gapToMinArea === 54);
     const result = await check('ai/negotiate-infeasible', bound);
     const { snapshotId: id, sceneVersion, ...reply } = result;
     verify(id === bound.snapshotId && sceneVersion === 0);

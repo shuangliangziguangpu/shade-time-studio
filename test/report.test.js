@@ -14,7 +14,10 @@ test('简报为离线单文件：整页打印样式、截图、逐窗结果、�
     assert.match(html, /data:image\/png;base64,AAAA/);
     assert.doesNotMatch(html, /<script|https?:\/\//i);
     assert.ok(html.includes(report.snapshotId) && html.includes('N1-1F-W2'));
-    if (key === 'B') assert.match(html, /面积上限.*700/);
+    assert.match(html, /<h1>概念体量窗点日照试算简报<\/h1>.*窗点累计直射 · 前期概念推敲，非报建满窗审查/);
+    assert.match(html, /满足设定条件 \d+ 组/);
+    assert.doesNotMatch(html, /无几何可行解|达标|面积上限|满足当前约束/);
+    if (key === 'B') assert.match(html, /本轮离散枚举未找到满足方案.*本轮候选最高面积.*706/);
     const [source, preview] = [...html.matchAll(/href="data:application\/json;charset=utf-8,([^"]+)"/g)].map(m => decodeURIComponent(m[1]));
     assert.deepEqual(deserialize(preview).b, candidate.building);
     const doc = await readDecision(source);
