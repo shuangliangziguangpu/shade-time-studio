@@ -1,0 +1,858 @@
+{
+  "startCommit": "58e23be6f8bdc7451dc8eb201a8452e4cf372263",
+  "keyless": true,
+  "environment": {
+    "platform": "Windows",
+    "node": "v26.14.0",
+    "python": "3.14.5",
+    "playwright": "1.65.2"
+  },
+  "transport": "Loopback studioServer() without loadEnv or model configuration. M2C mock replies, M2D delayed-body fixture, M2 archived comparison replay; never live AI.",
+  "channels": {
+    "msedge": "159.0.4402.55",
+    "chromium": "159.0.8154.6"
+  },
+  "offlineTests": {
+    "node": {
+      "command": "npm test",
+      "startedAtUtc": "2026-12-17T14:26:19.335Z",
+      "endedAtUtc": "2026-12-17T14:26:20.734Z",
+      "exitCode": 0, "passed": 99, "failed": 0, "skipped": 0, "cancelled": 0,
+      "earlierRun": "98/98 before adding the two-session screenshot replay check"
+    },
+    "python": {
+      "command": "python -m unittest test/test_browser_support.py",
+      "initial": { "exitCode": 1, "error": "ModuleNotFoundError: test.test_browser_support", "checksExecuted": 0 },
+      "diagnosis": "stdlib test package took precedence. Discovery ran 3/3 before and after making local test a package and supporting both imports.",
+      "startedAtUtc": "2026-12-17T14:26:19.381Z",
+      "endedAtUtc": "2026-12-17T14:26:20.287Z",
+      "exitCode": 0, "passed": 3, "failed": 0, "skipped": 0,
+      "note": "The fallback message is from a mocked missing-Edge check. Both actual channels below launched without fallback."
+    }
+  },
+  "sha256Lf": {
+    "initial": {
+      "test/browser_m15.py": "6a25d0165223bc80b9d9c92f39a82be261d99e7c4f7d04a14c2097e6add040a6",
+      "test/browser_m2c.py": "3d5ba4e75b1c2ec826794eb6ce6c0e86da33cb05143aa2f9313d5155ff1e47a5",
+      "test/browser_m2d.py": "6363ce9935eb25ba15c454bd379b905a89b53b3ee28e4e22792ab5b50edc29d5",
+      "test/browser_m2_replay.py": "7322c8c7216ae7b1d604f05071ddbe629d2fdff53768c4e3d80e12c8fe5d54ac"
+    },
+    "last": {
+      "test/browser_m15.py": "6a25d0165223bc80b9d9c92f39a82be261d99e7c4f7d04a14c2097e6add040a6",
+      "test/browser_m2c.py": "a14b41dbf7ea0041e328251f59bbc2cf08ef6d8d68520b466460203922aed1c5",
+      "test/browser_m2d.py": "3871a1490934d4b34d7321cba63e022ae1fb998603f0065b15c03aa91383e928",
+      "test/browser_m2_replay.py": "7322c8c7216ae7b1d604f05071ddbe629d2fdff53768c4e3d80e12c8fe5d54ac"
+    }
+  },
+  "initial": {
+    "scriptRuns": 8,
+    "passedScriptRuns": 6,
+    "unittestPassed": 29,
+    "unittestRun": 30,
+    "gridPassed": 4,
+    "gridRun": 8,
+    "gridChecksPassed": 80,
+    "gridChecksExpected": 88,
+    "gridAnchorJumps": 32,
+    "replayCompared": 2,
+    "replayOldNegotiationWithheld": 2
+  },
+  "latestPerScriptAndChannel": {
+    "scriptRuns": 8,
+    "passedScriptRuns": 8,
+    "unittestPassed": 30,
+    "unittestRun": 30,
+    "gridPassed": 8,
+    "gridRun": 8,
+    "gridChecksPassed": 88,
+    "gridChecksExpected": 88,
+    "gridAnchorJumps": 32,
+    "replayCompared": 2,
+    "replayOldNegotiationWithheld": 2
+  },
+  "diagnostics": {
+    "issue": "Chromium: after restore, the move handle can be visible before its projected position is rendered. The original pointer-down then misses it. M2C line 262; M2D stale() line 49.",
+    "scope": "Separate offline Chromium A/B probes at 1540×960; not matrix passes or provider calls. Coordinates are CSS pixels.",
+    "observations": [
+      {
+        "case": "m2c",
+        "waitTwoFrames": false,
+        "initialCenter": [311.5, 73.5],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": false,
+        "stale": false
+      },
+      {
+        "case": "m2c",
+        "waitTwoFrames": false,
+        "initialCenter": [311.5, 73.5],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": false,
+        "stale": false
+      },
+      {
+        "case": "m2c",
+        "waitTwoFrames": true,
+        "initialCenter": [621.9, 680.3],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": true,
+        "stale": true
+      },
+      {
+        "case": "m2c",
+        "waitTwoFrames": true,
+        "initialCenter": [621.9, 680.3],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": true,
+        "stale": true
+      },
+      {
+        "case": "m2d",
+        "waitTwoFrames": false,
+        "initialCenter": [311.5, 73.5],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": false,
+        "stale": false
+      },
+      {
+        "case": "m2d",
+        "waitTwoFrames": false,
+        "initialCenter": [621.9, 680.3],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": true,
+        "stale": true
+      },
+      {
+        "case": "m2d",
+        "waitTwoFrames": true,
+        "initialCenter": [621.9, 680.3],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": true,
+        "stale": true
+      },
+      {
+        "case": "m2d",
+        "waitTwoFrames": true,
+        "initialCenter": [621.9, 680.3],
+        "afterDownCenter": [621.9, 680.3],
+        "stillOverHandle": true,
+        "stale": true
+      }
+    ]
+  },
+  "runs": [
+    {
+      "attempt": 1,
+      "script": "test/browser_m15.py",
+      "requestedChannel": "msedge",
+      "startedAtUtc": "2026-12-17T14:07:12.085Z",
+      "aiConfigured": false,
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "endedAtUtc": "2026-12-17T14:07:19.366Z",
+      "exitCode": 0,
+      "viewport": [1440, 900],
+      "layoutSubtests": [
+        [1024, 900],
+        [1280, 900],
+        [1440, 900],
+        [1920, 900]
+      ],
+      "checks": [
+        "test_reselect_project_after_adding_second_neighbor",
+        "test_selects_fit_long_options_and_keep_one_arrow",
+        "test_small_scene_and_dense_window_badges",
+        "test_solar_clock_and_selected_window"
+      ],
+      "failures": [],
+      "failureLines": [],
+      "testsRun": 4,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m15.py",
+      "requestedChannel": "chromium",
+      "startedAtUtc": "2026-12-17T14:07:19.370Z",
+      "aiConfigured": false,
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "endedAtUtc": "2026-12-17T14:07:30.955Z",
+      "exitCode": 0,
+      "viewport": [1440, 900],
+      "layoutSubtests": [
+        [1024, 900],
+        [1280, 900],
+        [1440, 900],
+        [1920, 900]
+      ],
+      "checks": [
+        "test_reselect_project_after_adding_second_neighbor",
+        "test_selects_fit_long_options_and_keep_one_arrow",
+        "test_small_scene_and_dense_window_badges",
+        "test_solar_clock_and_selected_window"
+      ],
+      "failures": [],
+      "failureLines": [],
+      "testsRun": 4,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "msedge",
+      "startedAtUtc": "2026-12-17T14:07:30.957Z",
+      "aiConfigured": false,
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "endedAtUtc": "2026-12-17T14:07:44.578Z",
+      "exitCode": 0,
+      "viewport": [1540, 960],
+      "layoutSubtests": [
+        [1024, 768],
+        [1024, 800],
+        [1280, 800],
+        [1440, 800],
+        [1920, 800],
+        [1280, 720],
+        [1280, 960],
+        [1024, 900],
+        [1051, 900],
+        [1120, 900],
+        [1121, 900],
+        [1190, 900],
+        [1280, 900],
+        [1440, 900],
+        [1920, 900]
+      ],
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_evidence_and_drag",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [],
+      "failureLines": [],
+      "testsRun": 11,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "chromium",
+      "startedAtUtc": "2026-12-17T14:07:44.580Z",
+      "aiConfigured": false,
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "endedAtUtc": "2026-12-17T14:08:11.415Z",
+      "exitCode": 1,
+      "viewport": [1540, 960],
+      "layoutSubtests": [
+        [1024, 768],
+        [1024, 800],
+        [1280, 800],
+        [1440, 800],
+        [1920, 800],
+        [1280, 720],
+        [1280, 960],
+        [1024, 900],
+        [1051, 900],
+        [1120, 900],
+        [1121, 900],
+        [1190, 900],
+        [1280, 900],
+        [1440, 900],
+        [1920, 900]
+      ],
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [
+        "test_evidence_and_drag"
+      ],
+      "failureLines": [
+        262
+      ],
+      "testsRun": 11,
+      "passed": false
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "msedge",
+      "startedAtUtc": "2026-12-17T14:08:11.416Z",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "endedAtUtc": "2026-12-17T14:08:29.152Z",
+      "exitCode": 0,
+      "rows": [
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1024, 768],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 8]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1280, 800],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1440, 900],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1920, 1080],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "chromium",
+      "startedAtUtc": "2026-12-17T14:08:29.159Z",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "endedAtUtc": "2026-12-17T14:09:11.724Z",
+      "exitCode": 1,
+      "rows": [
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1024, 768],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height"
+          ],
+          "errors": [
+            "AssertionError at test line 49"
+          ],
+          "anchorCount": 4,
+          "passed": false
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1280, 800],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height"
+          ],
+          "errors": [
+            "AssertionError at test line 49"
+          ],
+          "anchorCount": 4,
+          "passed": false
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1440, 900],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height"
+          ],
+          "errors": [
+            "AssertionError at test line 49"
+          ],
+          "anchorCount": 4,
+          "passed": false
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1920, 1080],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height"
+          ],
+          "errors": [
+            "AssertionError at test line 49"
+          ],
+          "anchorCount": 4,
+          "passed": false
+        }
+      ],
+      "passed": false
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2_replay.py",
+      "requestedChannel": "msedge",
+      "startedAtUtc": "2026-12-17T14:09:11.731Z",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "endedAtUtc": "2026-12-17T14:09:15.541Z",
+      "exitCode": 0,
+      "viewport": [1540, 1080],
+      "comparison": [
+        "38f4cf898736739d"
+      ],
+      "negotiationWithheld": true,
+      "negotiation": [],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2_replay.py",
+      "requestedChannel": "chromium",
+      "startedAtUtc": "2026-12-17T14:09:15.542Z",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "endedAtUtc": "2026-12-17T14:09:20.439Z",
+      "exitCode": 0,
+      "viewport": [1540, 1080],
+      "comparison": [
+        "38f4cf898736739d"
+      ],
+      "negotiationWithheld": true,
+      "negotiation": [],
+      "passed": true
+    },
+    {
+      "attempt": 2,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "msedge",
+      "startedAtUtc": "2026-12-17T14:13:22.011Z",
+      "aiConfigured": false,
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "endedAtUtc": "2026-12-17T14:13:36.380Z",
+      "exitCode": 0,
+      "viewport": [1540, 960],
+      "layoutSubtests": [
+        [1024, 768],
+        [1024, 800],
+        [1280, 800],
+        [1440, 800],
+        [1920, 800],
+        [1280, 720],
+        [1280, 960],
+        [1024, 900],
+        [1051, 900],
+        [1120, 900],
+        [1121, 900],
+        [1190, 900],
+        [1280, 900],
+        [1440, 900],
+        [1920, 900]
+      ],
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_evidence_and_drag",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [],
+      "failureLines": [],
+      "testsRun": 11,
+      "passed": true
+    },
+    {
+      "attempt": 2,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "chromium",
+      "startedAtUtc": "2026-12-17T14:13:36.383Z",
+      "aiConfigured": false,
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "endedAtUtc": "2026-12-17T14:13:59.542Z",
+      "exitCode": 0,
+      "viewport": [1540, 960],
+      "layoutSubtests": [
+        [1024, 768],
+        [1024, 800],
+        [1280, 800],
+        [1440, 800],
+        [1920, 800],
+        [1280, 720],
+        [1280, 960],
+        [1024, 900],
+        [1051, 900],
+        [1120, 900],
+        [1121, 900],
+        [1190, 900],
+        [1280, 900],
+        [1440, 900],
+        [1920, 900]
+      ],
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_evidence_and_drag",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [],
+      "failureLines": [],
+      "testsRun": 11,
+      "passed": true
+    },
+    {
+      "attempt": 2,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "msedge",
+      "startedAtUtc": "2026-12-17T14:13:59.544Z",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "endedAtUtc": "2026-12-17T14:14:17.380Z",
+      "exitCode": 0,
+      "rows": [
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1024, 768],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 8]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1280, 800],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1440, 900],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [1920, 1080],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 2,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "chromium",
+      "startedAtUtc": "2026-12-17T14:14:17.388Z",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "endedAtUtc": "2026-12-17T14:14:48.688Z",
+      "exitCode": 0,
+      "rows": [
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1024, 768],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 8]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1280, 800],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1440, 900],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [1920, 1080],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [1, 6]
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    }
+  ]
+}

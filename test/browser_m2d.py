@@ -191,6 +191,7 @@ def race_flow(p, row, origin, shot):
     assert p.evaluate('pendingAI.signal.aborted')
     handle = p.locator('[data-handle=move]')
     expect(handle).to_be_visible()
+    settle(p)  # A visible handle can still be waiting for its projected position.
     box = handle.bounding_box()
     x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
     p.mouse.move(x, y)

@@ -43,9 +43,12 @@ class DecisionDrawer(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
+    def settle(self):
+        self.page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+
     def shot(self, name):
         p = self.page
-        p.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+        self.settle()
         self.assertTrue(p.evaluate('document.documentElement.scrollWidth <= innerWidth'))
         p.screenshot(path=self.out / (name + '.png'))
 
@@ -254,6 +257,7 @@ class DecisionDrawer(unittest.TestCase):
         self.shot('05-evidence')
         expect(p.locator('[data-handle]')).to_have_count(0)
         p.click('[data-do=restore]')
+        self.settle()  # Restored handles are projected on the next render frame.
         rect = p.locator('[data-handle=move]').bounding_box()
         mouse = p.mouse
         x, y = rect['x'] + rect['width']/2, rect['y'] + rect['height']/2

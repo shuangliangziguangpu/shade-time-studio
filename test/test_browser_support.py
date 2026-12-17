@@ -3,7 +3,10 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 from playwright.sync_api import Error
-from browser_support import launch_browser
+if __package__:
+    from .browser_support import launch_browser
+else:
+    from browser_support import launch_browser
 
 
 class BrowserSelection(unittest.TestCase):
