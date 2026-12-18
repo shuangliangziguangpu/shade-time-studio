@@ -20,6 +20,10 @@ const scope = (buildingId = 'N1', groundOnly = true) => ({ kind: 'protect_scope'
 const template = templateId => ({ kind: 'seed_template', templateId });
 const rejected = { code: 'AI_PROTOCOL_REJECTED', status: 502 };
 
+test('prepare 使用 json_object：系统提示必须明确要求 JSON，不能依赖用户口语带关键词', () => {
+  assert.match(prompts.prepare, /\bJSON\b/i);
+});
+
 for (const [name, intent, inputText = text, source = blank, extra] of [
   ['世界 x', { ...mass, x: 0 }], ['世界 z', { ...mass, project: { ...mass.project, z: 0 } }],
   ['纬度', { ...mass, site: { lat: 38 } }], ['经度', { ...mass, neighbors: [{ side: 'N', lon: 121 }] }],
