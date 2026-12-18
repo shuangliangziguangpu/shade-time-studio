@@ -28,11 +28,13 @@ const actionTerms = {
 const negative = /(?:禁止|严禁|不得|不允许|不可以|不能|不可|不准|不许|不要|拒绝|勿|不再|不(?=加|增|减|降|拆|保护))/;
 const buildRequest = /建(?:楼|造|设|模|1栋|1座)|搭建|(?:放置|布置).{0,12}楼|拟建楼|主楼|项目楼/;
 const floorChange = /(?:加(?:建|到|高|盖)?|增(?:加|高|至)?|减(?:少|到)?|降(?:低|到)?)(?:\d+)?(?:楼层|层)|拆(?:分|开)?顶(?:层|段)/;
+const sceneSubject = /^(?:拟建楼|主楼|邻楼|[东西南北](?:侧|边)?(?:邻楼|楼)|N[1-4](?!\d)|用地|红线|地块|场地|模板|场景|沙盘|保护范围|窗位|首层|顶层|层数|楼层|净距|间距|宽度?|面宽|进深|深度?|测点高|居中|靠[东西南北]|\d+(?:\.\d+)?(?:层|米|m\b))/i;
 const sideChars = { N: '北', S: '南', E: '东', W: '西' };
 const dimensionNames = { width: '宽(?:度)?|面宽', depth: '进深|纵深|深(?:度)?', floors: '层数|楼层数',
   gapMeters: '净间距|楼间距|间距|净距|相距|相隔|距离|间隔', refHeight: '测点(?:参考)?高(?:度)?|窗位参考点高|(?:窗位)?参考高(?:度)?|窗高' };
 const number = '([-+]?\\d+(?:\\.\\d+)?)';
-const metric = '(?:米|m(?![a-z0-9²]))?(?![\\d.米厘毫千平方层%㎡英尺])';
+const metric = '(?:米|m(?![a-z0-9²]))?(?![a-z\\d.米厘毫千平方层%㎡英尺])';
+const labeledMeasure = new RegExp(`(?:${Object.values(dimensionNames).join('|')})(?:为|是|设为|取|约|=|:)?${number}(?:米|m|层)?`, 'gi');
 
 function measurements(source) {
   const values = new Map();
@@ -73,6 +75,13 @@ function sections(source) {
 }
 
 function matchNumbers(group, actual, allowed, spans, prefix) {
+  let end = 0;
+  for (const match of group.matchAll(labeledMeasure)) {
+    const ownerEnd = match.index + Number(match[0].startsWith('楼间距'));
+    const owner = group.slice(end, ownerEnd).split(/[,;:。!?、|]|并且|希望|想要|要求|请|说|(?:旁边?|附近|边上)的?/).at(-1).replace(/的$/, '');
+    if (owner && !sceneSubject.test(owner) && !/(?:楼[AB]?|建筑|楼体B?|基底|\d+(?:栋|米|m|层))$/i.test(owner)) return false;
+    end = match.index + match[0].length;
+  }
   const found = measurements(group);
   for (const [key, values] of found) {
     if (!allowed.includes(key) || values.size !== 1 || !values.has(actual[key])) return false;
@@ -120,21 +129,51 @@ function calendarMatches(intent, source) {
   });
 }
 
-const designWords = /标准退台基准场|双邻楼紧凑插建场|老旧小区加建|校园双朝向场?|基准场|标准场|教学楼|综合楼|住宅楼|宿舍楼?|拟建建筑|建筑物|建筑|净间距|红线|空白|沙盘|模板|场景|用地|地块|场地|基底|拟建|主楼|项目|楼体|邻居|邻楼|双邻楼|楼栋|顶段|楼段|宽度|面宽|宽|进深|纵深|深度|深|层数|楼层|层|楼|栋|米|净距|间距|相距|距离|相隔|间隔|测点|窗位|参考点|参考|高度|窗|高|直射|日照|初始|预检|保护|范围|首层|底层|地面|全楼|全部|所有|整栋|居中|中心|中央|对齐|居住|城市|节气|日期|标准|双|[东西南北中]|[侧边面方端缘向]|[零〇一二两三四五六七八九十百]|[\d\s\p{P}×＊*=]/gu;
-const instructionWords = /请问|请帮我|帮我|我要|我想|我们|这次|这个|这栋|一栋|这座|现有|已有|当前|原有|现在|直接|仅仅|只允许|不允许|不可以|禁止|不能|不得|不要|还需要|另外|同时|并且|还要|还需|还得|一定|必须|务必|要求|希望|需要|优先|保留|预留|留出|绕开|避开|避让|兼顾|考虑|确保|选择|切换|切到|选用|载入|加载|开启|打开|起步|新建|创建|建造|生成|搭建|建设|加建|加盖|增加|减去|减少|降低|去掉|移除|拆分|分拆|拆开|放置|放在|布置|设置|设为|设在|位于|紧邻|沿着|保住|纳入|标为|使用|采用|替换|改成|改为|修改|调到|调整|定为|限定|改到|添加|以及|以外|[请我把将给对这该从到在的了为和与及并也且另还要有做建成放加增减降拆设选只仅按用开向靠贴沿取约是留先再以个整全]/g;
-const vocabulary = new RegExp([...Object.keys(cities), ...Object.keys(solarTerms),
-  'T[12]|N[1-4]|B|m(?=\\b|[\\u3400-\\u9fff])|x(?=\\d)|只能|顶层|最高层|老旧小区|建模',
-  designWords.source, instructionWords.source, '[里内上座距]'].join('|'), 'giu');
+const demandVerb = /(必须|务必|要求|保留|预留|留出|避开|绕开|避让|不得|禁止|确保|兼顾|还要|还需|还得|保护(?!范围))/;
+const avoidance = /^(?:避开|绕开|避让)$/;
+const compact = phrase => phrase.normalize('NFKC').replace(/\s/g, '');
+
+function demandObjectMapped(object, verb, quoted) {
+  const target = (object.replace(/^.*(?:旁边?|附近|边上|周围)(?:的)?/, '') || object).replace(/^[:“「]+|[”」]+$/g, '');
+  if (!target || quoted(target)) return true;
+  const nouns = target.split('的').filter(Boolean);
+  if (avoidance.test(verb) && !quoted(nouns.at(-1))) return false;
+  return nouns.every(noun => {
+    const subject = numberText(noun).replace(/^(?:当前|现有|原有|全部|所有|优先|纳入|给|把|将|对|仅|先|按)+/, '');
+    return !subject || quoted(noun) || sceneSubject.test(subject) || buildRequest.test(subject) || floorChange.test(subject) ||
+      Object.values(templateTerms).some(pattern => pattern.test(subject)) || Object.hasOwn(cities, subject) ||
+      Object.hasOwn(solarTerms, subject.replace(/日$/, '')) || (subject.endsWith('楼') && buildRequest.test(numberText(target)));
+  });
+}
+
+function demandsMapped(source, excerpts) {
+  const quoted = object => Boolean(object) && excerpts.some(phrase => phrase.includes(object));
+  for (const clause of source.split(/[,;。!?]|并且|另外|同时/)) {
+    const parts = clause.split(demandVerb);
+    for (let index = 1; index < parts.length; index += 2) {
+      const body = parts[index + 1] || (index === parts.length - 2 ? parts[0] : '');
+      if (!body.split(/、|以及|和|与|并|且/).every(object => demandObjectMapped(object, parts[index], quoted))) return false;
+    }
+  }
+  return true;
+}
 
 export function prepareSourceMatches(intent, scene, text, spans, unmapped, unsupported) {
-  for (const [word] of text.normalize('NFKC').matchAll(unsupported)) {
-    if (!unmapped.some(phrase => phrase.normalize('NFKC').toLowerCase().includes(word.toLowerCase()))) return false;
+  const original = compact(text), excerpts = unmapped.map(compact);
+  for (const [word] of original.matchAll(unsupported)) {
+    if (!excerpts.some(phrase => phrase.toLowerCase().includes(word.toLowerCase()))) return false;
   }
+  if (!demandsMapped(original, excerpts)) return false;
   let supported = text;
-  for (const phrase of [...unmapped].sort((left, right) => right.length - left.length)) supported = supported.replaceAll(phrase, '\u0000');
-  if (numberText(supported.replaceAll('\u0000', '，')).replace(vocabulary, '')) return false;
-  const source = numberText(supported.split(/[,，;；。!！?？、]|还要|并且|同时|(?=绕开|避开|预留|保留|考虑)/)
-    .filter(clause => !clause.includes('\u0000')).join(','));
+  for (const phrase of [...unmapped].sort((left, right) => right.length - left.length)) {
+    const boundary = demandVerb.exec(phrase.trimStart())?.index === 0 ? '，' : '';
+    supported = supported.replaceAll(phrase, boundary + '\u0000');
+  }
+  const source = numberText(supported.split(/[,，;；。!！?？、]|还要|并且|同时/).flatMap(clause => {
+    const parts = clause.split(/(?=绕开|避开|避让|预留|留出|保留|考虑)/);
+    const external = parts.findIndex(part => part.includes('\u0000'));
+    return external < 0 ? parts : parts.slice(0, external);
+  }).join(','));
   const clauses = numberText(text).split(/[,;。!？?]|但是|但|而是|只能/);
   const denied = clauses.flatMap(clause => clause.split(negative).slice(1));
   if (intent.kind === 'edit_action') {

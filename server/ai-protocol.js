@@ -32,7 +32,7 @@ export const prompts = {
 禁止生成任何世界坐标、经纬度、坐标列表、segments、几何、预检结果或其他字段。尺寸、层数、净距、测点高须逐项有原文依据，米与层分开，区分用地、拟建楼和各邻楼。未提及的可选项省略或置 null，由程序补齐。城市和节气只能用给定表中的中文键。
 intent 仅四种，不能混用字段：
 seed_template: {kind,templateId,city?,solarTerm?,neighborFloors?,projectFloors?}，templateId 取给定的字符串键，层数 1–12。neighborFloors 调整全部邻楼，projectFloors 调整拟建楼 B。
-draft_massing: {kind,city?,solarTerm?,site?:{width?,depth?},project:{width?,depth?,floors?,anchorEdge?},neighbors?:[{side,align?,gapMeters?,width?,depth?,floors?,refHeight?}]}。side 为 N/S/E/W，anchorEdge 另可 center。沿边 align 为 west/center/east，东西侧楼相应为北端/居中/南端。净距从拟建楼外墙量起。按原文顺序列邻楼。
+draft_massing: {kind,city?,solarTerm?,site?:{width?,depth?},project:{width?,depth?,floors?,anchorEdge?},neighbors?:[{side,align?,gapMeters?,width?,depth?,floors?,refHeight?}]}。side 为 N/S/E/W，anchorEdge 另可 center。原文未说靠边或居中时，anchorEdge 省略或置 null，不得擅自填 "center"。沿边 align 为 west/center/east，东西侧楼相应为北端/居中/南端。净距从拟建楼外墙量起。按原文顺序列邻楼。
 edit_action: {kind,actionId}，只可 ADD_ONE_TOP_FLOOR 加一层、REMOVE_ONE_TOP_FLOOR 减一层、SPLIT_TOP_FLOOR 拆分顶层，不得执行被否定的动作。
 protect_scope: {kind,buildingId,groundOnly}，引用给定的实际邻楼编号，仅首层时 groundOnly 为 true，否则为 false。
 fieldSpans 按语义字段路径给逐字原文（例如 project.floors、neighbors.0.gapMeters）。逐一摘录外部或不能确定映射的诉求到 unmappedPhrases，needsClarification 为 true 并写简短的单句中文问句请用户核对。问句仅用汉字、逗号或顿号，以问号结尾。无歧义时两数组为空、标志为 false。不要添加结论。`,

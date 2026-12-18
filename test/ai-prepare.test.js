@@ -59,6 +59,79 @@ for (const [name, intent, inputText = text, source = blank, extra] of [
   assert.throws(() => validatePrepareIntent(packet(intent, extra), source, inputText), rejected);
 });
 
+const harbin = { kind: 'draft_massing', city: '哈尔滨', solarTerm: '冬至',
+  project: { floors: 4, width: 22, depth: 11 }, neighbors: [{ side: 'N', floors: 5, gapMeters: 15 }] };
+const harbinText = '哈尔滨冬至日，建一栋4层22×11米楼，北侧邻楼5层间距15米';
+for (const [words, intent, scene] of [
+  ['住户说保护N1首层', scope(), standard],
+  ['帮我给拟建楼加一层看看影响', edit('ADD_ONE_TOP_FLOOR'), standard],
+  [harbinText, harbin, blank],
+  ['切换老旧小区加建看看效果', template('T1'), standard],
+]) test(`prepare 口语 · ${words}`, () => {
+  const draft = packet(intent);
+  assert.deepEqual(validatePrepareIntent(draft, scene, words), draft);
+});
+
+test('角色、节气日、建筑用途与试算目的可自由表述，数字和定位仍须有据', () => {
+  const intent = { kind: 'draft_massing', solarTerm: '大寒', project: { floors: 4, anchorEdge: null } };
+  for (const use of ['养老楼', '办公楼', '社区楼']) {
+    const words = `设计师想在大寒日建一栋4层${use}，试试效果`;
+    assert.deepEqual(validatePrepareIntent(packet(intent), blank, words).intent, intent);
+  }
+  for (const patch of [{ floors: 5 }, { width: 15 }, { width: 11, depth: 22 }, { anchorEdge: 'center' }]) {
+    assert.throws(() => validatePrepareIntent(packet({ ...harbin, project: { ...harbin.project, ...patch } }), blank, harbinText), rejected);
+  }
+});
+
+test('同一句中的未知外部需求须分别摘录，操作动词本身不能充当依据', () => {
+  const intent = edit('ADD_ONE_TOP_FLOOR');
+  const words = '帮我给拟建楼加一层，还要保留露天棋桌，必须绕开热力管井';
+  const clarify = { needsClarification: true, questions: ['是否暂时搁置外部要求？'] };
+  for (const unmappedPhrases of [[], ['露天棋桌'], ['热力管井'], ['保留', '绕开']]) {
+    assert.throws(() => validatePrepareIntent(packet(intent, { ...clarify, unmappedPhrases }), standard, words), rejected);
+  }
+  for (const unmappedPhrases of [['露天棋桌', '热力管井'], ['还要保留露天棋桌', '必须绕开热力管井']]) {
+    const draft = packet(intent, { ...clarify, unmappedPhrases });
+    assert.deepEqual(validatePrepareIntent(draft, standard, words), draft);
+  }
+  for (const demand of ['必须', '务必', '要求', '保留', '预留', '留出', '避开', '绕开', '避让', '不得', '禁止', '确保', '兼顾']) {
+    assert.throws(() => validatePrepareIntent(packet(intent), standard, `给拟建楼加一层并${demand}迁动露天棋桌`), rejected);
+  }
+  const both = '加一层，同时保留露天棋桌和热力管井';
+  assert.throws(() => validatePrepareIntent(packet(intent, { ...clarify, unmappedPhrases: ['露天棋桌'] }), standard, both), rejected);
+  for (const extra of ['还要保留拟建楼旁的露天棋桌', '必须保留宽18米的露天棋桌', '露天棋桌必须保留']) {
+    assert.throws(() => validatePrepareIntent(packet(intent), standard, `给拟建楼加一层，${extra}`), rejected);
+  }
+  for (const [sentence, excerpt] of [['给拟建楼加一层还要保留露天棋桌', '还要保留露天棋桌'],
+    ['给拟建楼加一层，住户要求优先避开热力管井', '热力管井']]) {
+    const draft = packet(intent, { ...clarify, unmappedPhrases: [excerpt] });
+    assert.deepEqual(validatePrepareIntent(draft, standard, sentence), draft);
+  }
+});
+
+test('建楼和保护的明确要求可映射，外部设施的宽度不能授权给拟建楼', () => {
+  const intent = { kind: 'draft_massing', project: { floors: 4 } };
+  const words = '设计师要求建一栋4层办公楼，还要保留宽18米的消防车道';
+  const clarify = { needsClarification: true, questions: ['是否暂时搁置外部要求？'], unmappedPhrases: ['宽18米的消防车道'] };
+  assert.deepEqual(validatePrepareIntent(packet(intent, clarify), blank, words).intent, intent);
+  assert.throws(() => validatePrepareIntent(packet({ ...intent, project: { floors: 4, width: 18 } }, clarify), blank, words), rejected);
+  assert.deepEqual(validatePrepareIntent(packet(scope()), standard, '住户要求保护N1首层').intent, scope());
+  assert.deepEqual(validatePrepareIntent(packet(scope()), standard, '把N1首层设为保护范围').intent, scope());
+  const width = packet({ kind: 'draft_massing', project: { width: 22 } });
+  for (const original of ['建一栋办公楼，拟建楼宽22cm', '建一栋办公楼，车棚宽22米']) {
+    assert.throws(() => validatePrepareIntent(width, blank, original), rejected);
+  }
+});
+
+test('加建一层示例可用于默认四层场景，显式不符的起始层数仍拒收', () => {
+  const draft = packet(edit('ADD_ONE_TOP_FLOOR'));
+  const { intent } = validatePrepareIntent(draft, standard, '给当前拟建楼加建一层。');
+  const { nextScene } = materializeIntent(standard, intent);
+  assert.deepEqual(nextScene.b.segments.map(part => part.floors), [3, 2]);
+  assert.deepEqual(standard.b.segments.map(part => part.floors), [3, 1]);
+  assert.throws(() => validatePrepareIntent(draft, standard, '给当前三层拟建楼加建一层。'), rejected);
+});
+
 test('已知与未入词表外部要求逐项摘录、明确澄清、单句中文问句', () => {
   const external = ['消防车道', '古树', '容积率', '造价', '热力管井'];
   const input = text + '还要保留消防车道、古树，考虑容积率和造价，绕开热力管井。';

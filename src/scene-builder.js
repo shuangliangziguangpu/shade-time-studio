@@ -6,7 +6,7 @@ import { fmt } from './ui.js';
 const byId = id => document.getElementById(id);
 const examples = {
   mass: '在大连大寒的空白沙盘建楼，拟建楼宽20米、深10米、三层，北侧邻楼间距12米。',
-  edit: '给当前三层拟建楼加建一层。', scope: '保护邻楼 N1 的首层窗位。',
+  edit: '给当前拟建楼加建一层。', scope: '保护邻楼 N1 的首层窗位。',
 };
 const numberField = (name, label, hint, min = 4, max = 200, step = 'any') =>
   `<label>${label}<input name="${name}" type="number" min="${min}" ${max == null ? '' : `max="${max}"`} step="${step}" placeholder="${hint}"></label>`;
