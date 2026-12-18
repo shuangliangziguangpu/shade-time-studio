@@ -3,7 +3,7 @@ import { OrbitControls } from '/lib/OrbitControls.js';
 import { partBoxes } from './engine/index.js';
 import { footprint } from './engine/scene.js';
 import { clear, buildPlate, buildModel, center } from './model.js';
-import { solarFan, mainRay } from './solar-view.js';
+import { solarFan, mainRay, sunOrb, sunPath } from './solar-view.js';
 import { changeField } from './editor.js';
 import { icon, fmt } from './ui.js';
 
@@ -33,6 +33,8 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   scene.fog = new T.FogExp2(0xf6f4ec, 0.0025);
   const plate = new T.Group(),
     model = new T.Group(),
+    sunTrack = new T.Group(),
+    orb = sunOrb(),
     fan = new T.Group(),
     instant = new T.Group();
   const sky = new T.HemisphereLight(0xfffef6, 0xe3e1d8, 1.78);
@@ -43,7 +45,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   sun.shadow.normalBias = 0.025;
   const rim = new T.DirectionalLight(0xecf5ff, 0.52);
   rim.position.set(8, 15, -25);
-  scene.add(plate, model, fan, instant, sky, sun, sun.target, rim);
+  scene.add(plate, model, sunTrack, orb.group, fan, instant, sky, sun, sun.target, rim);
   const caster = new T.Raycaster(),
     pointer = new T.Vector2();
   const needle = document.querySelector('#needle'),
@@ -55,15 +57,18 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     picks = [],
     drag = null,
     pending = 0,
+    flight = 0,
     down = null,
     span = 1,
     space = 1,
+    radius = 28,
     unit = 1;
   let width = 1,
     height = 1,
     auto = true,
     hoveredWindow = null,
     oldPlate = '',
+    oldTrack = '',
     oldComposition = '',
     oldView = '';
   const tagList = [];
@@ -112,6 +117,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     }
     const dense = s.result.windows.length > 9;
     for (const t of tagList) {
+      if (t.layer === 'sun' && (!sunTrack.visible || (s.fan && s.win))) {
+        t.el.style.visibility = 'hidden';
+        continue;
+      }
       const v = screen(t.point);
       let x = v.x + (t.dx || 0), y = v.y + (t.dy || 0);
       if (!t.width) {
@@ -182,6 +191,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   }
   function frameScene() {
     if (!s) return;
+    cancelAnimationFrame(flight);
     const box = targetBounds(),
       dims = box.getSize(new V()),
       center = box.getCenter(new V());
@@ -217,7 +227,6 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     );
     distance = Math.max(distance, 15);
     span = projection ? Math.max(dims.z / w, dims.y / h) : 2 * distance * t;
-    space = Math.max(40, dims.length() * 1.2);
     if (!camera || !!camera.isOrthographicCamera !== projection) {
       control?.dispose();
       camera = projection
@@ -229,6 +238,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       control.maxDistance = 4800;
       control.addEventListener('change', queue);
       control.addEventListener('start', () => {
+        cancelAnimationFrame(flight);
         auto = false;
       });
     }
@@ -249,16 +259,68 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     control.update();
     camera.updateMatrixWorld();
     scene.fog.density = 0.19 / distance;
-    sun.target.position.copy(center);
-    sun.shadow.camera.left = sun.shadow.camera.bottom = -space;
-    sun.shadow.camera.top = sun.shadow.camera.right = space;
-    sun.shadow.camera.far = space * 6;
-    sun.shadow.camera.updateProjectionMatrix();
     auto = true;
     oldView = s.view;
     queue();
   }
+  // Only the explicit whole-day command includes graphical aids in the camera fit.
+  function frameSun() {
+    cancelAnimationFrame(flight);
+    auto = false;
+    const box = targetBounds(), target = box.getCenter(new V());
+    const start = control.target.clone(), from = camera.position.clone().sub(start);
+    const eye = s.view === 'plan' ? from.clone().normalize() : new V(0.58, 0.66, s.scene.lat < 0 ? 1 : -1).normalize();
+    const right = top.clone().cross(eye).normalize(), up = eye.clone().cross(right);
+    const panel = document.querySelector('#evidence');
+    const reserve = panel.offsetWidth ? Math.min(width * 0.4, panel.offsetWidth + 22) : 0;
+    const tools = document.querySelector('#views');
+    const head = tools.offsetTop + tools.offsetHeight + 12, foot = 35;
+    const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+    const w = Math.max(0.1, (width - reserve - 40) / height) * tan;
+    const h = Math.max(0.1, (height - head - foot) / height) * tan;
+    // Fit the arc and ring themselves. A 3D bounding box wastes much of the
+    // viewport on empty corners, particularly in a low oblique view.
+    const fit = new T.Box2();
+    function include(p) {
+      p.sub(target);
+      const x = p.dot(right), y = p.dot(up), z = p.dot(eye);
+      fit.min.x = Math.min(fit.min.x, x - w * z);
+      fit.max.x = Math.max(fit.max.x, x + w * z);
+      fit.min.y = Math.min(fit.min.y, y - h * z);
+      fit.max.y = Math.max(fit.max.y, y + h * z);
+    }
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) include(new V(x, y, z));
+    sunTrack.traverse(obj => {
+      if (!obj.isLineSegments) return;
+      const points = obj.geometry.attributes.position;
+      for (let i = 0; i < points.count; i++) include(new V().fromBufferAttribute(points, i));
+    });
+    const mid = fit.getCenter(new T.Vector2()), size = fit.getSize(new T.Vector2());
+    target.addScaledVector(right, mid.x).addScaledVector(up, mid.y);
+    const distance = 0.54 * Math.max(size.x / w, size.y / h);
+    const a = new T.Spherical().setFromVector3(from), b = new T.Spherical().setFromVector3(eye);
+    const turn = Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta));
+    const ox = camera.view?.enabled ? camera.view.offsetX : 0;
+    const oy = camera.view?.enabled ? camera.view.offsetY : 0;
+    const now = performance.now();
+    function animate(time) {
+      const t = T.MathUtils.smoothstep(time - now, 0, 450);
+      control.target.lerpVectors(start, target, t);
+      camera.position.setFromSphericalCoords(T.MathUtils.lerp(a.radius, distance, t),
+        T.MathUtils.lerp(a.phi, b.phi, t), a.theta + t * turn).add(control.target);
+      camera.setViewOffset(width, height, T.MathUtils.lerp(ox, reserve / 2, t),
+        T.MathUtils.lerp(oy, (foot - head) / 2, t), width, height);
+      scene.fog.density = 0.19 / camera.position.distanceTo(control.target);
+      control.update();
+      queue();
+      if (t < 1) flight = requestAnimationFrame(animate);
+    }
+    flight = requestAnimationFrame(animate);
+  }
   function resize() {
+    cancelAnimationFrame(flight);
     width = Math.max(1, canvas.clientWidth);
     height = Math.max(1, canvas.clientHeight);
     renderer.setSize(width, height, false);
@@ -484,9 +546,31 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     const v = s.ray.direction;
     sun.intensity = s.ray.altitude > 0 ? 1.82 : 0;
     sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
-    mainRay(instant, s, objects, addTag('instant'));
+    orb.update(s, radius);
+    mainRay(instant, s, objects, addTag('instant'), radius);
     sortLabels();
     queue();
+  }
+  function syncSun() {
+    // Edits can change the physical extent without resetting the user's camera.
+    const bounds = targetBounds();
+    space = Math.max(40, bounds.getSize(new V()).length() * 1.2);
+    bounds.getCenter(sun.target.position);
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -space;
+    sun.shadow.camera.top = sun.shadow.camera.right = space;
+    sun.shadow.camera.far = space * 6;
+    sun.shadow.camera.updateProjectionMatrix();
+    radius = T.MathUtils.clamp(space * 0.6, 28, 140);
+    const { date, lat, lon, timeMode, start, end } = s.scene;
+    const key = JSON.stringify([date, lat, lon, timeMode, start, end,
+      s.winId, s.win?.x, s.win?.y, s.win?.z, radius]);
+    sunTrack.visible = s.sunpath && s.view !== 'section';
+    if (key === oldTrack) return;
+    cancelAnimationFrame(flight);
+    clear(sunTrack);
+    removeTags('sun');
+    sunPath(sunTrack, s, addTag('sun'), radius);
+    oldTrack = key;
   }
   function sync(state) {
     s = state;
@@ -511,7 +595,8 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     removeTags('fan');
     picks = [];
     objects = buildModel(model, s, pick, addTag('model'));
-    solarFan(fan, s, addTag('fan'));
+    syncSun();
+    solarFan(fan, s, addTag('fan'), radius);
     handles();
     tick(s);
   }
@@ -521,6 +606,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     tick(s);
   }
   function focus(w) {
+    cancelAnimationFrame(flight);
     const target = new V(w.x, w.y, w.z);
     const offset = camera.position.clone().sub(control.target).normalize();
     if (s.view === 'oblique')
@@ -546,5 +632,5 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       queue();
     }
   }
-  return { sync, tick, reset, focus, capture };
+  return { sync, tick, reset, focus, frameSun, capture };
 }

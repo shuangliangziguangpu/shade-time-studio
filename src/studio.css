@@ -311,6 +311,7 @@ select option { white-space: nowrap }
 #stage {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   overflow: hidden;
   background: linear-gradient(#f5f2eb, #eae5da);
 }
@@ -373,11 +374,11 @@ select option { white-space: nowrap }
   background: var(--green);
   color: #fff;
 }
-.tools #fan[aria-pressed='true'] {
+.tools :is(#fan, #sunpath)[aria-pressed='true'] {
   background: #fffdf6;
   color: var(--ink);
 }
-#fan[aria-pressed='true'] svg {
+:is(#fan, #sunpath)[aria-pressed='true'] svg {
   color: #be790c;
 }
 .tools i svg {
@@ -387,6 +388,20 @@ select option { white-space: nowrap }
 #reset {
   padding: 0;
   width: 36px;
+}
+@container (max-width: 810px) {
+  #stage .tools button:not(#reset) {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  #stage .tools button:not(#reset) i { display: none }
+}
+@container (max-width: 545px) {
+  #stage .tools, #stage .segmented { gap: 2px }
+  #stage .tools button:not(#reset) { padding-inline: 3px }
+  #stage #sunframe span { display: none }
+  #stage .tools #sunframe:not(#reset) i { display: flex }
+  #stage #sunframe, #stage #reset { width: 30px }
 }
 #evidence {
   position: absolute;
@@ -859,7 +874,8 @@ footer {
 .measurement,
 .gizmo,
 .badge,
-.tlabel {
+.tlabel,
+.sun-tlabel {
   border-radius: 5px;
   padding: 4px 7px;
   box-shadow: 0 1px 3px #4a48291a;
@@ -904,7 +920,8 @@ footer {
 .badge.same {
   background: #52635e;
 }
-.tlabel {
+.tlabel,
+.sun-tlabel {
   font-size: 10px;
   padding: 1px 3px;
   border: none;

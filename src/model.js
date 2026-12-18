@@ -13,10 +13,22 @@ const clay = new T.MeshStandardMaterial({ roughness: 0.94 });
 const glazing = new T.MeshStandardMaterial({ roughness: 0.24, metalness: 0.18 });
 const flat = new T.MeshBasicMaterial({ toneMapped: false });
 const shared = new Set([unit, frame, ball, clay, glazing, flat]);
+// Module-lifetime maps survive every edit, including disposal of their users.
+export function sharedCanvasTexture(size, draw) {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  draw(canvas.getContext('2d'), size);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  shared.add(map);
+  return map;
+}
 export function clear(group) {
   group.traverse((x) => {
     if (x.isInstancedMesh) x.dispose();
-    if (x.geometry && !shared.has(x.geometry)) x.geometry.dispose();
+    if (x.geometry && !x.isSprite && !shared.has(x.geometry)) x.geometry.dispose();
+    if (x.material?.map && !shared.has(x.material.map)) x.material.map.dispose();
     if (x.material && !shared.has(x.material)) x.material.dispose();
   });
   group.clear();

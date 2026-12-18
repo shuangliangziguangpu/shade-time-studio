@@ -11,7 +11,7 @@ import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed, sensitivityL
 const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
 all('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
-const s = { sceneVersion: 0, view: 'oblique', mode: 'overlay', shown: 'b', fan: true, minute: 720 };
+const s = { sceneVersion: 0, view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720 };
 let hover = null,
   noticeTimer;
 function notify(message, error = true) {
@@ -272,6 +272,8 @@ function sync(rebuild = true) {
   buttonState('view', s.view);
   $('#fan').setAttribute('aria-pressed', s.fan);
   $('#fan').disabled = !s.win;
+  $('#sunpath').setAttribute('aria-pressed', s.sunpath);
+  $('#sunpath').disabled = s.view === 'section';
   const empty = !scene.b && !scene.neighbors.length;
   $('#blank').hidden = !empty;
   if (empty)
@@ -310,6 +312,7 @@ function load(scene) {
     mode: 'overlay',
     view: 'oblique',
     fan: true,
+    sunpath: true,
     coarse: false,
     changed: JSON.stringify(scene.a) !== JSON.stringify(scene.b),
   });
@@ -351,6 +354,18 @@ $('#restore').onclick = () => {
 $('#fan').onclick = () => {
   s.fan = !s.fan;
   sync(false);
+};
+$('#sunpath').onclick = () => {
+  s.sunpath = !s.sunpath;
+  sync(false);
+};
+$('#sunframe').onclick = () => {
+  if (!s.sunpath || s.view === 'section') {
+    s.sunpath = true;
+    if (s.view === 'section') s.view = 'oblique';
+    sync(false);
+  }
+  view.frameSun();
 };
 $('#minimize').onclick = () => {
   const folded = $('#evidence').classList.toggle('folded');
