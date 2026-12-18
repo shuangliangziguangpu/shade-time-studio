@@ -3,19 +3,21 @@ import { partBoxes } from './engine/index.js';
 import { footprint } from './engine/scene.js';
 import { diffBoxes } from './engine/diff.js';
 import { flag, fmt, signed } from './ui.js';
+import { bayGrid, plainGrid, windowSize } from './facade-layout.js';
 
 const V = T.Vector3;
 const unit = new T.BoxGeometry(1, 1, 1),
   frame = new T.EdgesGeometry(unit),
   ball = new T.SphereGeometry(1, 14, 10);
-const shared = new Set([unit, frame, ball]);
 const clay = new T.MeshStandardMaterial({ roughness: 0.94 });
-const flat = new T.MeshBasicMaterial();
+const glazing = new T.MeshStandardMaterial({ roughness: 0.24, metalness: 0.18 });
+const flat = new T.MeshBasicMaterial({ toneMapped: false });
+const shared = new Set([unit, frame, ball, clay, glazing, flat]);
 export function clear(group) {
   group.traverse((x) => {
     if (x.isInstancedMesh) x.dispose();
     if (x.geometry && !shared.has(x.geometry)) x.geometry.dispose();
-    if (x.material && x.material !== clay && x.material !== flat) x.material.dispose();
+    if (x.material && !shared.has(x.material)) x.material.dispose();
   });
   group.clear();
 }
@@ -57,14 +59,14 @@ export function center(b) {
 export function outline(group, b, color, dash = 0, alpha = 1) {
   const pts = [],
     vertices = frame.getAttribute('position'),
-    scale = new V(...extent(b)).addScalar(0.025),
+    scale = new V(...extent(b)).add(new V(0.025, 0, 0.025)),
     p = center(b);
   for (let i = 0; i < vertices.count; i++)
     pts.push(new V().fromBufferAttribute(vertices, i).multiply(scale).add(p));
   return lines(group, pts, color, alpha, dash);
 }
 // All façade details are visual-only. Batching them keeps the model cheap to redraw while editing.
-function batch(group, material) {
+function batch(group, material, partId) {
   const instances = [];
   const box = (x, y, z, w, h, d, color) => instances.push([x, y, z, w, h, d, color]);
   box.flush = () => {
@@ -72,7 +74,9 @@ function batch(group, material) {
     const mesh = new T.InstancedMesh(unit, material, instances.length),
       m = new T.Matrix4(),
       c = new T.Color();
-    mesh.receiveShadow = material === clay;
+    mesh.userData.partId = partId;
+    mesh.castShadow = false;
+    mesh.receiveShadow = material === clay || material === glazing;
     instances.forEach(([x, y, z, w, h, d, color], i) => {
       mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, z));
       mesh.setColorAt(i, c.set(color));
@@ -123,48 +127,56 @@ export function buildPlate(group, scene) {
 }
 
 export const normal = { S: new V(0, 0, 1), N: new V(0, 0, -1), E: new V(1, 0, 0), W: new V(-1, 0, 0) };
-function facade(add, b, project, activeFace) {
-  const [w, h, d] = extent(b),
-    { x, z } = center(b);
-  const stone = project ? 0xd2d9cf : 0xfffcf4,
-    sill = project ? 0xe3e4da : 0xfffcf6;
-  // Slim slab reveals, roof coping, mullions and recessed strips on the non-measured faces.
-  for (let f = 0; f < b.floors; f++) {
-    const y = b.minY + f * 3;
-    add(x, y + 0.13, z, w + 0.115, 0.2, d + 0.115, sill);
-    for (const face of ['W', 'E', 'N', 'S']) {
-      if (face === activeFace) continue;
-      const alongZ = ['W', 'E'].includes(face),
-        len = alongZ ? d : w,
-        sign = ['N', 'W'].includes(face) ? -1 : 1;
-      const side = (t, y, off, span, height, depth, color) =>
-        alongZ
-          ? add(x + sign * (w / 2 + off), y, z + t, depth, height, span, color)
-          : add(x + t, y, z + sign * (d / 2 + off), span, height, depth, color);
-      const count = Math.max(1, Math.min(18, Math.round((len - 1) / (project ? 3.3 : 3.9))));
-      const pitch = (len - 0.95) / count;
-      for (let j = 0; j < count; j++) {
-        const mid = (j - (count - 1) / 2) * pitch,
-          width = pitch * (project ? 0.84 : 0.64);
-        side(mid, y + 1.61, 0.022, width, 1.52, 0.048, project ? 0x768e88 : 0xb9c0b9);
-        side(mid, y + 1.48, 0.056, width - 0.14, 1.15, 0.035, project ? 0x9fb3ac : 0xcfd4cd);
-        side(mid + 0.13, y + 1.61, 0.078, 0.064, 1.54, 0.044, stone);
-        side(mid, y + 0.82, 0.094, width + 0.14, 0.095, 0.18, sill);
+// Only the glazing receives the state tint. The thin, unlit frame stays legible in shade.
+function opening(pane, add, glass, w, project, tint) {
+  const frame = project ? 0xd5ded9 : 0xede8db;
+  const mix = (base) => tint ? new T.Color(base).lerp(new T.Color(tint), 0.27) : base;
+  const slim = w < 1.05;
+  pane(add, 0, 0, 0.018, w + 0.08, 1.96, 0.04, frame);
+  pane(glass, 0, 0, 0.046, w, 1.86, 0.022, mix(project ? 0x486766 : 0x637380));
+  pane(glass, 0, -0.12, 0.065, w - 0.08, 1.44, 0.022, mix(project ? 0x829f9e : 0x9caeb6));
+  if (!slim) {
+    pane(add, 0, 0.61, 0.081, w, 0.05, 0.026, frame);
+    for (const k of w > 2.3 ? [-0.23, 0.23] : [0])
+      pane(add, k * w, 0, 0.083, 0.06, 1.87, 0.038, frame);
+  }
+  pane(add, 0, -1, 0.072, w + (slim ? 0.08 : 0.16), 0.085, 0.144, project ? 0xe1e5db : 0xfff9ed);
+}
+
+function facade(add, glass, b) {
+  const [w, , d] = extent(b), { x, z } = center(b);
+  const n = b.neighbor, project = !n;
+  const sill = project ? 0xe3e4da : 0xfffcf6;
+  let measured;
+  for (const [face, dir] of Object.entries(normal)) {
+    const alongZ = dir.x !== 0, len = alongZ ? d : w;
+    const active = face === n?.face;
+    const grid = active ? bayGrid(len, n.columns) : plainGrid(len, project ? 3.3 : 3.6);
+    if (active) measured = windowSize(grid);
+    const side = (fn, t, y, off, span, height, depth, color) =>
+      alongZ
+        ? fn(x + dir.x * (w / 2 + off), y, z + t, depth, height, span, color)
+        : fn(x + t, y, z + dir.z * (d / 2 + off), span, height, depth, color);
+    const width = active ? measured.width : Math.min(3.1, grid.pitch * (project ? 0.82 : 0.71));
+    for (let floor = 1; floor <= b.floors; floor++) {
+      const y = b.minY + (floor - 0.5) * 3;
+      for (const bay of grid.bays) {
+        if (bay.measured && floor >= n.fromFloor && floor <= n.toFloor) continue;
+        const pane = (fn, dx, dy, ...args) => side(fn, bay.mid + dx, y + dy, ...args);
+        opening(pane, add, glass, width, project);
       }
     }
   }
+  for (let f = 0; f < b.floors; f++)
+    add(x, b.minY + f * 3 + 0.13, z, w + 0.115, 0.2, d + 0.115, sill);
   add(x, b.maxY - 0.14, z, w + 0.13, 0.19, d + 0.13, sill);
-  add(x, b.maxY + 0.014, z, w - 0.44, 0.024, d - 0.44, project ? 0xcad5cb : 0xe7e6dd);
-  for (const s of [-1, 1]) {
-    add(x + (s * (w - 0.12)) / 2, b.maxY + 0.025, z, 0.14, 0.06, d, sill);
-    add(x, b.maxY + 0.025, z + (s * (d - 0.12)) / 2, w, 0.06, 0.14, sill);
-  }
+  return measured;
 }
-function windowGlyph(s, win, neighbor, add, paint, pick, tag, maxChange) {
+
+function windowGlyph(s, win, size, add, glass, paint, pick, tag, maxChange) {
   const side = ['W', 'E'].includes(win.face),
     n = normal[win.face];
-  const w = Math.min(3.65, ((side ? neighbor.depth : neighbor.width) / neighbor.columns) * 0.76),
-    y = (win.floor - 0.5) * 3;
+  const { width: w, pickWidth } = size, y = (win.floor - 0.5) * 3;
   const local = (t, dy, d) =>
     new V(win.x + n.x * d + (side ? 0 : t), y + dy, win.z + n.z * d + (side ? t : 0));
   function pane(fn, dx, dy, offset, width, height, depth, color) {
@@ -176,19 +188,22 @@ function windowGlyph(s, win, neighbor, add, paint, pick, tag, maxChange) {
   const a = s.result.a[win.id].minutes,
     minutes = s.result[s.shown][win.id].minutes;
   const fraction = minutes / Math.max(1, s.result.before[win.id].minutes);
-  pane(paint, 0, 0, 0.042, w + 0.16, 2.1, 0.08, selected ? 0x154c3a : 0x8f988a);
-  pane(paint, 0, 0, 0.09, w, 1.9, 0.05, color);
-  pane(add, 0, -1.02, 0.12, w + 0.16, 0.095, 0.22, 0xfbf9ef);
-  for (const d of [-1, 1]) pane(add, (d * w) / 4, 0, 0.14, 0.055, 1.91, 0.064, 0xfbf7e9);
-  pane(paint, 0, -0.81, 0.187, w, 0.24, 0.02, 0x5b665b);
+  opening(pane, add, glass, w, false, color);
+  const ring = Math.min(0.11, w * 0.12);
+  for (const sign of [-1, 1]) {
+    pane(paint, sign * (w - ring) / 2, 0, 0.107, ring, 1.92, 0.024, color);
+    pane(paint, 0, sign * (1.92 - ring) / 2, 0.107, w - 2 * ring, ring, 0.024, color);
+  }
+  const bar = w - ring * 2;
+  pane(paint, 0, -0.75, 0.11, bar, 0.18, 0.024, 0x495755);
   if (fraction > 0 && !win.excluded)
-    pane(paint, ((fraction - 1) * w) / 2, -0.81, 0.203, w * fraction, 0.16, 0.023, 0xffda71);
-  const mid = local(0, 0, 0.155);
-  pick(mid, side ? 0.34 : w + 0.22, 2.18, side ? w + 0.22 : 0.34, { window: win });
+    pane(paint, ((fraction - 1) * bar) / 2, -0.75, 0.13, bar * fraction, 0.11, 0.012, 0xe2b552);
+  pick(local(0, 0, 0.075), side ? 0.16 : pickWidth, 2.18, side ? pickWidth : 0.16, { window: win });
   if (selected) {
-    for (const d of [-1, 1]) {
-      pane(paint, (w / 2) * d, 0, 0.24, 0.13, 2.15, 0.08, 0x07593e);
-      pane(paint, 0, d * 1.03, 0.24, w + 0.18, 0.13, 0.08, 0x07593e);
+    const border = Math.min(0.13, (pickWidth - w) / 2);
+    for (const sign of [-1, 1]) {
+      pane(paint, sign * (w + border) / 2, 0, 0.13, border, 2.16, 0.032, 0x07593e);
+      pane(paint, 0, sign * 1.02, 0.13, w, 0.12, 0.032, 0x07593e);
     }
   }
   if (s.changed && s.overlay && !win.excluded && (minutes !== a || selected)) {
@@ -206,8 +221,6 @@ export function buildModel(group, s, pick, tag) {
   const { scene } = s,
     building = scene[s.shown],
     parts = partBoxes(building);
-  const add = batch(group, clay),
-    paint = batch(group, flat);
   const maxChange = s.changed && s.overlay ? s.result.windows.reduce((largest, win) => {
     if (win.excluded) return largest;
     return Math.max(largest, Math.abs(s.result.b[win.id].minutes - s.result.a[win.id].minutes));
@@ -231,16 +244,19 @@ export function buildModel(group, s, pick, tag) {
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
     pick(pos, w, h, d, { part: b.id });
-    facade(add, b, !n, n?.face);
+    const add = batch(group, clay, b.id), glass = batch(group, glazing, b.id),
+      paint = batch(group, flat, b.id);
+    const size = facade(add, glass, b);
     outline(group, b, n ? 0x776f5c : 0x53685e, 0, 0.33);
     if (n) {
       tag(new V(pos.x, b.maxY + 1.4, pos.z), `邻楼 ${n.id} · ${n.floors}F`, 'caption', { priority: 4 });
       for (const win of s.result.windows)
-        if (win.buildingId === n.id) windowGlyph(s, win, n, add, paint, pick, tag, maxChange);
+        if (win.buildingId === n.id) windowGlyph(s, win, size, add, glass, paint, pick, tag, maxChange);
     }
+    add.flush();
+    glass.flush();
+    paint.flush();
   }
-  add.flush();
-  paint.flush();
   if (building) {
     const p = parts.at(-1),
       mid = center(p);
