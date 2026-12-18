@@ -53,7 +53,7 @@ const view = createViewport($('#world'), $('#tags'), {
     editor.reveal(id);
   },
 });
-let original = null;
+let original = null, focusedPreview = false;
 const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: history.version });
 const drawer = createDecisionDrawer({
   source, preview, restore: restorePreview,
@@ -74,7 +74,7 @@ const drawer = createDecisionDrawer({
 
 // The view may borrow a candidate, but edits, requests and project saves all
 // start from the committed scene. The editor never borrows preview values.
-function preview(item, chip) {
+function preview(item, chip, focusId) {
   hover = null;
   timeline.pause();
   original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan,
@@ -83,16 +83,19 @@ function preview(item, chip) {
   s.result = analyze(s.scene);
   s.changed = JSON.stringify(s.scene.a) !== JSON.stringify(s.scene.b);
   s.mode = chip?.mode ?? 'overlay';
-  s.winId = chip?.windowId ?? item.worstWindow.windowId;
-  s.selection = chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
+  s.winId = focusId ?? chip?.windowId ?? item.worstWindow.windowId;
+  s.selection = focusId?.split('-')[0] ?? chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
   s.showHandles = false;
   s.fan = true;
   if (chip) {
     s.minute = chip.minute;
     if (s.view === 'section') s.view = 'oblique';
   }
+  if (focusId) s.view = 'oblique';
   sync();
-  if (chip) view.reset(s);
+  if (focusId) view.focus(s.win);
+  else if (chip || focusedPreview) view.reset(s);
+  focusedPreview = Boolean(focusId);
 }
 function restorePreview() {
   if (!original) return;
@@ -101,6 +104,8 @@ function restorePreview() {
   Object.assign(s, original);
   original = null;
   sync();
+  if (focusedPreview) view.reset(s);
+  focusedPreview = false;
 }
 function beginEdit() {
   if (drawer.invalidate()) drawer.sceneChanged();
@@ -315,6 +320,8 @@ function sync(rebuild = true) {
           `<div><span style="background:${key === 'P_TOP' ? 'var(--red)' : 'var(--mist)'}"></span> ${label(key)}${/^P_|^N\d/.test(key) ? '遮挡' : ''}<b>${n} 分钟</b></div>`
       ).join('') || '本时段全程直射';
     $('#exclude').textContent = s.win.excluded ? '重新纳入统计' : '排除此窗';
+    $('#solve-window').hidden = s.win.excluded || !(scene.a || scene.b) ||
+      !(minutes < scene.threshold || s.worst.some(w => result.b[w.id].minutes < result.before[w.id].minutes));
   }
   buttonState('mode', hover?.shown ?? s.mode);
   buttonState('view', s.view);
@@ -386,6 +393,7 @@ $('#worst').onclick = () => {
   }
 };
 $('#exclude').onclick = () => toggleWindow();
+$('#solve-window').onclick = () => drawer.forWindow(s.winId);
 $('#pin').onclick = () => {
   if (
     edit((d) => {

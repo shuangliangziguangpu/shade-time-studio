@@ -109,6 +109,7 @@
               <div id="sensitivity"></div>
               <div id="breakdown"></div>
               <div id="instant"></div>
+              <button id="solve-window" hidden>对此窗求解退让</button>
               <button id="exclude"></button>
             </div>
           </aside>
@@ -162,6 +163,7 @@
                 <label>求解起点<select name="basePlan"><option value="a">基线 A</option><option value="b">当前 B</option></select></label>
                 <label>排序偏好<select name="preference"><option value="preserve_area">面积优先</option><option value="maximize_margin">余量优先</option><option value="minimal_change">改动最小</option></select></label>
               </div>
+              <div id="dc-shortcuts" aria-label="保护窗位快选"></div>
               <details class="dc-windows"><summary id="dc-scope"></summary><small>留空表示全部未排除窗位</small><div id="dc-window-options"></div></details>
               <div class="dc-grid">
                 <label>直射下限 / 分<input name="minDirectMinutes" type="number" required min="0" max="1440"></label>

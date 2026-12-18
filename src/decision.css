@@ -50,6 +50,13 @@
 .dc-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 10px }
 .dc-grid label { color: #52675c; display: grid; gap: 4px; font-size: 11.5px }
 .dc-windows { margin: 6px 0 9px; padding: 0 8px; background: #f1f3ec; border-radius: 6px }
+#dc-shortcuts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px }
+#decision #dc-shortcuts button { height: 24px; padding: 0 6px; font-size: 11px; flex: 1 }
+#solve-window {
+  width: 100%; height: 29px; margin-top: 9px; border: 1px solid #abc6b6;
+  background: #e8f2e9; color: #15553f; font-size: 12px; font-weight: 600;
+}
+#solve-window:hover { background: #d6e9dc }
 #decision .dc-windows summary { font-weight: normal; font-size: 12px; min-height: 32px }
 #dc-window-options { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; max-height: 150px; overflow: auto; padding: 6px 0 10px }
 .dc-checks { margin-top: 11px; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; line-height: 1.6 }
@@ -79,6 +86,38 @@
 .dc-buttons { margin-top: 7px; flex-wrap: wrap }
 #decision .dc-buttons button { height: 27px; padding-inline: 7px; font-size: 11px }
 .dc-buttons button:first-child { background: #e4eee7; color: #174e3d }
+.dc-pick, .dc-compact, .dc-flow { display: flex; align-items: center; gap: 7px }
+.dc-pick span { font-size: 11px; background: var(--green); color: white; padding: 2px 7px; border-radius: 5px }
+.dc-pick strong { font-size: 14px; color: var(--green) }
+.dc-kpis { display: grid; grid-template-columns: 1fr 1fr; margin: 10px 0 4px; color: #53665d; font-size: 11px }
+.dc-kpis > div + div { border-left: 1px solid var(--edge); padding-left: 13px }
+.dc-kpis p { margin: 0; line-height: 1.3 }
+.dc-kpis p b { font-size: 21px; font-weight: 600 }
+.dc-kpis em { font-style: normal; margin-left: 3px }
+#decision .dc-featured .dc-buttons button { flex: 1; font-size: 12px; height: 30px }
+#decision .dc-featured [data-do=apply] { color: white; background: var(--green); border-color: var(--green) }
+#decision .dc-featured [data-do=apply]:hover { background: #25614d }
+.dc-compact { white-space: nowrap; padding: 6px 9px; gap: 5px; font-size: 11.5px }
+.dc-compact > span { flex: 1; overflow: hidden; text-overflow: ellipsis }
+.dc-compact .dc-buttons { margin: 0; flex-wrap: nowrap; gap: 3px }
+#decision .dc-compact button { font-size: 11px; height: 23px; padding: 0 5px }
+#dc-relax { padding: 10px; border-top: 1px solid #ebdacd; background: #fffbf5 }
+#decision #dc-relax button { background: white; color: #704419; border-color: #dfc29f; padding: 0 7px }
+#decision #dc-relax button:hover { background: #fff0d6 }
+#dc-spillover {
+  margin-top: 10px; padding: 11px 12px; background: #fff7e9; color: #874819;
+  border: 1px solid #e6bc82; border-left: 3px solid #c98031; border-radius: 9px;
+}
+#dc-spillover > strong { font-size: 14px }
+#decision #dc-spillover small { display: block; margin-top: 4px; color: #805e41 }
+.dc-flow { margin-top: 7px; color: #275948; line-height: 1.5 }
+.dc-flow strong { margin-left: auto; white-space: nowrap; font-size: 14px }
+.dc-flow b { min-width: 33px; text-align: right }
+.dc-impact { margin-top: 6px; border-top: 1px solid #efdbc0 }
+.dc-impact .dc-flow { color: #a34224 }
+.dc-impact p { line-height: 1.65; margin: 4px 0 }
+#decision .dc-impact button { flex: 1; border-color: #e1c59c; background: #fffef9; color: #763e11 }
+#decision .dc-impact button:hover { background: #ffedcc }
 .dc-boundaries { display: grid; grid-template-columns: 1fr 1fr }
 .dc-boundaries .dc-card + .dc-card { border-left: 1px solid #e0e2d8 }
 .dc-boundaries .dc-card { font-size: 11.5px; padding: 9px }
