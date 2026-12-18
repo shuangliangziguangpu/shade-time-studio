@@ -1,6 +1,7 @@
 import { analyze, area, deserialize, partBoxes, preset, serialize, trace, windowEdgeMinutes, clockName } from './engine/index.js';
 import { minuteOfDay } from './engine/scene.js';
 import { createEditor } from './editor.js';
+import { createEditHistory } from './edit-history.js';
 import { createTimeline } from './timeline.js';
 import { createViewport } from './viewport.js';
 import { createDecisionDrawer } from './decision-drawer.js';
@@ -11,7 +12,8 @@ import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed, sensitivityL
 const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
 all('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
-const s = { sceneVersion: 0, view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720 };
+const history = createEditHistory();
+const s = { view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720 };
 let hover = null, noticeTimer, limitTimer;
 function notify(message, tone = 'info') {
   const toast = $('#notice');
@@ -43,9 +45,16 @@ function showLimit(limit) {
 }
 const editor = createEditor($('#editor'), { edit, select, notify });
 const timeline = createTimeline({ setTime, peek, mode });
-const view = createViewport($('#world'), $('#tags'), { edit, select, toggleWindow, beginEdit });
+const view = createViewport($('#world'), $('#tags'), {
+  edit, toggleWindow, beginEdit,
+  select(id, winId, handles) {
+    select(id, winId, handles);
+    if ($('#workspace').classList.contains('closed')) $('#collapse').click();
+    editor.reveal(id);
+  },
+});
 let original = null;
-const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: s.sceneVersion });
+const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: history.version });
 const drawer = createDecisionDrawer({
   source, preview, restore: restorePreview,
   capture: () => ({ image: view.capture(), minute: s.minute, mode: s.mode, windowId: s.winId }),
@@ -176,9 +185,29 @@ function mode(m) {
   s.mode = m;
   sync(false);
 }
+function historyButtons() {
+  $('#undo').disabled = !history.undo;
+  $('#redo').disabled = !history.redo;
+}
+function travel(direction) {
+  const entry = history[direction];
+  if (!entry) return;
+  edit(() => {}, {
+    travel: direction, winId: entry.winId, selection: entry.selection,
+  });
+}
+$('#undo').onclick = () => travel('undo');
+$('#redo').onclick = () => travel('redo');
+document.addEventListener('keydown', e => {
+  if (!e.ctrlKey || e.altKey || e.isComposing || e.target.matches('textarea, input:not([type="range"]), [contenteditable]')) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  e.preventDefault();
+  travel(key === 'y' || e.shiftKey ? 'redo' : 'undo');
+});
 function edit(mutate, options = {}) {
   beginEdit();
-  const draft = structuredClone(s.scene);
+  const draft = structuredClone(options.travel ? history[options.travel].scene : s.scene);
   let result, coarse;
   try {
     mutate(draft);
@@ -188,7 +217,9 @@ function edit(mutate, options = {}) {
     notify(e.message, 'error');
     return false;
   }
-  const same = JSON.stringify(s.scene) === JSON.stringify(draft);
+  const before = { scene: s.scene, winId: s.winId, selection: s.selection };
+  const same = !history.accept(before, draft, options);
+  historyButtons();
   if (options.limit) showLimit(options.limit);
   else if (!same) s.limit = null;
   if (same && s.coarse === coarse) {
@@ -207,7 +238,7 @@ function edit(mutate, options = {}) {
   s.scene = draft;
   s.result = result;
   s.coarse = coarse;
-  if (!same) s.sceneVersion++;
+  if (s.result.windows.length <= 24) s.compact = true;
   s.changed = JSON.stringify(draft.a) !== JSON.stringify(draft.b);
   s.minute = Math.min(minuteOfDay(draft.end), Math.max(minuteOfDay(draft.start), s.minute));
   drawer.sceneChanged(!same);
@@ -291,6 +322,10 @@ function sync(rebuild = true) {
   $('#fan').disabled = !s.win;
   $('#sunpath').setAttribute('aria-pressed', s.sunpath);
   $('#sunpath').disabled = s.view === 'section';
+  $('#badge-mode').hidden = result.windows.length <= 24;
+  $('#badge-mode').setAttribute('aria-pressed', s.compact);
+  $('#badge-mode').textContent = s.compact ? '简洁' : '全部读数';
+  $('#badge-mode').title = s.compact ? '按楼栋和列汇总，点击显示全部读数' : '点击切换至按列汇总';
   const empty = !scene.b && !scene.neighbors.length;
   $('#blank').hidden = !empty;
   if (empty)
@@ -303,12 +338,12 @@ function sync(rebuild = true) {
       : s.view === 'section'
         ? '剖面投影 · 选中窗位的光线与楼段前缘'
         : s.view === 'plan'
-          ? '拖动楼体平移 · 滚轮缩放'
-          : '拖动旋转 · 滚轮缩放 · 点选窗位或楼段';
+          ? '拖动楼体平移 · 滚轮缩放 · 拖动按 Shift 可 0.1 m 精调'
+          : '拖动旋转 · 滚轮缩放 · 点选窗位或楼段 · 拖动按 Shift 可 0.1 m 精调';
   refreshClock();
   s.previewing = Boolean(original);
   $('.side-title strong').textContent = original ? '原 B · 编辑即退出预览' : '场景编辑';
-  editor.sync(original ? { ...s, scene: original.scene, selection: original.selection } : s);
+  editor.sync(original ? { ...s, ...original, shown: 'b' } : s);
   if (rebuild) timeline.sync(s);
   else timeline.tick(s);
   view.sync(s);
@@ -318,10 +353,12 @@ function load(scene) {
   drawer.invalidate();
   hover = null;
   timeline.pause();
+  history.reset();
+  historyButtons();
   Object.assign(s, {
     scene,
     result,
-    sceneVersion: s.sceneVersion + 1,
+    compact: true,
     limit: null,
     minute: Math.min(minuteOfDay(scene.end), Math.max(720, minuteOfDay(scene.start))),
     winId: 'N1-1F-W2',
@@ -371,6 +408,10 @@ $('#restore').onclick = () => {
 };
 $('#fan').onclick = () => {
   s.fan = !s.fan;
+  sync(false);
+};
+$('#badge-mode').onclick = () => {
+  s.compact = !s.compact;
   sync(false);
 };
 $('#sunpath').onclick = () => {

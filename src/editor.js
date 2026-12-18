@@ -1,6 +1,6 @@
 import { validate } from './engine/index.js';
-import { timeOffsetLabel, fmt } from './ui.js';
-import { changeField, total, canMerge, limitsForField, constrainField } from './edit-limits.js';
+import { timeOffsetLabel, fmt, flag } from './ui.js';
+import { changeField, total, canMerge, limitsForField, constrainField, proportionWarning } from './edit-limits.js';
 export { changeField };
 
 export const cities = { 大连: [38.914, 121.614], 北京: [39.904, 116.407], 上海: [31.23, 121.474] };
@@ -121,9 +121,9 @@ function siteEditor() {
 }
 
 const position = prefix =>
-  `${dial('东西位置', `${prefix}.x`, 'm')}${dial('南北位置', `${prefix}.z`, 'm')}`;
+  `<div class="ed-pair-dials">${dial('东西位置', `${prefix}.x`, 'm')}${dial('南北位置', `${prefix}.z`, 'm')}</div>`;
 const size = prefix =>
-  `${dial('面宽', `${prefix}.width`, 'm')}${dial('进深', `${prefix}.depth`, 'm')}`;
+  `<div class="ed-pair-dials">${dial('面宽', `${prefix}.width`, 'm')}${dial('进深', `${prefix}.depth`, 'm')}</div>`;
 
 function projectEditor(b, index) {
   if (!b)
@@ -158,6 +158,7 @@ function projectEditor(b, index) {
     ${count > 1 ? `<div class="ed-tabs ed-parts">${levels.join('')}</div>` : ''}
     ${top}
     ${dial('整栋层数', 'b.total', '层', 1)}
+    <div class="ed-warning" data-output="projectRatio" hidden></div>
     <div class="ed-tools">
       ${count < 3 ? btn('split', '拆分顶层段', icon('split') + '拆分顶层') : ''}
       ${count > 1 ? btn('merge', '将顶段合并到下段，采用下段轮廓', icon('merge') + '合并分段') : ''}
@@ -182,7 +183,8 @@ function neighborEditor(neighbors, index) {
     icon('plus') + (neighbors.length ? '新增邻楼' : '放置北侧邻楼')
   );
   if (!neighbors.length)
-    return block('neighbors', 'neighbor', '周边邻楼', `<div class="ed-empty">${add}</div>`);
+    return block('neighbors', 'neighbor', '周边邻楼',
+      `<div class="ed-neighbors"><select data-neighbor aria-label="选择邻楼" disabled><option>未放置</option></select>${add}</div>`);
   const n = neighbors[index];
   const key = 'neighbors.' + index;
   return block(
@@ -192,6 +194,9 @@ function neighborEditor(neighbors, index) {
     `
     <div class="ed-neighbors"><select data-neighbor aria-label="选择邻楼">${neighbors.map((a) => `<option value="${a.id}">${a.id}</option>`).join('')}</select>
       ${neighbors.length < 4 ? add : ''}${btn('remove-neighbor', `移除邻楼 ${n.id}`, icon('remove'))}</div>
+    ${dial('建筑层数', key + '.floors', '层', 1)}${size(key)}${position(key)}
+    <div class="ed-warning" data-output="neighborRatio" hidden></div>
+    <div class="ed-note">中心坐标 · 东、南为正 · 每层高 3 m</div>
     <div class="ed-label">窗位参考点高度</div>
     ${tabs('height', [
       [1.5, '1.5 m 窗中'],
@@ -199,11 +204,9 @@ function neighborEditor(neighbors, index) {
     ])}
     ${fold(
       'neighborSize',
-      '楼栋尺寸与窗位设置',
+      '窗位与受测面设置',
       `
       ${dial('参考点高', key + '.refHeight', 'm', 0.1)}
-      ${dial('建筑层数', key + '.floors', '层', 1)}${size(key)}${position(key)}
-      <div class="ed-note">中心坐标 · 东、南为正 · 每层高 3 m</div>
       <div class="ed-label">受测立面</div>${tabs('face', [
         ['S', '南'],
         ['E', '东'],
@@ -232,10 +235,41 @@ function sliderLimits(scene, key, v, { min, max }) {
   return [Math.min(v, Math.max(min, common[0])), Math.max(v, Math.min(max, common[1]))];
 }
 
+function switcher(neighbors) {
+  return `<nav class="ed-switcher" aria-label="对象速选">
+    <button data-object="site">场地</button>
+    <button data-object="project">拟建楼</button>
+    ${neighbors.map(n => `<button data-object="${n.id}">${n.id}<i></i></button>`).join('')}
+    <button data-add-object title="新增邻楼" aria-label="新增邻楼" ${neighbors.length >= 4 ? 'disabled' : ''}>${icon('plus')}</button>
+  </nav>`;
+}
+
 export function createEditor(root, { edit, select, notify }) {
   root.classList.add('editor-panel');
   let scene, neighborId, selectedPart, currentN, currentSegment, shape, dragging, pendingTotal;
   const groupState = new Map();
+  let lastSelection;
+  function highlight(id) {
+    for (const el of root.querySelectorAll('[data-object]'))
+      el.setAttribute('aria-pressed', el.dataset.object === id);
+  }
+  function reveal(id) {
+    const key = id.startsWith('P_') ? 'project' : id;
+    highlight(key);
+    const block = root.querySelector(`[data-group="${key.startsWith('N') ? 'neighbors' : key}"]`);
+    block.open = true;
+    const top = block.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+    root.scrollTo({ top: top - root.querySelector('.ed-switcher').offsetHeight, behavior: 'smooth' });
+    block.querySelector('summary').animate([{ backgroundColor: '#d8ebde' }, { backgroundColor: 'transparent' }], 1000);
+  }
+  function choose(id) {
+    if (id === 'project' && selectedPart) select(selectedPart);
+    if (id.startsWith('N')) {
+      const n = scene.neighbors.find(n => n.id === id);
+      select(id, `${id}-${n.fromFloor}F-W${Math.ceil(n.columns / 2)}`, true);
+    }
+    reveal(id);
+  }
   const out = (key, value) => {
     root.querySelector(`[data-output="${key}"]`).textContent = value;
   };
@@ -250,6 +284,12 @@ export function createEditor(root, { edit, select, notify }) {
     location.hidden = scene.timeMode === 'trueSolar' ||
       (scene.lat >= 18 && scene.lat <= 54 && scene.lon >= 73 && scene.lon <= 135);
     location.textContent = '坐标超出中国大陆常见范围，当前按北京时间试算。';
+    for (const [key, id] of [['projectRatio', 'B'], ['neighborRatio', neighborId]]) {
+      const warning = root.querySelector(`[data-output="${key}"]`);
+      if (!warning) continue;
+      warning.textContent = proportionWarning(scene, id);
+      warning.hidden = !warning.textContent;
+    }
     const merge = root.querySelector('[data-action="merge"]');
     if (merge) {
       const note = root.querySelector('[data-output="mergeLimit"]');
@@ -339,19 +379,30 @@ export function createEditor(root, { edit, select, notify }) {
     neighborId = matchingId || neighbors[0]?.id;
     currentN = neighbors.findIndex((n) => n.id === neighborId);
     const next = `${ids.join()}|${selectedPart}|${neighbors.map((n) => n.id).join()}|${neighborId}`;
-    if (shape === next && prevScene === scene) return;
+    const rebuild = next !== shape;
     // Keep controls mounted for slider capture, typed values and keyboard focus.
-    if (next !== shape) {
+    if (rebuild) {
       shape = next;
       const scroll = root.scrollTop;
       root.querySelectorAll('details').forEach((d) => groupState.set(d.dataset.group, d.open));
-      root.innerHTML = siteEditor() + projectEditor(b, currentSegment) + neighborEditor(neighbors, currentN);
+      root.innerHTML = switcher(neighbors) + siteEditor() + projectEditor(b, currentSegment) + neighborEditor(neighbors, currentN);
       root.querySelectorAll('details').forEach((d) => {
         d.open = groupState.get(d.dataset.group) ?? d.open;
       });
       root.scrollTop = scroll;
     }
-    refresh();
+    if (lastSelection !== selection || rebuild) {
+      lastSelection = selection;
+      highlight(selection?.startsWith('P_') ? 'project' : selection ?? 'site');
+    }
+    for (const el of root.querySelectorAll('[data-object^="N"]')) {
+      const worst = state.result.windows.filter(w => w.buildingId === el.dataset.object && !w.excluded)
+        .sort((a, b) => state.result[state.shown][a.id].minutes - state.result[state.shown][b.id].minutes)[0];
+      const [color, text] = worst ? flag(state, worst) : ['#b8c0bc', '无参与统计的窗'];
+      el.querySelector('i').style.backgroundColor = color;
+      el.title = worst ? `${worst.id} · ${state.result[state.shown][worst.id].minutes} 分 · ${text}` : text;
+    }
+    if (rebuild || prevScene !== scene) refresh();
   }
 
   function update(path, value, options = {}) {
@@ -380,6 +431,15 @@ export function createEditor(root, { edit, select, notify }) {
   }
 
   root.addEventListener('click', (event) => {
+    const jump = event.target.closest('[data-object]');
+    if (jump) return choose(jump.dataset.object);
+    if (event.target.closest('[data-add-object]')) {
+      root.querySelector('[data-action="add-neighbor"]')?.click();
+      if (neighborId) reveal(neighborId);
+      return;
+    }
+    const block = event.target.closest('.ed-block')?.dataset.group;
+    if (block) highlight(block === 'neighbors' ? neighborId : block);
     const el = event.target.closest('[data-action]');
     if (!el) return;
     const { action, value } = el.dataset;
@@ -527,8 +587,7 @@ export function createEditor(root, { edit, select, notify }) {
         notify('直接输入地块的纬度与经度');
       }
     } else if (target.hasAttribute('data-neighbor')) {
-      const n = scene.neighbors.find((n) => n.id === target.value);
-      select(n.id, `${n.id}-${n.fromFloor}F-W${Math.ceil(n.columns / 2)}`);
+      choose(target.value);
     }
   });
   root.addEventListener('keydown', (event) => {
@@ -539,5 +598,5 @@ export function createEditor(root, { edit, select, notify }) {
       event.target.blur();
     }
   });
-  return { sync };
+  return { sync, reveal };
 }

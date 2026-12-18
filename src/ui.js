@@ -5,6 +5,7 @@ const glyphs = {
   down: 'M6 9l6 6 6-6',
   up: 'M6 15l6-6 6 6',
   undo: 'M3 4v7h7M3 11a9 9 0 1 1 2 7',
+  back: 'M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7v1',
   lock: 'M5 11h14v10H5zM8 11V7a4 4 0 1 1 8 0v4M12 15v2',
   save: 'M4 4h13l4 4v12H3V4zM7 4v6h9V4M7 20v-6h10v6',
   open: 'M3 18V5h7l2 3h8v3M3 19l3-7h16l-3 7H3Z',

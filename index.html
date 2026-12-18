@@ -42,6 +42,8 @@
         </div>
       </div>
       <nav class="global">
+        <button id="undo" disabled title="撤销 (Ctrl+Z)" aria-label="撤销"><i data-i="back"></i></button>
+        <button id="redo" disabled title="重做 (Ctrl+Y / Ctrl+Shift+Z)" aria-label="重做"><i data-i="back"></i></button>
         <button id="restore" title="还原回基线 A" aria-label="还原回 A"><i data-i="undo"></i></button
         ><button id="pin" title="将当前方案锁定为新的基线 A"><i data-i="lock"></i>锁定为 A</button
         ><span></span
@@ -83,6 +85,7 @@
             <button id="sunpath" title="显示或隐藏太阳与全天日轨" aria-pressed="true">
               <i data-i="sun"></i>日轨
             </button>
+            <button id="badge-mode" hidden aria-pressed="true">简洁</button>
           </div>
           <div class="tools" id="views">
             <div class="segmented" role="group" aria-label="观察视角">

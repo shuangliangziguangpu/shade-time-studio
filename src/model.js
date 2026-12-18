@@ -343,14 +343,15 @@ function windowGlyph(s, win, size, add, glass, paint, pick, tag, maxChange) {
       pane(paint, 0, sign * 1.02, 0.13, w, 0.12, 0.032, 0x07593e);
     }
   }
-  if (s.changed && s.overlay && !win.excluded && (minutes !== a || selected)) {
+  // Dense views also need a zero-delta tag ready for a hovered window.
+  if (s.changed && s.overlay && !win.excluded && (minutes !== a || selected || s.result.windows.length > 24)) {
     const delta = minutes - a;
     const priority = selected ? 9 : Math.abs(delta) === maxChange ? 8 : minutes < s.scene.threshold ? 7 : 2;
     tag(
       local(0, 1.16, 0.38),
       `${signed(delta)} 分`,
       'badge ' + (delta === 0 ? 'same' : delta < 0 ? 'bad' : ''),
-      { face: n, windowId: win.id, priority }
+      { face: n, windowId: win.id, priority, delta, minutes }
     );
   }
 }

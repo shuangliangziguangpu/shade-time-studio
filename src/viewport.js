@@ -83,7 +83,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       if (options.windowId) el.dataset.windowId = options.windowId;
       el.textContent = text;
       labels.append(el);
-      tagList.push({ el, point, layer, priority: 0, ...options });
+      tagList.push({ el, point, text, layer, priority: 0, ...options });
       return el;
     };
   }
@@ -121,7 +121,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     }
     const dense = s.result.windows.length > 9;
     for (const t of tagList) {
-      if (t.layer === 'sun' && (!sunTrack.visible || (s.fan && s.win))) {
+      if (t.suppressed || (t.layer === 'sun' && (!sunTrack.visible || (s.fan && s.win)))) {
         t.el.style.visibility = 'hidden';
         continue;
       }
@@ -140,10 +140,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
         return !placed.some(([left, top, right, bottom]) =>
           cx + hw + gap > left && cx - hw - gap < right && cy + hh + gap > top && cy - hh - gap < bottom);
       }
-      let visible = Math.abs(v.z) <= 1 && (!t.face || t.face.dot(look) <= -0.03);
+      let visible = Math.abs(v.z) <= 1 && (t.pinned || !t.face || t.face.dot(look) <= -0.03);
       if (visible && !fits(x, y)) {
         // Keep small scenes readable; in a dense view only important badges can seek a nearby slot.
-        const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow);
+        const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow || t.summary);
         const offsets = t.handle ? handleSlots : important ? badgeSlots : [];
         const slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
         if (slot) {
@@ -509,6 +509,35 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     },
     true
   );
+  function groupBadges() {
+    const columns = new Map();
+    for (const t of tagList) {
+      if (!t.windowId) continue;
+      t.pinned = t.windowId === s.winId || t.windowId === hoveredWindow;
+      t.suppressed = !t.pinned && (s.compact || !t.delta);
+      t.summary = false;
+      if (t.el.textContent !== t.text) {
+        t.el.textContent = t.text;
+        t.width = 0;
+      }
+      if (!s.compact || t.pinned || !t.delta) continue;
+      const column = t.windowId.replace(/-\d+F-/, '-');
+      if (!columns.has(column)) columns.set(column, []);
+      columns.get(column).push(t);
+    }
+    for (const rows of columns.values()) {
+      // Largest loss first, then the least remaining sunlight. Selection and
+      // hover have individual tags and are not counted twice in the summary.
+      rows.sort((a, b) => a.delta - b.delta || a.minutes - b.minutes || a.windowId.localeCompare(b.windowId));
+      const first = rows[0];
+      first.suppressed = false;
+      first.summary = true;
+      if (rows.length > 1) {
+        first.el.textContent = first.text + ' ×' + rows.length;
+        first.width = 0;
+      }
+    }
+  }
   function sortLabels() {
     const rank = (t) => t.windowId && t.windowId === hoveredWindow ? Math.max(8.5, t.priority) : t.priority;
     // An explicit tie-break restores the original collision winners after hover.
@@ -517,6 +546,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   function hoverWindow(id) {
     if (hoveredWindow === id) return;
     hoveredWindow = id;
+    if (s.result.windows.length > 24) groupBadges();
     sortLabels();
     queue();
   }
@@ -605,6 +635,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     removeTags('fan');
     picks = [];
     objects = buildModel(model, s, pick, addTag('model'));
+    if (s.result.windows.length > 24) groupBadges();
     syncSun();
     solarFan(fan, s, addTag('fan'), radius);
     handles();

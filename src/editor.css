@@ -9,6 +9,7 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #c6cdc3 transparent;
+  scroll-padding-top: 44px;
   font-size: 12.5px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
@@ -60,6 +61,42 @@
   color: #afb7b2;
   cursor: default;
   opacity: 0.7;
+}
+.editor-panel .ed-switcher {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 3px;
+  padding: 7px 9px;
+  background: #f7f7f1;
+  border-block: 1px solid var(--ed-rule);
+}
+.editor-panel .ed-switcher button {
+  padding: 5px 4px;
+  height: 28px;
+  gap: 3px;
+  flex: 1 1 auto;
+  background: #fffefa;
+  font-size: 11.5px;
+}
+.editor-panel .ed-switcher i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff9;
+}
+.editor-panel .ed-switcher [aria-pressed='true'] {
+  color: white;
+  background: var(--ed-green);
+  border-color: var(--ed-green);
+}
+.editor-panel .ed-switcher button[aria-pressed='true']:hover {
+  color: white;
+  background: #0d4233;
+}
+.editor-panel .ed-switcher [data-add-object] {
+  flex: 0 0 26px;
 }
 .editor-panel summary {
   display: flex;
@@ -202,6 +239,21 @@
 }
 .editor-panel .ed-exact {
   grid-template-columns: 55px 1fr;
+}
+.editor-panel .ed-pair-dials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 5px 0 8px;
+}
+.editor-panel .ed-pair-dials .ed-dial {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+}
+.editor-panel .ed-pair-dials label { font-size: 11.5px }
+.editor-panel .ed-pair-dials .ed-number {
+  grid-column: 1 / -1;
+  height: 27px;
 }
 .editor-panel .ed-number {
   display: grid;

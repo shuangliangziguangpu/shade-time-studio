@@ -238,6 +238,11 @@ select option { white-space: nowrap }
   width: 32px;
   padding: 0;
 }
+.global :is(#undo, #redo) {
+  width: 26px;
+  padding: 0;
+}
+#redo i { transform: scaleX(-1) }
 .global #pin {
   border: 1px solid var(--edge);
 }
@@ -388,6 +393,19 @@ select option { white-space: nowrap }
 #reset {
   padding: 0;
   width: 36px;
+}
+#badge-mode {
+  font-size: 11.5px;
+  min-width: 68px;
+  padding: 0 8px;
+}
+@container (max-width: 875px) {
+  #badge-mode {
+    position: absolute;
+    left: 0;
+    top: 42px;
+    height: 29px;
+  }
 }
 @container (max-width: 810px) {
   #stage .tools button:not(#reset) {
