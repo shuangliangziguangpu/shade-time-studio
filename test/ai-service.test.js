@@ -29,7 +29,7 @@ test('未配置时三链 503，求解不需要模型，health 只含公开字段
 
 test('转译只下发窗位和约束上下文，草案绑定版本与规范化快照，不改变场景', async () => {
   const { service, calls } = mocked(() => ({ constraints, needsClarification: false, questions: [], unmappedPhrases: [], fieldSpans: { allowedActions: '北退' } }));
-  const draft = await service.parse({ scene, text: '只允许北退', sceneVersion: 8 });
+  const draft = await service.parse({ scene, text: '只允许北退，楼面至少680㎡，直射至少240分钟', sceneVersion: 8 });
   assert.equal(draft.snapshotId, (await service.run(input)).snapshotId);
   assert.equal(draft.sceneVersion, 8);
   assert.equal(calls[0].windowIds.length, 9);

@@ -1,7 +1,9 @@
 import { validate, windows } from '../src/engine/index.js';
 import { solve, snapshotId } from '../src/engine/solver.js';
+import { materializeIntent, intentDigest } from '../src/scene-draft.js';
+import { cities, solarTerms, templateNames } from '../src/templates.js';
 import { AiError, fields, prompts, validateDraft, validateComparison, validateNegotiation,
-  comparisonFacts, negotiationFacts, comparisonSummary, negotiationSummary } from './ai-protocol.js';
+  comparisonFacts, negotiationFacts, comparisonSummary, negotiationSummary, validatePrepareIntent } from './ai-protocol.js';
 
 function input(data, keys) {
   if (!fields(data, [...keys, 'sceneVersion'], keys)) throw new RangeError('请求字段无效');
@@ -22,6 +24,22 @@ export function createAiService(client) {
     const version = input(data, ['scene', 'constraints']);
     return solve(data.scene, data.constraints, version);
   }
+  async function prepare(data, signal) {
+    requireAI();
+    const sceneVersion = input(data, ['scene', 'text']);
+    const { scene, text } = data;
+    if (typeof text !== 'string' || !text.trim() || text.length > 800) throw new RangeError('诉求文本无效');
+    const value = await client.complete(prompts.prepare, { text, templateNames, cities: Object.keys(cities),
+      solarTerms: Object.keys(solarTerms), hasProject: Boolean(scene.b), buildingIds: scene.neighbors.map(neighbor => neighbor.id) }, signal);
+    const draft = validatePrepareIntent(value, scene, text);
+    let materialized;
+    try { materialized = materializeIntent(scene, draft.intent); }
+    catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      throw new AiError('AI_PROTOCOL_REJECTED', 502, error.message);
+    }
+    return { sceneVersion, intentDigest: await intentDigest({ scene, sceneVersion, text }, draft), draft, materialized };
+  }
   async function parse(data, signal) {
     requireAI();
     const sceneVersion = input(data, ['scene', 'text']);
@@ -33,7 +51,7 @@ export function createAiService(client) {
       maxLossMinutes: null, minArea: 0, lockedEdges: [], allowedActions: ['north_setback', 'shift_ew'],
       maxFloorCut: 2, preference: 'preserve_area' };
     const value = await client.complete(prompts.parse, { text, windowIds, defaults, date: scene.date }, signal);
-    const draft = validateDraft(value, scene, text);
+    const draft = validateDraft(value, scene, text, defaults);
     return { ...draft, sceneVersion, snapshotId: await snapshotId(scene, draft.constraints) };
   }
   async function recompute(data, comparison) {
@@ -64,5 +82,5 @@ export function createAiService(client) {
     const value = await client.complete(prompts.negotiate, { ...binding, preference: data.constraints.preference, ...facts }, signal);
     return { ...binding, ...validateNegotiation(value, boundary, facts), summary: negotiationSummary(boundary) };
   }
-  return { health, run, parse, explain, negotiate };
+  return { health, run, parse, explain, negotiate, prepare };
 }
