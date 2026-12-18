@@ -313,7 +313,7 @@ select option { white-space: nowrap }
   isolation: isolate;
   container-type: inline-size;
   overflow: hidden;
-  background: linear-gradient(#f5f2eb, #eae5da);
+  background: linear-gradient(167deg, var(--sky, #e7edf1), #faf7ed 55%, #eee8da);
 }
 #world,
 #tags {

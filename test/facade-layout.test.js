@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { Box3, Group, Matrix4, Vector3 } from 'three';
 import { bayGrid, plainGrid, windowSize } from '../src/facade-layout.js';
 import { analyze, preset, windows } from '../src/engine/index.js';
-import { buildModel, clear } from '../src/model.js';
+import { footprint } from '../src/engine/scene.js';
+import { buildModel, buildPlate, clear } from '../src/model.js';
 
 for (const [width, m] of [[18, 1], [30, 3], [200, 19]]) {
   test(`${width} m / 3 列：奇数等分、整墙对称且正中开间与引擎测点重合`, () => {
@@ -90,15 +91,21 @@ test('逐楼段检查所有装饰实例矩阵、投影及拾取隔离，屋顶�
     assert.equal(bodies.length, objects.length);
     assert.ok(bodies.every(m => m.isMesh && !m.isInstancedMesh));
     const mat = new Matrix4(), bounds = new Box3();
-    let count = 0;
+    let count = 0, shadows = 0;
     group.traverse(mesh => {
       if (!bodies.includes(mesh)) assert.equal(mesh.castShadow, false);
-      if (!mesh.isInstancedMesh) return;
+      if (!mesh.userData.partId && !mesh.isInstancedMesh) return;
       const b = objects.find(b => b.id === mesh.userData.partId);
       assert.ok(b);
       mesh.geometry.computeBoundingBox();
-      for (let i = 0; i < mesh.count; i++) {
-        mesh.getMatrixAt(i, mat);
+      if (!mesh.isInstancedMesh) {
+        assert.equal(mesh.position.y, 0.003);
+        assert.equal(b.minY, 0);
+        shadows++;
+      }
+      for (let i = 0; i < (mesh.isInstancedMesh ? mesh.count : 1); i++) {
+        if (mesh.isInstancedMesh) mesh.getMatrixAt(i, mat);
+        else mat.identity();
         bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mat).applyMatrix4(mesh.matrixWorld);
         assert.ok(bounds.min.x >= b.minX - 0.15 && bounds.max.x <= b.maxX + 0.15);
         assert.ok(bounds.min.z >= b.minZ - 0.15 && bounds.max.z <= b.maxZ + 0.15);
@@ -106,7 +113,33 @@ test('逐楼段检查所有装饰实例矩阵、投影及拾取隔离，屋顶�
         count++;
       }
     });
+    assert.equal(shadows, 3);
     assert.ok(count > 10000);
     clear(group);
   }
+});
+
+test('四侧道路、路缘石、标线均避开邻楼底盘，场地无投影体', () => {
+  const scene = preset();
+  scene.neighbors = [[0, -15], [20, 3], [-20, -7], [10, 16]].map(([x, z], i) =>
+    ({ ...scene.neighbors[0], x, z, width: 6, depth: 4, id: 'N' + (i + 1) }));
+  const group = new Group(), mat = new Matrix4(), bounds = new Box3();
+  buildPlate(group, scene);
+  const blocked = scene.neighbors.map(footprint);
+  let pieces = 0;
+  group.traverse(mesh => {
+    assert.equal(mesh.castShadow, false);
+    if (!mesh.isInstancedMesh || mesh.count === 1) return; // Exclude the site pad.
+    mesh.geometry.computeBoundingBox();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, mat);
+      bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mat);
+      const { min, max } = bounds;
+      for (const b of blocked)
+        assert.ok(min.x >= b.maxX || max.x <= b.minX || min.z >= b.maxZ || max.z <= b.minZ);
+      pieces++;
+    }
+  });
+  assert.ok(pieces > 20);
+  clear(group);
 });

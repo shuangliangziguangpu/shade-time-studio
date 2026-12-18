@@ -27,6 +27,8 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.48;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
@@ -37,7 +39,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     orb = sunOrb(),
     fan = new T.Group(),
     instant = new T.Group();
-  const sky = new T.HemisphereLight(0xfffef6, 0xe3e1d8, 1.78);
+  const sky = new T.HemisphereLight(0xf8fbff, 0xe9e0d0, 1.24);
+  const stage = document.querySelector('#stage');
+  const dawn = new T.Color(0xffbd78), noon = new T.Color(0xfffbf2);
+  const haze = new T.Color(0xffdfbc), clearSky = new T.Color(0xe0ebed);
   const sun = new T.DirectionalLight(0xfff6df, 1.72);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -166,9 +171,21 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     scale.textContent = meters + ' m';
     scale.style.width = meters * unit + 'px';
   }
+  function draw() {
+    // At 500 m a fixed 10 cm near plane loses the centimetres separating
+    // the glazing and frame. Scale depth precision without changing the view.
+    if (camera.isPerspectiveCamera) {
+      const near = T.MathUtils.clamp(camera.position.distanceTo(control.target) * 0.03, 0.1, 50);
+      if (camera.near !== near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
+    }
+    renderer.render(scene, camera);
+  }
   function render() {
     pending = 0;
-    renderer.render(scene, camera);
+    draw();
     positionLabels();
   }
   function queue() {
@@ -544,7 +561,11 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     clear(instant);
     removeTags('instant');
     const v = s.ray.direction;
-    sun.intensity = s.ray.altitude > 0 ? 1.82 : 0;
+    const light = T.MathUtils.smoothstep(s.ray.altitude, 0, Math.PI / 4);
+    sun.color.copy(dawn).lerp(noon, light);
+    sun.intensity = 3.55 * T.MathUtils.smoothstep(s.ray.altitude, 0, 0.14);
+    scene.fog.color.copy(haze).lerp(clearSky, light);
+    stage.style.setProperty('--sky', scene.fog.color.getStyle());
     sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
     orb.update(s, radius);
     mainRay(instant, s, objects, addTag('instant'), radius);
@@ -625,7 +646,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     const ratio = renderer.getPixelRatio();
     try {
       renderer.setPixelRatio(Math.min(3, Math.max(ratio, 1800 / width), 4096 / Math.max(width, height)));
-      renderer.render(scene, camera);
+      draw();
       return canvas.toDataURL('image/png');
     } finally {
       renderer.setPixelRatio(ratio);

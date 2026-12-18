@@ -45,7 +45,7 @@ export function sunPath(group, s, tag, radius = 28) {
       projection.push(prev.foot, foot);
     }
     if (!limit && minute >= start && minute <= end && minute % 120 === 0) {
-      dot(group, point, radius * 0.005, 0xd59624).material.toneMapped = false;
+      dot(group, point, radius * 0.005, 0xd59624);
       tag(point, clock(minute), 'sun-tlabel', { dy: -24 });
     }
     prev = { minute, point, foot, altitude, limit };
@@ -66,7 +66,7 @@ export function sunPath(group, s, tag, radius = 28) {
     [ring, 0x948664, 0.32], [ticks, 0x7d704a, 0.54], [projection, 0xaa8036, 0.42, 0.012],
     [low, 0xa79b7d, 0.64, 0.009], [outside, 0xd4a355, 0.78, 0.018], [active, 0xe39a13, 1],
   ]) {
-    if (points.length) lines(group, points, color, opacity, dash ? dash * radius : 0).material.toneMapped = false;
+    if (points.length) lines(group, points, color, opacity, dash ? dash * radius : 0);
   }
   return samples;
 }
@@ -88,12 +88,12 @@ export function sunOrb() {
   Object.assign(disk.material, {
     fog: false, toneMapped: false, transparent: true, depthWrite: false, depthTest: false,
   });
-  disk.renderOrder = 5;
+  disk.renderOrder = 10;
   const halo = new T.Sprite(new T.SpriteMaterial({
     map: glow, transparent: true, depthWrite: false, depthTest: false, fog: false,
     blending: T.NormalBlending, toneMapped: false,
   }));
-  halo.renderOrder = 6;
+  halo.renderOrder = 11;
   group.add(halo);
   const drop = lines(group, [new V(), new V(0, -1, 0)], 0xc28c31, 0.3, 0.35);
   function update(s, radius = 28) {
@@ -158,6 +158,7 @@ export function solarFan(group, s, tag, radius = 28) {
         color,
         transparent: true,
         opacity: 0.12,
+        toneMapped: false,
         depthWrite: false,
       })
     );
@@ -173,9 +174,11 @@ export function mainRay(group, s, objects, tag, radius = 28) {
   const obj = objects.find((b) => b.id === ray.blockerId);
   const marker = dot(group, p, 0.28, 0xfffdfa);
   marker.renderOrder = 20;
+  marker.material.transparent = true;
   marker.material.depthTest = false;
   const center = dot(group, p, 0.175, 0x115e43);
   center.renderOrder = 21;
+  center.material.transparent = true;
   center.material.depthTest = false;
   if (!obj && ray.blockerId) return;
   const q = endAt(p, ray, radius);
@@ -194,10 +197,12 @@ export function mainRay(group, s, objects, tag, radius = 28) {
   const core = beam(group, p, q, 0.078, color);
   if (core) {
     core.renderOrder = 6;
+    core.material.transparent = true;
     core.material.depthTest = false;
   }
   const hit = dot(group, q, 0.19, color);
   hit.renderOrder = 9;
+  hit.material.transparent = true;
   hit.material.depthTest = false;
   if (obj) {
     const highlight = outline(group, obj, color);
