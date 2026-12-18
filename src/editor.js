@@ -3,7 +3,18 @@ import { timeOffsetLabel, fmt, flag } from './ui.js';
 import { changeField, total, canMerge, limitsForField, constrainField, proportionWarning } from './edit-limits.js';
 export { changeField };
 
-export const cities = { 大连: [38.914, 121.614], 北京: [39.904, 116.407], 上海: [31.23, 121.474] };
+// Approximate city locations in decimal degrees [latitude, longitude].
+export const cities = {
+  大连: [38.914, 121.614], 北京: [39.904, 116.407], 上海: [31.23, 121.474],
+  哈尔滨: [45.804, 126.535], 沈阳: [41.806, 123.432], 天津: [39.084, 117.201],
+  济南: [36.651, 117.120], 西安: [34.342, 108.940], 郑州: [34.747, 113.625],
+  南京: [32.060, 118.797], 杭州: [30.274, 120.155], 武汉: [30.593, 114.306],
+  长沙: [28.228, 112.939], 成都: [30.573, 104.067], 重庆: [29.563, 106.552],
+  广州: [23.129, 113.264], 深圳: [22.543, 114.058], 乌鲁木齐: [43.826, 87.617],
+};
+export const solarTerms = {
+  大寒: '2026-01-20', 春分: '2026-03-20', 夏至: '2026-06-21', 秋分: '2026-09-23', 冬至: '2026-12-22',
+};
 const partId = (i, count) => (!i ? 'P_BASE' : i === count - 1 ? 'P_TOP' : 'P_MID');
 const round = (n) => Math.round(n * 1e6) / 1e6;
 const section = (floors) => ({ floors, n: 0, s: 0, e: 0, w: 0 });
@@ -99,19 +110,23 @@ function siteEditor() {
     'sun',
     '场地与日照',
     `
-    <div class="ed-pair"><label>城市<select data-city aria-label="城市">${Object.keys(cities)
+    <div class="ed-pair"><label>城市 · 18 城<select data-city aria-label="城市">${Object.keys(cities)
       .map((name) => `<option>${name}</option>`)
       .join('')}<option>自定义</option></select></label>
       <label>日期<input type="date" data-field="date"></label></div>
+    ${tabs('solar-term', Object.entries(solarTerms).map(([name, date]) => [date, name]))}
+    <div class="ed-note">2026 年北京时间参考节气，非规范强制<br>可自由手选其他年份日期</div>
     <div class="ed-pair"><label>开始时间<input type="time" step="60" data-field="start"></label>
       <label>结束时间<input type="text" aria-label="结束时间" inputmode="text" data-field="end" maxlength="5" placeholder="16:00"></label></div>
     ${tabs('timeMode', [['beijing', '北京时间'], ['trueSolar', '真太阳时']])}
     <div class="ed-note" data-output="timeOffset"></div>
-    <div class="ed-label">直射参考线</div>
-    ${tabs(
-      'threshold',
-      [120, 180, 240].map((v) => [v, v + ' 分钟'])
-    )}
+    <div class="ed-label">直射参考线 · 分钟</div>
+    <div class="ed-threshold">
+      ${tabs('threshold', [120, 180, 240].map(v => [v, v]))}
+      <label>自定义<input type="number" data-field="threshold" min="0" max="1440" step="1" aria-label="自定义直射参考线分钟数"></label>
+    </div>
+    <div class="ed-note">控制窗框着色与低于参考线的窗数统计。</div>
+    <div class="ed-label">城市近似坐标</div>
     ${dial('纬度', 'lat', '°', 0.001)}${dial('经度', 'lon', '°', 0.001)}
     <div class="ed-warning" data-output="location" hidden></div>
     ${dial('红线宽', 'site.width', 'm')}${dial('红线深', 'site.depth', 'm')}
@@ -354,6 +369,7 @@ export function createEditor(root, { edit, select, notify }) {
       face: n?.face,
       timeMode: scene.timeMode ?? 'beijing',
       threshold: scene.threshold,
+      'solar-term': scene.date,
       'quick-n': b?.segments[currentSegment]?.n,
     };
     for (const el of root.querySelectorAll('.ed-tabs button, [data-action="quick-n"]')) {
@@ -461,6 +477,9 @@ export function createEditor(root, { edit, select, notify }) {
         break;
       case 'timeMode':
         update('timeMode', value);
+        break;
+      case 'solar-term':
+        update('date', value);
         break;
       case 'threshold':
         update('threshold', +value);
@@ -574,7 +593,12 @@ export function createEditor(root, { edit, select, notify }) {
       return;
     }
     if (key) {
-      if (target.type === 'number') numeric(target.closest('.ed-dial'), target.value);
+      if (key === 'threshold') {
+        if (!Number.isInteger(target.valueAsNumber) || !target.validity.valid) {
+          notify('直射参考线须为 0–1440 的整数分钟', 'error');
+          refresh();
+        } else update(key, target.valueAsNumber);
+      } else if (target.type === 'number') numeric(target.closest('.ed-dial'), target.value);
       else update(key, target.value);
     } else if (target.hasAttribute('data-city')) {
       const point = cities[target.value];

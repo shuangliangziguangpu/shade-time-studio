@@ -49,6 +49,9 @@
 .dc-row { justify-content: space-between }
 .dc-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 10px }
 .dc-grid label { color: #52675c; display: grid; gap: 4px; font-size: 11.5px }
+.dc-minutes { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px }
+.dc-minutes input { grid-column: 1 / -1 }
+#decision #dc-use-threshold { height: 16px; padding: 0 4px; font-size: 10.5px; color: #28644e; background: #edf4ed }
 .dc-windows { margin: 6px 0 9px; padding: 0 8px; background: #f1f3ec; border-radius: 6px }
 #dc-shortcuts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px }
 #decision #dc-shortcuts button { height: 24px; padding: 0 6px; font-size: 11px; flex: 1 }
@@ -94,6 +97,9 @@
 .dc-kpis p { margin: 0; line-height: 1.3 }
 .dc-kpis p b { font-size: 21px; font-weight: 600 }
 .dc-kpis em { font-style: normal; margin-left: 3px }
+.dc-versus { color: #476557; font-size: 11.5px; margin-top: 6px; border-top: 1px solid #dce5d9; padding-top: 5px }
+.dc-versus div { display: flex; justify-content: space-between }
+.dc-versus b { color: #16533e }
 #decision .dc-featured .dc-buttons button { flex: 1; font-size: 12px; height: 30px }
 #decision .dc-featured [data-do=apply] { color: white; background: var(--green); border-color: var(--green) }
 #decision .dc-featured [data-do=apply]:hover { background: #25614d }

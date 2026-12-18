@@ -1,4 +1,6 @@
-import { analyze, area, deserialize, partBoxes, preset, serialize, trace, windowEdgeMinutes, clockName } from './engine/index.js';
+import { analyze, area, deserialize, partBoxes, serialize, trace, windowEdgeMinutes, clockName } from './engine/index.js';
+import { templateScene } from './templates.js';
+import { setupSchemes } from './schemes.js';
 import { minuteOfDay } from './engine/scene.js';
 import { createEditor } from './editor.js';
 import { createEditHistory } from './edit-history.js';
@@ -66,8 +68,7 @@ const drawer = createDecisionDrawer({
   },
   choosePreset(id) {
     if (!confirm('此示例需要切换预设，当前未保存的编辑将重置。继续吗？')) return false;
-    $('#preset').value = id;
-    load(preset(+id));
+    load(templateScene(id), id);
     return true;
   },
 });
@@ -355,9 +356,10 @@ function sync(rebuild = true) {
   else timeline.tick(s);
   view.sync(s);
 }
-function load(scene) {
+function load(scene, presetId = '4') {
   const result = analyze(scene);
   drawer.invalidate();
+  $('#preset').value = presetId;
   hover = null;
   timeline.pause();
   history.reset();
@@ -384,7 +386,11 @@ function load(scene) {
   $('#editor').scrollTop = 0;
 }
 $('#blank').onclick = () => $('#editor [data-action="add-neighbor"]')?.click();
-$('#preset').onchange = (e) => load(preset(+e.target.value));
+$('#preset').onchange = (e) => load(templateScene(e.target.value), e.target.value);
+setupSchemes(() => source().scene, scene => {
+  load(scene);
+  notify('已载入本地方案并重新计算全部窗位');
+});
 $('#worst').onclick = () => {
   const w = s.worst[0];
   if (w) {
@@ -473,7 +479,6 @@ $('#file').onchange = async (e) => {
     const decision = JSON.parse(text)?.format === 'ShadeTime-Decision' ? await readDecision(text) : null;
     load(decision?.scene ?? deserialize(text));
     if (decision) drawer.importDecision(decision);
-    $('#preset').value = '4';
     notify('已导入并重新计算全部窗位');
   } catch (error) {
     notify(error.message, 'error');
@@ -481,4 +486,4 @@ $('#file').onchange = async (e) => {
 };
 if (innerWidth <= 900) $('#collapse').click();
 if (innerWidth <= 1040 || innerHeight < 635) $('#minimize').click();
-load(preset(1));
+load(templateScene('1'), '1');

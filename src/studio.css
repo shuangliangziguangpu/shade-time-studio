@@ -278,11 +278,52 @@ select option { white-space: nowrap }
   font-size: 14px;
 }
 .side-title button {
-  margin-left: auto;
   height: 28px;
   width: 28px;
   padding: 0;
   color: #5a6d61;
+}
+#schemes {
+  margin-left: auto;
+  padding: 0 7px;
+  width: auto;
+  height: 26px;
+  border: 1px solid #ccdacf;
+  background: #f2f6ed;
+  color: #285746;
+  font-size: 12px;
+}
+.closed #schemes { display: none }
+#scheme-library {
+  width: min(505px, 94vw);
+  color: var(--ink);
+  background: #fffefa;
+  padding: 18px 21px;
+  border: 1px solid #d5d9ce;
+  border-radius: 14px;
+  box-shadow: 0 16px 70px #25392538;
+}
+#scheme-library::backdrop { background: #19352e42 }
+#scheme-library :is(header, form, li) { display: flex; align-items: center; gap: 9px }
+#scheme-library strong { font-size: 16px }
+#scheme-library [data-close] { margin-left: auto; font-size: 21px }
+#scheme-library :is(p, small, span) { color: var(--soft); line-height: 1.65; font-size: 12px }
+#scheme-library input {
+  min-width: 0; padding: 8px 9px; border: 1px solid var(--edge); border-radius: 6px;
+  background: white; color: var(--ink);
+}
+#scheme-library form input, #scheme-library li div { flex: 1; min-width: 0 }
+#scheme-library form button { color: white; background: var(--green); height: 35px }
+#scheme-library [role=status] { margin-block: 9px; font-size: 12px; color: #7c551d }
+#scheme-library ol { padding: 0; margin-bottom: 0 }
+#scheme-library li { border-top: 1px solid var(--edge); padding: 9px 0 }
+#scheme-library li input { width: 100%; font-weight: 600; padding: 4px; border-color: transparent; background: transparent }
+#scheme-library li input:is(:hover,:focus) { border-color: var(--edge) }
+#scheme-library li span { display: block; padding-left: 4px }
+#scheme-library [data-load] { background: #e7efe7; color: var(--green) }
+#scheme-library [data-delete] { color: #a34830 }
+@media (max-width: 1190px) {
+  .side-title { gap: 5px; padding-inline: 12px; font-size: 12.5px }
 }
 #editor {
   overflow: auto;

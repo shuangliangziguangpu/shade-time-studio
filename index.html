@@ -25,6 +25,8 @@
           <option value="1">标准退台基准场</option>
           <option value="2">双邻楼紧凑插建场</option>
           <option value="3">空白红线沙盘</option>
+          <option value="T1">老旧小区加建</option>
+          <option value="T2">校园双朝向场</option>
           <option value="4" hidden>导入的场景</option></select
       ></label>
       <div class="metrics">
@@ -62,8 +64,9 @@
     <main id="workspace">
       <aside id="sidebar">
         <div class="side-title">
-          <i data-i="sliders"></i><strong>场景编辑</strong
-          ><button id="collapse" aria-label="折叠参数面板" title="折叠参数面板">
+          <i data-i="sliders"></i><strong>场景编辑</strong>
+          <button id="schemes" aria-haspopup="dialog" aria-controls="scheme-library">方案库</button>
+          <button id="collapse" aria-label="折叠参数面板" title="折叠参数面板">
             <i data-i="panel"></i>
           </button>
         </div>
@@ -166,7 +169,11 @@
               <div id="dc-shortcuts" aria-label="保护窗位快选"></div>
               <details class="dc-windows"><summary id="dc-scope"></summary><small>留空表示全部未排除窗位</small><div id="dc-window-options"></div></details>
               <div class="dc-grid">
-                <label>直射下限 / 分<input name="minDirectMinutes" type="number" required min="0" max="1440"></label>
+                <div class="dc-minutes">
+                  <label for="dc-min-direct">直射下限 / 分</label>
+                  <button type="button" id="dc-use-threshold">同参考线</button>
+                  <input id="dc-min-direct" name="minDirectMinutes" type="number" required min="0" max="1440">
+                </div>
                 <label>楼面底线 / ㎡<input name="minArea" type="number" required min="0" step="any"></label>
                 <label>较建前最多损失 / 分<input name="maxLossMinutes" type="number" min="0" max="1440" placeholder="不限"></label>
                 <label>最多减层<input name="maxFloorCut" type="number" required min="0" max="4"></label>
@@ -182,6 +189,16 @@
         </div>
       </aside>
     </main>
+    <dialog id="scheme-library" aria-labelledby="scheme-title">
+      <header><strong id="scheme-title">本地方案库</strong><small></small><button data-close aria-label="关闭方案库">×</button></header>
+      <p>仅保存场景与 A/B 参数。候选需先应用为 B，载入会替换当前场景并重新计算。</p>
+      <form>
+        <input name="schemeName" maxlength="32" required aria-label="新方案名称" placeholder="方案名称">
+        <button>保存当前方案</button>
+      </form>
+      <div role="status"></div>
+      <ol></ol>
+    </dialog>
     <noscript>请开启 JavaScript 以查看三维实验。</noscript>
   </body>
 </html>

@@ -1,4 +1,4 @@
-import { windows } from './engine/index.js';
+import { area, windows } from './engine/index.js';
 import { normalizeConstraints, snapshotId } from './engine/solver.js';
 import { decisionGate, choices, example } from './decision-state.js';
 import { relaxationOptions, spilloverAnalysis } from './decision-insights.js';
@@ -170,7 +170,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     for (const button of root.querySelectorAll('[data-example]')) button.setAttribute('aria-pressed', false);
     for (const name of Object.keys(patch)) {
       const el = name === 'protectedWindowIds' ? form.querySelector('.dc-windows') :
-        name === 'allowedActions' ? $('dc-actions') : form.elements[name].closest('label');
+        name === 'allowedActions' ? $('dc-actions') : form.elements[name].closest('label, .dc-minutes');
       if (!el) continue;
       if (name === 'protectedWindowIds' && notice) el.open = true;
       el.animate([{ boxShadow: '0 0 0 3px #e1ad53', backgroundColor: '#fff1cd' },
@@ -192,6 +192,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     const button = event.target.closest('[data-scope]');
     if (button) patchForm({ protectedWindowIds: scopeIds(button.dataset.scope) });
   };
+  $('dc-use-threshold').onclick = () => patchForm({ minDirectMinutes: source().scene.threshold });
   function populate(key, scene) {
     const entry = example(key, scene);
     text.value = entry.text;
@@ -211,8 +212,10 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     $('dc-shortcuts').innerHTML = scopes.map(([key, name]) =>
       `<button type="button" data-scope="${key}" ${scopeIds(key).length ? '' : 'disabled'}>${name}</button>`).join('');
     const standard = scene.neighbors.length === 1 && ids.filter(([id]) => id.startsWith('N1-1F-')).length === 3;
-    populate(standard ? 'A' : 'C', scene);
-    if (!standard && scene.neighbors.length !== 2) text.value = '';
+    const preset = $('preset').value;
+    const template = preset === 'T1' || preset === 'T2';
+    populate(template ? preset : standard ? 'A' : 'C', scene);
+    if (!template && !standard && scene.neighbors.length !== 2) text.value = '';
   }
   for (const button of root.querySelectorAll('[data-example]')) button.onclick = () => {
     const key = button.dataset.example;
@@ -375,6 +378,10 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     if (rank > 1) return `<div class="${cls} dc-compact" ${attr}>
       <span title="${item.title} · ${fmt(item.area)} ㎡ · ${item.minDirectMinutes} 分">${rank}. ${item.title}</span>
       <small>${fmt(item.area)} ㎡ · ${item.minDirectMinutes} 分</small>${buttons}</div>`;
+    const comparison = request.constraints.basePlan === 'b' && request.scene.a
+      ? `<div class="dc-versus">
+        <div>基线 A 楼面 ${fmt(area(request.scene.a))} ㎡ <b>${signed(item.area - area(request.scene.a))} ㎡</b></div>
+        <div>起点 B 直射 ${w.baselineMinutes} 分 <b>${signed(w.deltaVsBaseline)} 分</b></div></div>` : '';
     return `<div class="${cls} dc-featured" ${attr}>
       <div class="dc-pick"><span>首选推荐</span><strong>${item.title}</strong></div>
       <div class="dc-kpis">
@@ -382,6 +389,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
         <div>最不利窗直射<p><b>${w.minutes}</b> 分 <em>${w.deltaVsBaseline ? signed(w.deltaVsBaseline) : '持平'}</em></p></div>
       </div>
       <small>相对起点 ${request.constraints.basePlan.toUpperCase()} · ${w.windowId} · 余量 ${w.marginMinutes} 分</small>
+      ${comparison}
       ${buttons}</div>`;
   }
   function spilloverCard() {
