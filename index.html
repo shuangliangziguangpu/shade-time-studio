@@ -27,7 +27,7 @@
           <option value="3">空白红线沙盘</option>
           <option value="T1">老旧小区加建</option>
           <option value="T2">校园双朝向场</option>
-          <option value="4" hidden>导入的场景</option></select
+          <option value="4" hidden>自定义场景</option></select
       ></label>
       <div class="metrics">
         <div class="metric">
@@ -116,7 +116,8 @@
               <button id="exclude"></button>
             </div>
           </aside>
-          <div id="blank" hidden></div>
+          <div id="blank" hidden><b>从一栋邻楼开始</b><p>放置北侧邻楼　→　搭建拟建楼　→　拖动退台看日照</p>
+            <button id="blank-neighbor">＋ 放置北侧邻楼</button><button id="blank-builder">✦ 快速建楼 / AI 起步</button></div>
           <div id="navrose">
             <svg viewBox="0 0 50 50">
               <circle cx="25" cy="25" r="16" />
@@ -147,9 +148,12 @@
         </section>
       </div>
       <aside id="decision" hidden aria-label="退让求解与 AI 助手">
-        <div class="dc-heading"><strong>退让决策</strong><span id="dc-status"></span><button id="dc-close" aria-label="收起决策抽屉">×</button></div>
+        <div class="dc-heading"><div class="dc-tabs" role="tablist" aria-label="助手工作页">
+          <button role="tab" id="decision-tab" aria-selected="true" aria-controls="decision-panel">退让决策</button>
+          <button role="tab" id="builder-tab" tabindex="-1" aria-selected="false" aria-controls="builder-panel">场景与建楼</button>
+        </div><span id="dc-status"></span><button id="dc-close" aria-label="收起决策抽屉">×</button></div>
         <div id="dc-reading"></div>
-        <div class="dc-body">
+        <div class="dc-body" id="decision-panel" role="tabpanel" aria-labelledby="decision-tab">
           <div id="dc-stale" role="status" hidden></div>
           <details id="dc-request" open>
             <summary><b>01</b>提出退让诉求</summary>
@@ -186,6 +190,32 @@
           </details>
           <div id="dc-message" role="status" hidden></div>
           <section id="dc-results" hidden></section>
+        </div>
+        <div id="builder-panel" role="tabpanel" aria-labelledby="builder-tab" hidden>
+          <details id="builder-request" open><summary>AI 一句话建楼 / 选场景</summary>
+            <textarea id="builder-text" aria-label="场景与建楼诉求" maxlength="800" rows="2" placeholder="例如：拟建楼宽 20 米、深 10 米、三层，北侧邻楼间距 12 米。"></textarea>
+            <div class="builder-examples"><button data-builder-example="mass">空白沙盘建楼</button><button data-builder-example="edit">三层楼加建一层</button><button data-builder-example="scope">按楼栋保护</button></div>
+            <div class="dc-row"><small id="builder-ai-hint"></small><button id="builder-send" disabled>AI 准备草案</button></div>
+          </details>
+          <details id="builder-wizard" open><summary>快速建楼与操作向导</summary>
+            <div class="builder-kinds" role="group" aria-label="向导操作">
+              <button data-builder-kind="draft_massing" aria-pressed="true">建楼</button><button data-builder-kind="seed_template" aria-pressed="false">选模板</button>
+              <button data-builder-kind="edit_action" aria-pressed="false">编辑 B</button><button data-builder-kind="protect_scope" aria-pressed="false">保护范围</button>
+            </div>
+            <form id="builder-form"></form>
+          </details>
+          <datalist id="builder-cities"></datalist><datalist id="builder-terms"></datalist>
+          <p id="builder-message" role="status" hidden></p>
+          <section id="builder-card" aria-labelledby="builder-summary" hidden>
+            <header><span>待确认草案</span><small id="builder-origin"></small></header><h3 id="builder-summary"></h3>
+            <section class="builder-preview" aria-label="程序初始日照预检"><strong>初始日照预检</strong><small>程序复算 · 1 分钟采样</small>
+              <dl id="builder-stats"></dl><p id="builder-worst"></p></section>
+            <details id="builder-params"><summary>解析参数与程序默认值</summary><ul></ul></details>
+            <details id="builder-evidence"><summary>原文与字段依据</summary><blockquote></blockquote><ul></ul></details>
+            <div id="builder-clarify"></div><p id="builder-impact"></p>
+            <label class="builder-ack"><input id="builder-ack" type="checkbox">我已核对参数与日照预检</label>
+            <button class="dc-primary" id="builder-confirm" disabled>确认载入沙盘</button>
+          </section>
         </div>
       </aside>
     </main>

@@ -14,24 +14,28 @@ export function createEditHistory() {
     },
     // Called after successful analysis. A final, unchanged pointer-up can
     // still close a gesture. Returning to its start leaves no undo entry.
-    accept(before, scene, { coarse, travel } = {}) {
+    accept(before, scene, { coarse, travel, scopeIds, presetId } = {}) {
       const next = JSON.stringify(scene);
-      const changed = JSON.stringify(before.scene) !== next;
-      if (changed) version++;
+      const differs = entry => JSON.stringify(entry.scene) !== next ||
+        (scopeIds !== undefined && JSON.stringify(entry.scopeIds) !== JSON.stringify(scopeIds)) ||
+        (presetId !== undefined && entry.presetId !== presetId);
+      const changed = differs(before);
       if (travel) {
-        if (!changed) return false;
         const [source, destination] = travel === 'undo' ? [past, future] : [future, past];
+        if (!source.length) return false;
+        version++;
         source.pop();
         destination.push(before);
         return true;
       }
+      if (changed) version++;
       if (coarse) {
         if (changed) pending ??= before;
         return changed;
       }
       const start = pending ?? before;
       pending = null;
-      if (start === before ? changed : JSON.stringify(start.scene) !== next) {
+      if (start === before ? changed : differs(start)) {
         past.push(start);
         if (past.length > 20) past.shift();
         future.length = 0;

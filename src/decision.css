@@ -18,7 +18,7 @@
   border-left: 1px solid #d9ddcf; backdrop-filter: blur(16px); z-index: 4; color: var(--ink); font-size: 12px;
 }
 .dc-heading, .dc-row, .dc-examples, #dc-reading, .dc-buttons, .dc-title { display: flex; align-items: center; gap: 6px }
-.dc-heading { min-height: 49px; padding-inline: 16px 10px; gap: 12px }
+.dc-heading { min-height: 49px; padding-inline: 10px 5px; gap: 5px }
 .dc-heading strong { font-size: 15px; letter-spacing: .5px }
 #dc-status { font-size: 11px; color: var(--soft); display: flex; align-items: center; gap: 3px }
 #dc-close { margin-left: auto; font-size: 20px; font-weight: normal; border: none }
@@ -39,7 +39,7 @@
 .dc-unmapped { display: block; background: #ffedaa; color: #70420c; padding: 5px 7px; border-radius: 5px; overflow-wrap: anywhere }
 #decision .dc-examples button { font-size: 11px; padding-inline: 4px; height: 26px }
 #decision button[aria-pressed=true] { background: #e1ede4; border-color: #769887; color: #114535 }
-#decision textarea, #decision select, #decision input:not([type=checkbox]) {
+#decision textarea, #decision select, #decision input:not([type=checkbox]):not([type=radio]) {
   font: inherit; color: var(--ink); width: 100%; min-width: 0; background-color: #fff;
   border: 1px solid #d9ded4; border-radius: 6px; padding: 6px 8px; line-height: 1.5;
 }
@@ -139,6 +139,60 @@
   display: block; max-width: 100%; height: auto; white-space: normal; text-align: left;
   padding: 4px 0; border: none; color: #1e5b47; text-decoration: underline;
 }
+.dc-tabs { display: flex; gap: 2px; align-self: stretch; align-items: center }
+#decision .dc-tabs button { height: 34px; padding-inline: 7px; border: 0; border-radius: 4px; font-size: 13px; color: #627569 }
+#decision .dc-tabs [aria-selected=true] { background: #e6efe6; color: var(--green); font-weight: 700; box-shadow: inset 0 -2px #40745b }
+.dc-heading #dc-status { margin-left: auto; gap: 1px; font-size: 10px; white-space: nowrap }
+.dc-heading #dc-close { margin-left: 0 }
+#builder-panel { flex: 1; overflow: auto; min-height: 0; padding: 0 14px 18px; scrollbar-width: thin; border-top: 1px solid var(--edge) }
+#builder-panel > details { border-bottom: 1px solid var(--edge) }
+#builder-panel > details[open] { padding-bottom: 12px }
+#builder-panel > details > summary { color: var(--green) }
+#builder-panel textarea { margin-top: 0 }
+.builder-examples, .builder-kinds, .builder-tiles { display: flex; gap: 4px; flex-wrap: wrap }
+#decision .builder-examples button { height: 23px; font-size: 10.5px; padding-inline: 6px; border-radius: 13px }
+#builder-request .dc-row { margin-top: 7px }
+.builder-kinds { gap: 1px; padding: 3px; margin-bottom: 11px; background: #edf0e9; border-radius: 7px }
+#decision .builder-kinds button { flex: 1; border: 0; background: transparent; height: 27px }
+#decision .builder-kinds [aria-pressed=true] { background: #fffef9; box-shadow: 0 1px 4px #163c2520 }
+.builder-three { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px }
+.builder-three label { color: #53675b; display: grid; gap: 4px; font-size: 11.5px }
+#builder-form .dc-grid { margin-block: 6px }
+#builder-form .builder-extra summary, #builder-card details summary { min-height: 32px; font-size: 12px; font-weight: 500 }
+.builder-extra { margin-block: 4px; color: #51675a }
+.builder-choices { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; padding: 0; border: 0; margin: 5px 0 9px; min-width: 0 }
+.builder-choices legend { color: #52675c; margin-bottom: 4px; font-size: 11.5px }
+.builder-choices label { position: relative; display: inline-flex; cursor: pointer }
+.builder-choices input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; width: 100% }
+.builder-choices span { padding: 3px 8px; border: 1px solid #cfd9ce; border-radius: 5px; color: #5d7264 }
+.builder-choices input:checked + span { background: #e6f0e6; border-color: #7c9f87; color: #23513c }
+.builder-choices input:focus-visible + span { outline: 2px solid #bf8513 }
+.builder-neighbor { min-width: 0; margin: 8px 0; padding: 3px 10px; border: 1px solid #d5ded2; border-radius: 7px }
+.builder-neighbor > legend { color: #416850; padding: 0 4px; font-weight: 600 }
+.builder-neighbor-head { display: flex; justify-content: space-between; align-items: center }
+#decision .builder-neighbor-head button, #decision #builder-add-neighbor { font-size: 11px; height: 24px }
+.builder-tiles button { flex: 1 0 42% }
+#builder-message, #builder-impact { color: #835627; background: #f8efdd; padding: 8px 10px; border-radius: 5px; line-height: 1.55 }
+#builder-card { margin-top: 12px; padding: 13px; border: 1px solid #91ac97; border-radius: 10px; background: #fffefa }
+#builder-card header, .builder-preview > small { color: #5f7769; font-size: 11px }
+#builder-card header { display: flex; justify-content: space-between; align-items: center }
+#builder-card header span { color: white; border-radius: 4px; padding: 3px 7px; background: #36634e; font-weight: 600 }
+#builder-card h3 { font-size: 16px; margin: 9px 0 12px; color: #204a37 }
+.builder-preview { border-radius: 6px; background: #edf3e9; padding: 10px; color: #214e37 }
+.builder-preview > strong { margin-right: 6px }
+.builder-preview dl { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin: 9px 0 }
+.builder-preview dt { color: #526f5a; font-size: 11px }
+.builder-preview dd { font-size: 18px; margin: 2px 0 0; font-weight: 600 }
+.builder-preview p { border-top: 1px solid #cfddcf; margin: 0; padding-top: 7px; font-size: 11.5px }
+#builder-card details { border-bottom: 1px solid #e2e7dc; color: #425e4e }
+#builder-card ul { margin: 1px 0 8px; padding-left: 17px; line-height: 1.75; overflow-wrap: anywhere }
+#builder-params ul { max-height: 132px; overflow: auto; scrollbar-width: thin }
+#builder-evidence blockquote { margin: 2px 0 7px; padding-left: 7px; border-left: 2px solid #a1b49e; overflow-wrap: anywhere }
+#builder-clarify:not(:empty) { margin-top: 9px; background: #fff0d3; color: #754c1a; padding: 8px; border-radius: 5px }
+#builder-clarify label { display: block; line-height: 1.6; margin-top: 4px }
+#builder-impact { margin: 10px 0 8px }
+#decision #builder-confirm { margin-top: 9px }
+#blank #blank-builder { margin-left: 5px; color: var(--green); background: #ecf2e7; border: 1px solid #9eb9a3 }
 @media(max-width:1300px){
   #mast { gap: 10px } .identity span, .global #save span { display: none }
   .deciding .tools button { padding-inline: 6px; font-size: 11px }

@@ -3,6 +3,7 @@ import { normalizeConstraints, snapshotId } from './engine/solver.js';
 import { decisionGate, choices, example } from './decision-state.js';
 import { relaxationOptions, spilloverAnalysis } from './decision-insights.js';
 import { reportHTML } from './report.js';
+import { createSceneBuilder } from './scene-builder.js';
 import { label, fmt, signed } from './ui.js';
 
 const $ = id => document.getElementById(id);
@@ -19,16 +20,18 @@ const errors = {
 const checkboxes = (name, pairs) => pairs.map(([id, title]) =>
   `<label><input type="checkbox" name="${name}" value="${id}">${title}</label>`).join('');
 
-export function createDecisionDrawer({ source, preview, restore, apply, capture, choosePreset }) {
+export function createDecisionDrawer({ source, preview, restore, apply, capture, choosePreset, applyPrepared }) {
   const root = $('decision'), form = $('dc-form'), results = $('dc-results'), gate = decisionGate();
   const body = root.querySelector('.dc-body'), text = $('dc-text');
   let configured = false, pending = false, draft, report, request, selected, explanation, showing = false;
   let imported, activeChips = [], resetForm = true, foldedSidebar = false;
   let relaxations = [], affected = [], eligible = [];
+  const builder = createSceneBuilder({ source, applyPrepared });
   $('dc-actions').innerHTML = '<span>允许操作</span>' + checkboxes('allowedActions', Object.entries(actionNames));
   $('dc-edges').innerHTML = '<span>锁定边界</span>' + checkboxes('lockedEdges', [['N', '北'], ['S', '南'], ['E', '东'], ['W', '西']]);
   function availability(ready) {
     configured = ready;
+    builder.availability(ready);
     const name = ready ? 'AI 已就绪' : '离线求解模式（未配密钥）';
     $('assistant').title = name;
     $('dc-status').textContent = name;
@@ -39,8 +42,32 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
   availability(false);
   fetch('/api/health').then(r => r.json()).then(r => availability(r.aiConfigured === true)).catch(() => availability(false));
 
-  function open(on) {
+  const tabs = [$('decision-tab'), $('builder-tab')];
+  function activate(tab) {
+    if (tab === tabs[1]) {
+      if (showing) leavePreview();
+      else if (pending) stop();
+    }
+    for (const item of tabs) {
+      const active = item === tab;
+      item.setAttribute('aria-selected', active);
+      item.tabIndex = active ? 0 : -1;
+      $(item.getAttribute('aria-controls')).hidden = !active;
+    }
+    $('dc-reading').hidden = tab === tabs[1];
+  }
+  for (const tab of tabs) {
+    tab.onclick = () => activate(tab);
+    tab.onkeydown = event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find(item => item !== tab);
+      activate(next); next.focus();
+    };
+  }
+  function open(on, tab = tabs[0]) {
     root.hidden = !on;
+    if (on) activate(tab);
     $('workspace').classList.toggle('deciding', on);
     $('assistant').setAttribute('aria-expanded', on);
     if (on && innerWidth <= 1190 && !$('workspace').classList.contains('closed')) {
@@ -82,6 +109,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     results.hidden = true;
   }
   function invalidate() {
+    const hadBuilder = builder.invalidate();
     const hadDecision = Boolean(draft || report || pending || imported);
     if (hadDecision) {
       const stale = $('dc-stale');
@@ -98,7 +126,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
       body.scrollTop = 0;
     }
     resetForm = true;
-    return hadDecision;
+    return hadDecision || hadBuilder;
   }
   function readForm() {
     const f = new FormData(form);
@@ -205,6 +233,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     if (!resetForm && !force) return;
     resetForm = false;
     const { scene } = source();
+    builder.sceneChanged();
     eligible = windows(scene).filter(w => !w.excluded);
     const ids = eligible.map(w => [w.id, w.id]);
     $('dc-window-options').innerHTML = checkboxes('protectedWindowIds', ids);
@@ -497,5 +526,10 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     $('dc-request').open = false;
     message(`已载入快照 ${doc.snapshotId} 的原始条件，请确认后重新求解。`);
   }
-  return { invalidate, sceneChanged, importDecision, leavePreview, forWindow };
+  return { invalidate, sceneChanged, importDecision, leavePreview, forWindow,
+    openBuilder() { open(true, tabs[1]); tabs[1].focus(); },
+    readScope: () => [...form.querySelectorAll('[name=protectedWindowIds]:checked')].map(box => box.value),
+    restoreScope(ids) { setFields({ protectedWindowIds: ids }); badges(); },
+    setScope(ids) { builder.invalidate(); patchForm({ protectedWindowIds: ids }); },
+  };
 }

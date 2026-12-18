@@ -59,6 +59,12 @@ let original = null, focusedPreview = false;
 const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: history.version });
 const drawer = createDecisionDrawer({
   source, preview, restore: restorePreview,
+  applyPrepared(built, intent) {
+    if (built.kind === 'protect_scope') return commitScope(built.nextScopeIds);
+    const presetId = built.overwritesScene ? intent.templateId ?? '4' : $('#preset').value;
+    return edit(() => {}, { nextScene: built.nextScene, presetId, frame: built.overwritesScene,
+      selection: partBoxes(built.nextScene.b).at(-1)?.id ?? null });
+  },
   capture: () => ({ image: view.capture(), minute: s.minute, mode: s.mode, windowId: s.winId }),
   apply(item) {
     if (edit(d => { d.b = structuredClone(item.building); }, { selection: partBoxes(item.building).at(-1).id })) {
@@ -195,11 +201,27 @@ function historyButtons() {
   $('#undo').disabled = !history.undo;
   $('#redo').disabled = !history.redo;
 }
+function editSnapshot() {
+  const { scene, winId, selection } = original ?? s;
+  return { scene, winId, selection, scopeIds: drawer.readScope(), presetId: $('#preset').value };
+}
+function commitScope(ids, direction) {
+  const before = editSnapshot();
+  history.accept(before, before.scene, { travel: direction, scopeIds: ids });
+  drawer.setScope(ids);
+  historyButtons();
+  return true;
+}
 function travel(direction) {
   const entry = history[direction];
   if (!entry) return;
+  if (entry.presetId === $('#preset').value && JSON.stringify(entry.scene) === JSON.stringify(source().scene)) {
+    commitScope(entry.scopeIds, direction);
+    return;
+  }
   edit(() => {}, {
-    travel: direction, winId: entry.winId, selection: entry.selection,
+    travel: direction, winId: entry.winId, selection: entry.selection, presetId: entry.presetId,
+    scopeIds: entry.scopeIds, frame: entry.presetId !== $('#preset').value,
   });
 }
 $('#undo').onclick = () => travel('undo');
@@ -212,8 +234,9 @@ document.addEventListener('keydown', e => {
   travel(key === 'y' || e.shiftKey ? 'redo' : 'undo');
 });
 function edit(mutate, options = {}) {
+  const before = editSnapshot();
   beginEdit();
-  const draft = structuredClone(options.travel ? history[options.travel].scene : s.scene);
+  const draft = structuredClone(options.nextScene ?? (options.travel ? history[options.travel].scene : s.scene));
   let result, coarse;
   try {
     mutate(draft);
@@ -223,7 +246,6 @@ function edit(mutate, options = {}) {
     notify(e.message, 'error');
     return false;
   }
-  const before = { scene: s.scene, winId: s.winId, selection: s.selection };
   const same = !history.accept(before, draft, options);
   historyButtons();
   if (options.limit) showLimit(options.limit);
@@ -247,8 +269,11 @@ function edit(mutate, options = {}) {
   if (s.result.windows.length <= 24) s.compact = true;
   s.changed = JSON.stringify(draft.a) !== JSON.stringify(draft.b);
   s.minute = Math.min(minuteOfDay(draft.end), Math.max(minuteOfDay(draft.start), s.minute));
+  if (options.presetId) $('#preset').value = options.presetId;
   drawer.sceneChanged(!same);
+  if (options.scopeIds) drawer.restoreScope(options.scopeIds);
   sync();
+  if (options.frame) view.reset(s);
   return true;
 }
 function sync(rebuild = true) {
@@ -336,9 +361,6 @@ function sync(rebuild = true) {
   $('#badge-mode').title = s.compact ? '按楼栋和列汇总，点击显示全部读数' : '点击切换至按列汇总';
   const empty = !scene.b && !scene.neighbors.length;
   $('#blank').hidden = !empty;
-  if (empty)
-    $('#blank').innerHTML =
-      '<b>从一栋邻楼开始</b><p>放置北侧邻楼　→　搭建拟建楼　→　拖动退台看日照</p><button>＋ 放置北侧邻楼</button>';
   $('#tip').textContent = empty
     ? ''
     : !scene.b
@@ -385,7 +407,8 @@ function load(scene, presetId = '4') {
   view.reset(s);
   $('#editor').scrollTop = 0;
 }
-$('#blank').onclick = () => $('#editor [data-action="add-neighbor"]')?.click();
+$('#blank-neighbor').onclick = () => $('#editor [data-action="add-neighbor"]')?.click();
+$('#blank-builder').onclick = () => drawer.openBuilder();
 $('#preset').onchange = (e) => load(templateScene(e.target.value), e.target.value);
 setupSchemes(() => source().scene, scene => {
   load(scene);
