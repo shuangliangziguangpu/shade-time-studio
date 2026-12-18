@@ -13,6 +13,7 @@ import { preset } from '../src/engine/index.js';
 const model = 'deepseek-flash';
 const parse = 'ai/parse-constraints', explain = 'ai/explain-comparison';
 const negotiate = 'ai/negotiate-infeasible', run = 'solver/run';
+const prepare = 'ai/prepare-intent';
 const utc = () => new Date().toISOString();
 const sha = value => createHash('sha256').update(value).digest('hex');
 export const digest = value => sha(JSON.stringify(value, (_, v) =>
@@ -43,7 +44,7 @@ export function verifyRecord(record, body) {
   if (http !== 200) return true;
   const { snapshotId, sceneVersion, summary, ...projection } = response;
   return receipt?.http === 200 && receipt.model === model && receipt.finish === 'stop' &&
-    receipt.projectionDigest === digest(projection);
+    receipt.projectionDigest === digest(route === prepare ? response.draft : projection);
 }
 
 // The upstream projection is derived from the provider response itself, before
@@ -64,7 +65,7 @@ async function observe(receipt, response, { route, body }) {
 }
 
 export async function openObserver(purpose) {
-  const flag = { business: '--business', ablation: '--live' }[purpose];
+  const flag = { business: '--business', ablation: '--live', prepare: '--live' }[purpose];
   if (process.env.NODE_TEST_CONTEXT || !flag || !process.argv.includes(flag)) throw Error('MANUAL_ONLY');
   const env = {};
   await loadEnv(undefined, env);
@@ -93,7 +94,8 @@ export async function openObserver(purpose) {
   } catch (error) { await close(); throw error; }
 
   async function post(id, route, body) {
-    if (active || ![parse, explain, negotiate, run].includes(route)) throw Error('INVALID_OBSERVATION');
+    if (active || !(purpose === 'prepare' ? [prepare] : [parse, explain, negotiate, run]).includes(route))
+      throw Error('INVALID_OBSERVATION');
     const startedAtUtc = utc(), start = performance.now();
     const job = active = { id, route, body, receipt: null };
     let http = null, response;
