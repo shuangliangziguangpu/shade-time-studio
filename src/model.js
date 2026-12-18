@@ -354,6 +354,41 @@ function windowGlyph(s, win, size, add, glass, paint, pick, tag, maxChange) {
     );
   }
 }
+const nearest = (a, b, c, d) =>
+  b < c ? [b, c] : d < a ? [a, d] : Array(2).fill((Math.max(a, c) + Math.min(b, d)) / 2);
+
+export function boundaryCue(group, scene, { kind, blockerId, targetId }, tag) {
+  const color = 0xde8610;
+  const mark = (a, b, r) => {
+    const obj = beam(group, a, b, r, color);
+    if (!obj) return;
+    Object.assign(obj.material, { transparent: true, depthTest: false, depthWrite: false });
+    obj.renderOrder = 22;
+  };
+  if (kind === 'site') {
+    const x = scene.site.width / 2, z = scene.site.depth / 2;
+    const edge = blockerId.at(-1), sign = 'NW'.includes(edge) ? -1 : 1;
+    if ('NS'.includes(edge)) mark(new V(-x, 0.08, sign * z), new V(x, 0.08, sign * z), 0.1);
+    else mark(new V(sign * x, 0.08, -z), new V(sign * x, 0.08, z), 0.1);
+  } else if (kind === 'clearance') {
+    const rect = id => footprint(id === 'A' ? scene.a : id === 'B' ? scene.b : scene.neighbors.find(n => n.id === id));
+    const a = rect(targetId), b = rect(blockerId);
+    if (blockerId === 'A') {
+      for (const part of partBoxes(scene.a)) {
+        const ghost = outline(group, part, color, 0.42, 0.9);
+        ghost.material.depthTest = false;
+        ghost.renderOrder = 21;
+      }
+    }
+    const x = nearest(a.minX, a.maxX, b.minX, b.maxX), z = nearest(a.minZ, a.maxZ, b.minZ, b.maxZ);
+    const p = new V(x[0], 0.32, z[0]), q = new V(x[1], 0.32, z[1]);
+    const cap = q.clone().sub(p).normalize().cross(new V(0, 1, 0)).multiplyScalar(0.5);
+    mark(p, q, 0.09);
+    for (const v of [p, q]) mark(v.clone().sub(cap), v.clone().add(cap), 0.07);
+    tag(p.clone().lerp(q, 0.5), '净距 0.5 m', 'measurement contact', { dy: -24, priority: 11 });
+  }
+}
+
 export function buildModel(group, s, pick, tag) {
   const { scene } = s,
     building = scene[s.shown],
@@ -401,8 +436,6 @@ export function buildModel(group, s, pick, tag) {
     if (n) {
       const nb = footprint(n),
         pb = parts[0];
-      const nearest = (a, b, c, d) =>
-        b < c ? [b, c] : d < a ? [a, d] : Array(2).fill((Math.max(a, c) + Math.min(b, d)) / 2);
       const x = nearest(nb.minX, nb.maxX, pb.minX, pb.maxX),
         z = nearest(nb.minZ, nb.maxZ, pb.minZ, pb.maxZ);
       if (x[0] === x[1]) x.fill(Math.min(nb.maxX, pb.maxX) + 0.7);

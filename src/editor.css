@@ -122,6 +122,14 @@
   margin: 5px 0 8px;
   font-size: 11px;
 }
+.editor-panel .ed-warning {
+  color: #855311;
+  background: #fff3d9;
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin: 5px 0;
+  font-size: 11px;
+}
 .editor-panel .ed-pair {
   display: grid;
   grid-template-columns: 1fr 1.32fr;
@@ -191,6 +199,9 @@
 .editor-panel .ed-dial label {
   white-space: nowrap;
   color: #324d44;
+}
+.editor-panel .ed-exact {
+  grid-template-columns: 55px 1fr;
 }
 .editor-panel .ed-number {
   display: grid;

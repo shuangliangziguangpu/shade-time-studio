@@ -12,23 +12,38 @@ const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
 all('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
 const s = { sceneVersion: 0, view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720 };
-let hover = null,
-  noticeTimer;
-function notify(message, error = true) {
+let hover = null, noticeTimer, limitTimer;
+function notify(message, tone = 'info') {
   const toast = $('#notice');
   toast.textContent = message;
   toast.hidden = false;
-  toast.classList.toggle('error', error);
-  $('#stage').classList.toggle('invalid', error);
+  toast.className = tone;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => {
     toast.hidden = true;
-    $('#stage').classList.remove('invalid');
-  }, 2600);
+    toast.className = '';
+  }, tone === 'limit' ? 1600 : 2600);
+}
+function showLimit(limit) {
+  const { kind, blockerId, value } = limit;
+  const edge = { SITE_N: '北', SITE_S: '南', SITE_W: '西', SITE_E: '东' };
+  let text = '已达可调范围边界';
+  if (kind === 'site') text = `已贴合用地${edge[blockerId]}侧红线`;
+  if (kind === 'segment') text = value === 0 ? '已退至楼段边缘' : '已保留上层退台与 4 m 最小净尺寸';
+  if (kind === 'clearance') text = blockerId === 'A'
+    ? '与基线 A 净距已达 0.5 m（可先「锁定为 A」后再移近）'
+    : `与${blockerId === 'B' ? '拟建楼 B' : '邻楼 ' + blockerId}净距已达 0.5 m`;
+  notify(text, 'limit');
+  s.limit = limit;
+  clearTimeout(limitTimer);
+  limitTimer = setTimeout(() => {
+    s.limit = null;
+    view.tick(s);
+  }, 1200);
 }
 const editor = createEditor($('#editor'), { edit, select, notify });
 const timeline = createTimeline({ setTime, peek, mode });
-const view = createViewport($('#world'), $('#tags'), { edit, select, toggleWindow, notify, beginEdit });
+const view = createViewport($('#world'), $('#tags'), { edit, select, toggleWindow, beginEdit });
 let original = null;
 const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: s.sceneVersion });
 const drawer = createDecisionDrawer({
@@ -37,7 +52,7 @@ const drawer = createDecisionDrawer({
   apply(item) {
     if (edit(d => { d.b = structuredClone(item.building); }, { selection: partBoxes(item.building).at(-1).id })) {
       mode('overlay');
-      notify('已应用为当前 B，基线 A 保持不变', false);
+      notify('已应用为当前 B，基线 A 保持不变');
     }
   },
   choosePreset(id) {
@@ -79,10 +94,7 @@ function restorePreview() {
   sync();
 }
 function beginEdit() {
-  if (drawer.invalidate()) {
-    s.sceneVersion++;
-    drawer.sceneChanged();
-  }
+  if (drawer.invalidate()) drawer.sceneChanged();
 }
 $('#editor').addEventListener('input', e => {
   if (e.target.matches('[data-field],[data-range]')) beginEdit();
@@ -173,11 +185,16 @@ function edit(mutate, options = {}) {
     coarse = Boolean(options.coarse && s.result.windows.length > 30);
     result = analyze(draft, coarse ? 5 : 1);
   } catch (e) {
-    notify(e.message);
+    notify(e.message, 'error');
     return false;
   }
   const same = JSON.stringify(s.scene) === JSON.stringify(draft);
-  if (same && s.coarse === coarse) return true;
+  if (options.limit) showLimit(options.limit);
+  else if (!same) s.limit = null;
+  if (same && s.coarse === coarse) {
+    if (options.limit) view.tick(s);
+    return true;
+  }
   hover = null;
   timeline.pause();
   if (JSON.stringify(s.scene.b) !== JSON.stringify(draft.b) && ['a', 'before'].includes(s.mode))
@@ -305,6 +322,7 @@ function load(scene) {
     scene,
     result,
     sceneVersion: s.sceneVersion + 1,
+    limit: null,
     minute: Math.min(minuteOfDay(scene.end), Math.max(720, minuteOfDay(scene.start))),
     winId: 'N1-1F-W2',
     selection: partBoxes(scene.b).at(-1)?.id,
@@ -337,7 +355,7 @@ $('#pin').onclick = () => {
       d.a = structuredClone(d.b);
     })
   )
-    notify('当前拟建方案已保存为基线 A', false);
+    notify('当前拟建方案已保存为基线 A');
 };
 $('#restore').onclick = () => {
   if (original) return drawer.leavePreview();
@@ -349,7 +367,7 @@ $('#restore').onclick = () => {
       { selection: partBoxes(s.scene.a).at(-1)?.id }
     )
   )
-    notify('已还原基线 A', false);
+    notify('已还原基线 A');
 };
 $('#fan').onclick = () => {
   s.fan = !s.fan;
@@ -393,7 +411,7 @@ $('#save').onclick = () => {
   a.href = URL.createObjectURL(new Blob([serialize(source().scene)], { type: 'application/json' }));
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  notify('已导出场景和 A/B 几何参数', false);
+  notify('已导出场景和 A/B 几何参数');
 };
 $('#open').onclick = () => $('#file').click();
 $('#file').onchange = async (e) => {
@@ -407,9 +425,9 @@ $('#file').onchange = async (e) => {
     load(decision?.scene ?? deserialize(text));
     if (decision) drawer.importDecision(decision);
     $('#preset').value = '4';
-    notify('已导入并重新计算全部窗位', false);
+    notify('已导入并重新计算全部窗位');
   } catch (error) {
-    notify(error.message);
+    notify(error.message, 'error');
   }
 };
 if (innerWidth <= 900) $('#collapse').click();

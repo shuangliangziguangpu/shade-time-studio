@@ -2,16 +2,15 @@ import * as T from 'three';
 import { OrbitControls } from '/lib/OrbitControls.js';
 import { partBoxes } from './engine/index.js';
 import { footprint } from './engine/scene.js';
-import { clear, buildPlate, buildModel, center } from './model.js';
+import { clear, buildPlate, buildModel, center, boundaryCue } from './model.js';
 import { solarFan, mainRay, sunOrb, sunPath } from './solar-view.js';
-import { changeField } from './editor.js';
+import { changeField, constrainField, constrainMove } from './edit-limits.js';
 import { icon, fmt } from './ui.js';
 
 const V = T.Vector3;
 const top = new V(0, 1, 0);
 const axes = { n: new V(0, 0, 1), s: new V(0, 0, -1), e: new V(-1, 0, 0), w: new V(1, 0, 0), floors: top };
 const arrowName = { n: '北', s: '南', e: '东', w: '西' };
-const snap = (v, step) => Math.round(Math.round(v / step) * step * 100) / 100;
 // Try the nearest screen-space slots first. Never move the 3D anchor or the picking geometry.
 const handleSlots = [[0, 28], [0, -28], [0, 56], [0, -56]];
 const badgeSlots = [
@@ -19,7 +18,7 @@ const badgeSlots = [
   [28, -23], [-28, -23], [28, 23], [-28, 23], [-46, -8], [46, -8], [0, 40], [0, -48],
 ];
 
-export function createViewport(canvas, labels, { edit, select, toggleWindow, notify, beginEdit }) {
+export function createViewport(canvas, labels, { edit, select, toggleWindow, beginEdit }) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -477,34 +476,23 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       const ground = onGround(e);
       if (!ground) return;
       const diff = ground.sub(start);
-      edit(
-        (d) => {
-          const b = neighbor ? d.neighbors[index] : d.b;
-          b.x = snap(base.x + diff.x, step);
-          b.z = snap(base.z + diff.z, step);
-        },
-        { coarse: true }
-      );
+      const targetId = neighbor?.id ?? 'B';
+      const current = neighbor ? s.scene.neighbors[index] : s.scene.b;
+      const { x, z, reason } = constrainMove(s.scene, targetId, current,
+        { x: base.x + diff.x, z: base.z + diff.z }, step);
+      edit(d => Object.assign(neighbor ? d.neighbors[index] : d.b, { x, z }),
+        { coarse: true, limit: reason && { ...reason, targetId } });
     } else {
       const length = projected.x ** 2 + projected.y ** 2;
       if (length < 0.001) return;
       const delta = ((e.clientX - x) * projected.x + (e.clientY - y) * projected.y) / length;
-      let next =
-        key === 'floors'
-          ? Math.min(12, Math.max(1, value + Math.round(delta / 3)))
-          : Math.max(0, snap(value + delta, step));
-      if (key !== 'floors') {
-        const last = partBoxes(base).at(-1),
-          max = value + (['n', 's'].includes(key) ? last.maxZ - last.minZ : last.maxX - last.minX) - 4;
-        if (next > max + 1e-6) {
-          next = +max.toFixed(6);
-          notify(`退台上限 ${fmt(next)} 米，已保留 4 米最小尺寸`);
-        }
-      }
-      edit(
-        (d) => changeField(d, neighbor ? `neighbors.${index}.floors` : `b.segments.${index}.${key}`, next),
-        { coarse: true }
-      );
+      const path = neighbor ? `neighbors.${index}.floors` : `b.segments.${index}.${key}`;
+      const desired = value + (key === 'floors' ? Math.round(delta / 3) : delta);
+      const next = constrainField(s.scene, path, desired, step);
+      edit(d => changeField(d, path, next.value), {
+        coarse: true,
+        limit: next.reason && { ...next.reason, targetId: neighbor?.id ?? 'B', path, value: next.value },
+      });
     }
   }
   canvas.addEventListener(
@@ -569,6 +557,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
     orb.update(s, radius);
     mainRay(instant, s, objects, addTag('instant'), radius);
+    if (s.limit && !s.previewing) boundaryCue(instant, s.scene, s.limit, addTag('instant'));
     sortLabels();
     queue();
   }
