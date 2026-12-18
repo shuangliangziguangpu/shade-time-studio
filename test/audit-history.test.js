@@ -114,3 +114,25 @@ test('ZIP 仅剥一层统一安全根目录，测试路径和已审核摘要须�
   const privateFiles = check([['release/test/x.js', reviewed], ['release/.env', ''], ['release/tmp/x', '']], 1, 1);
   assert.deepEqual([privateFiles.envFiles, privateFiles.tmpFiles], [1, 1]);
 });
+
+test('v2.3 证据在工作区、带前缀和无前缀 ZIP 中均执行专项脱敏规则', t => {
+  const workdir = temp(t), target = join(workdir, 'candidate.zip');
+  const evidence = 'docs/evidence/v23/screens/captures.json';
+  const markers = ['Auth' + 'orization', 'file:' + '///sample', 'sample-marker'];
+  mkdirSync(dirname(join(workdir, evidence)), { recursive: true });
+  writeFileSync(join(workdir, evidence), markers[0]);
+  const files = auditFiles({ workdir });
+  assert.equal(files.workdir.authHeader, 1);
+  assert.equal(auditExitCode(files), 1);
+  for (const root of ['', 'ShadeTime-Studio-v2.3-check/']) {
+    for (const [i, field] of ['authHeader', 'absolutePath', 'exactKeyObjects'].entries()) {
+      writeFileSync(target, zip([[root + evidence, markers[i]]]));
+      const report = auditFiles({ zip: target }, markers[2]);
+      assert.equal(report.zip[field], 1);
+      assert.equal(auditExitCode(report), 1);
+      assert.ok(!JSON.stringify(report).includes(markers[i]));
+    }
+  }
+  writeFileSync(target, zip([['release/' + evidence, '{}'], ['release/src/client.js', markers[0]]]));
+  assert.equal(auditExitCode(auditFiles({ zip: target })), 0);
+});

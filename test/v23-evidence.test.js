@@ -2,15 +2,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { samples } from '../scripts/check-v23-prepare.mjs';
 import { digest, openObserver, safeEvidence, verifyRecord } from '../scripts/provider-observer.mjs';
 import { validatePrepareIntent } from '../server/ai-protocol.js';
 import { createAiService } from '../server/ai-service.js';
+import { example } from '../src/decision-state.js';
+import { analyze, area, windows } from '../src/engine/index.js';
+import { solve } from '../src/engine/solver.js';
 import { intentDigest, materializeIntent } from '../src/scene-draft.js';
 import { templateScene } from '../src/templates.js';
 
 const root = new URL('../docs/evidence/v23/', import.meta.url);
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const evidence = file => safeEvidence(JSON.parse(readFileSync(new URL(file + '.json', root), 'utf8')));
 const live = evidence('prepare-live'), upstream = evidence('receipts');
 const { records } = live, { receipts } = upstream;
@@ -82,4 +87,93 @@ test('v2.3 六条原文的独立离线对照：协议、否定边界与确定性
     if (i === 5) assert.throws(() => validatePrepareIntent({ ...draft, intent: controls[2][0] }, scene, text),
       { code: 'AI_PROTOCOL_REJECTED' });
   }
+});
+
+test('v2.3 矩阵：逐脚本核对两轮 7×2 实际通道、退出码、四视口和源文件摘要', () => {
+  const { startCommit, keyless, runs, channels, sha256Lf } = evidence('matrix');
+  const baseline = evidence('matrix-93ee3c0');
+  assert.deepEqual([baseline.startCommit.slice(0, 7), startCommit.slice(0, 7)], ['93ee3c0', 'ebbedc2']);
+  const outcomes = rows => rows.map(({ startedAtUtc, endedAtUtc, elapsedMs, ...result }) => result);
+  assert.deepEqual(outcomes(runs), outcomes(baseline.runs));
+  assert.deepEqual(baseline.sha256Lf, sha256Lf);
+  const suites = ['m15', 'm2c', 'm2d', 'm2_replay', 'edit', 'insights', 'prepare'];
+  assert.equal(keyless, true);
+  assert.equal(runs.length, 14);
+  for (const suite of [...suites, 'support']) {
+    const script = `test/browser_${suite}.py`;
+    assert.equal(sha(readFileSync(new URL('../' + script, import.meta.url), 'utf8').replaceAll('\r\n', '\n')), sha256Lf[script]);
+    if (suite === 'support') continue;
+    for (const channel of ['msedge', 'chromium']) {
+      const matches = runs.filter(r => r.script === script && r.requestedChannel === channel);
+      assert.equal(matches.length, 1);
+      const [r] = matches;
+      assert.deepEqual([r.channel, r.version, r.exitCode, r.passed], [channel, channels[channel], 0, true]);
+      assert.ok(r.elapsedMs > 0 && r.startedAtUtc < r.endedAtUtc);
+      if (suite === 'm2d') {
+        assert.deepEqual(r.rows.map(row => row.viewport), [[1024, 768], [1280, 800], [1440, 900], [1920, 1080]]);
+        for (const row of r.rows) assert.deepEqual([row.passed, row.errors, row.checks.length, row.anchorCount], [true, [], 11, 4]);
+      } else if (suite === 'm2_replay') {
+        assert.deepEqual(r.comparison, ['38f4cf898736739d']);
+        assert.equal(r.negotiationWithheld, true);
+      } else assert.equal(r.checks.length, ({ m15: 4, m2c: 11 })[suite] ?? 1);
+    }
+  }
+});
+
+test('v2.3 五张实机 PNG：逐图验摘要、尺寸、模型配置、两次求解快照和叠影读数', async () => {
+  const { captures, deviceScaleFactor } = evidence('screens/captures');
+  const names = ['default-sunpath', 'extreme-200m-fixed', 'spillover-alert', 'old-community-custom', 'live-ai-builder'];
+  assert.deepEqual(captures.map(c => c.file), names.map(name => `v23-${name}.png`));
+  for (const [i, c] of captures.entries()) {
+    const bytes = readFileSync(new URL('screens/' + c.file, root));
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(sha(bytes), c.sha256);
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], c.pixels);
+    assert.deepEqual(c.pixels, c.viewport.map(px => px * deviceScaleFactor));
+    assert.ok(c.pixels[0] >= 3840 && c.pixels[1] >= 2160);
+    assert.equal(c.health.http, 200);
+    assert.equal(c.health.response.aiConfigured, i === 4);
+    assert.equal(c.health.response.modelConfigured, i === 4 ? live.model : null);
+    const calls = i === 4 ? c.attempts.map(() => '/api/ai/prepare-intent') : i >= 2 ? ['/api/solver/run'] : [];
+    assert.deepEqual(c.apiRoutes, ['/api/health', ...calls]);
+  }
+  const [standard, wall, shift, addition] = captures;
+  const base = templateScene('1');
+  base.b.segments.at(-1).n = standard.northSetbackMeters;
+  assert.deepEqual([standard.northSetbackMeters, standard.area, standard.directMinutes],
+    [4.7, area(base.b), analyze(base).b['N1-1F-W2'].minutes]);
+  assert.deepEqual([wall.widthMeters, wall.floors, wall.columns, wall.windows], [200, 12, 3, 36]);
+  for (const c of [shift, addition]) {
+    const scene = templateScene(c.preset);
+    const { constraints } = example(c === shift ? 'C' : 'T1', scene);
+    if (c === shift) constraints.protectedWindowIds = windows(scene).filter(w => w.buildingId === 'N1').map(w => w.id);
+    else scene.threshold = c.threshold;
+    const result = await solve(scene, constraints), best = result.candidates[0];
+    assert.deepEqual([c.snapshotId, c.candidateId, c.area, c.directMinutes],
+      [result.snapshotId, best.candidateId, best.area, best.worstWindow.minutes]);
+    if (c === shift) {
+      assert.equal(best.building.x, c.eastShiftMeters);
+      assert.match(c.warning, /跨楼栋利益转移告警.*76 → 147 分.*119 → 111 分.*单窗最大降幅 67 分/s);
+    } else assert.equal(best.building.segments.at(-1).n, c.northSetbackMeters);
+  }
+});
+
+test('v2.3 独立直连展图：空白沙盘仍待确认，回放原始报文摘要、字段依据和程序预检', async () => {
+  const capture = evidence('screens/captures').captures.at(-1);
+  assert.equal(capture.confirmed, false);
+  assert.equal(capture.attempts.length, 1);
+  const [{ http, request, response, requestSha256, responseSha256, elapsedMs }] = capture.attempts;
+  assert.deepEqual([http, elapsedMs], [200, 2018]);
+  assert.deepEqual(request, { scene: templateScene('3'), sceneVersion: 2, text: capture.text });
+  assert.equal(sha(JSON.stringify(request)), requestSha256);
+  assert.equal(sha(JSON.stringify(response)), responseSha256);
+  const draft = validatePrepareIntent(response.draft, request.scene, request.text);
+  assert.equal(Object.keys(draft.fieldSpans).length, 8);
+  assert.equal(draft.needsClarification, false);
+  assert.deepEqual(draft.intent, { kind: 'draft_massing', city: '哈尔滨', solarTerm: '冬至',
+    project: { width: 22, depth: 11, floors: 4 }, neighbors: [{ side: 'N', gapMeters: 15, floors: 5 }] });
+  const materialized = materializeIntent(request.scene, draft.intent);
+  assert.deepEqual(response, { sceneVersion: request.sceneVersion, intentDigest: await intentDigest(request, draft), draft, materialized });
+  assert.deepEqual(materialized.previewStats, { buildingCount: 2, projectArea: 968, totalWindows: 15,
+    measuredWindows: 15, belowThresholdCount: 2, threshold: 120, worstWindow: { id: 'N1-1F-W2', minutes: 117 } });
 });

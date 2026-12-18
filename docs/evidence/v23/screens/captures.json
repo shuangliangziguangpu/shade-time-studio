@@ -1,0 +1,325 @@
+{
+  "channel": "chromium",
+  "deviceScaleFactor": 2,
+  "captures": [
+    {
+      "file": "v23-default-sunpath.png",
+      "preset": "1",
+      "health": {
+        "http": 200,
+        "response": {
+          "ok": true,
+          "mode": "studio-m2",
+          "aiConfigured": false,
+          "modelConfigured": null
+        }
+      },
+      "northSetbackMeters": 4.7,
+      "area": 706,
+      "directMinutes": 246,
+      "apiRoutes": [
+        "/api/health"
+      ],
+      "capturedAtUtc": "2026-12-18T17:25:44.767Z",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "sha256": "060b56f27fde84e5e11a133498a72d62d09f0627787e7b2fc4b205cecf638678",
+      "pixels": [
+        3840,
+        2160
+      ]
+    },
+    {
+      "file": "v23-extreme-200m-fixed.png",
+      "preset": "1",
+      "health": {
+        "http": 200,
+        "response": {
+          "ok": true,
+          "mode": "studio-m2",
+          "aiConfigured": false,
+          "modelConfigured": null
+        }
+      },
+      "neighbor": "N1",
+      "widthMeters": 200,
+      "floors": 12,
+      "columns": 3,
+      "windows": 36,
+      "apiRoutes": [
+        "/api/health"
+      ],
+      "capturedAtUtc": "2026-12-18T17:25:55.179Z",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "sha256": "1605fd0e5cb0c65beb1fde2d3ff444cb245ae93cc9fe0550aeb5f800d3953740",
+      "pixels": [
+        3840,
+        2160
+      ]
+    },
+    {
+      "file": "v23-spillover-alert.png",
+      "preset": "2",
+      "health": {
+        "http": 200,
+        "response": {
+          "ok": true,
+          "mode": "studio-m2",
+          "aiConfigured": false,
+          "modelConfigured": null
+        }
+      },
+      "snapshotId": "b202db57505578df",
+      "candidateId": "CAND_11",
+      "area": 2016,
+      "directMinutes": 147,
+      "protected": "N1",
+      "eastShiftMeters": 4,
+      "warning": "跨楼栋利益转移告警\n最低直射 · 起点 A → 候选\n保护 N1\n76 → 147 分\n+71\n未保护 N2\n119 → 111 分\n-8\n\n4 窗低于 120 分 · 新增 0 窗\nN2-4F-W3 · 单窗最大降幅 67 分\n\n查看受影响窗\n将 N2 纳入保护重算\n纳入保护仅回填条件，需确认后求解。",
+      "apiRoutes": [
+        "/api/health",
+        "/api/solver/run"
+      ],
+      "capturedAtUtc": "2026-12-18T17:26:00.313Z",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "sha256": "ad3a2eeba164d130a7fc2ce0c3f79ccad98f39e51d3283c18a2389a3cbb4de54",
+      "pixels": [
+        3840,
+        2160
+      ]
+    },
+    {
+      "file": "v23-old-community-custom.png",
+      "preset": "T1",
+      "health": {
+        "http": 200,
+        "response": {
+          "ok": true,
+          "mode": "studio-m2",
+          "aiConfigured": false,
+          "modelConfigured": null
+        }
+      },
+      "snapshotId": "22769d718c68a355",
+      "candidateId": "CAND_12",
+      "area": 706,
+      "directMinutes": 246,
+      "northSetbackMeters": 4.7,
+      "threshold": 210,
+      "fullSunPath": true,
+      "apiRoutes": [
+        "/api/health",
+        "/api/solver/run"
+      ],
+      "capturedAtUtc": "2026-12-18T17:26:05.750Z",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "sha256": "da73943f27a00dbbb8fdc6680efc9d94fa635672cceb43127d3b414cfe2fea3c",
+      "pixels": [
+        3840,
+        2160
+      ]
+    },
+    {
+      "file": "v23-live-ai-builder.png",
+      "preset": "3",
+      "health": {
+        "http": 200,
+        "response": {
+          "ok": true,
+          "mode": "studio-m2",
+          "aiConfigured": true,
+          "modelConfigured": "deepseek-flash"
+        }
+      },
+      "text": "在哈尔滨冬至建一栋4层社区楼，拟建楼宽22米、深11米，北侧邻楼5层、间距15米。",
+      "attempts": [
+        {
+          "attempt": 1,
+          "http": 200,
+          "startedAtUtc": "2026-12-18T17:26:08.344Z",
+          "request": {
+            "scene": {
+              "site": {
+                "width": 36,
+                "depth": 24
+              },
+              "lat": 38.914,
+              "lon": 121.614,
+              "date": "2026-01-20",
+              "timeMode": "beijing",
+              "start": "08:00",
+              "end": "16:00",
+              "threshold": 120,
+              "neighbors": [],
+              "a": null,
+              "b": null
+            },
+            "sceneVersion": 2,
+            "text": "在哈尔滨冬至建一栋4层社区楼，拟建楼宽22米、深11米，北侧邻楼5层、间距15米。"
+          },
+          "requestSha256": "d3d106e8c810f2e2f485d720111bd29406245024f8b3eee48ada4d510d2ddd5b",
+          "endedAtUtc": "2026-12-18T17:26:10.362Z",
+          "elapsedMs": 2018,
+          "response": {
+            "sceneVersion": 2,
+            "intentDigest": "8474aaa015287ee935a60f7aed2ef6a8cda25bf0b78292a2d6bb3d31e171025b",
+            "draft": {
+              "intent": {
+                "kind": "draft_massing",
+                "city": "哈尔滨",
+                "solarTerm": "冬至",
+                "project": {
+                  "width": 22,
+                  "depth": 11,
+                  "floors": 4
+                },
+                "neighbors": [
+                  {
+                    "side": "N",
+                    "gapMeters": 15,
+                    "floors": 5
+                  }
+                ]
+              },
+              "fieldSpans": {
+                "city": "哈尔滨",
+                "solarTerm": "冬至",
+                "project.width": "宽22米",
+                "project.depth": "深11米",
+                "project.floors": "4层",
+                "neighbors.0.side": "北侧",
+                "neighbors.0.floors": "5层",
+                "neighbors.0.gapMeters": "间距15米"
+              },
+              "unmappedPhrases": [],
+              "needsClarification": false,
+              "questions": []
+            },
+            "materialized": {
+              "kind": "draft_massing",
+              "summary": "拟建楼 4 层 · 1 栋邻楼",
+              "details": [
+                "城市 · 哈尔滨",
+                "2026 节气 · 冬至",
+                "用地宽 · 36 m（程序默认）",
+                "用地深 · 24 m（程序默认）",
+                "拟建楼宽 · 22 m",
+                "拟建楼深 · 11 m",
+                "拟建楼 · 4 层",
+                "拟建楼定位 · 居中（程序默认）",
+                "邻楼数量 · 1 栋",
+                "N1 · 北侧沿边对齐 · 居中（程序默认）",
+                "N1 与拟建楼净距 · 15 m",
+                "N1 宽 · 18 m（程序默认）",
+                "N1 深 · 8 m（程序默认）",
+                "N1 层数 · 5 层",
+                "N1 测点高 · 1.5 m（程序默认）",
+                "窗位 · 面向拟建楼，每层 3 窗，纳入全部楼层（程序默认）"
+              ],
+              "nextScene": {
+                "site": {
+                  "width": 36,
+                  "depth": 24
+                },
+                "lat": 45.804,
+                "lon": 126.535,
+                "date": "2026-12-22",
+                "timeMode": "beijing",
+                "start": "08:00",
+                "end": "16:00",
+                "threshold": 120,
+                "neighbors": [
+                  {
+                    "id": "N1",
+                    "width": 18,
+                    "depth": 8,
+                    "x": 0,
+                    "z": -24.5,
+                    "floors": 5,
+                    "face": "S",
+                    "columns": 3,
+                    "refHeight": 1.5,
+                    "fromFloor": 1,
+                    "toFloor": 5,
+                    "excluded": []
+                  }
+                ],
+                "a": {
+                  "x": 0,
+                  "z": 0,
+                  "width": 22,
+                  "depth": 11,
+                  "segments": [
+                    {
+                      "floors": 4,
+                      "n": 0,
+                      "s": 0,
+                      "e": 0,
+                      "w": 0
+                    }
+                  ]
+                },
+                "b": {
+                  "x": 0,
+                  "z": 0,
+                  "width": 22,
+                  "depth": 11,
+                  "segments": [
+                    {
+                      "floors": 4,
+                      "n": 0,
+                      "s": 0,
+                      "e": 0,
+                      "w": 0
+                    }
+                  ]
+                }
+              },
+              "previewStats": {
+                "buildingCount": 2,
+                "projectArea": 968,
+                "totalWindows": 15,
+                "measuredWindows": 15,
+                "belowThresholdCount": 2,
+                "threshold": 120,
+                "worstWindow": {
+                  "id": "N1-1F-W2",
+                  "minutes": 117
+                }
+              },
+              "overwritesScene": true
+            }
+          },
+          "responseSha256": "ee74fd6b5bdcd14041927649ed5de40cfc19aff82cb2f89cb57563d8e0f178ca"
+        }
+      ],
+      "confirmed": false,
+      "apiRoutes": [
+        "/api/health",
+        "/api/ai/prepare-intent"
+      ],
+      "capturedAtUtc": "2026-12-18T17:26:11.445Z",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "sha256": "7318453cea58d72829e85a0a74ef7913cd91bb4890fd647cee3fa08a40fce48a",
+      "pixels": [
+        3840,
+        2160
+      ]
+    }
+  ],
+  "version": "159.0.8154.6"
+}
