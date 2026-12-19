@@ -1,6 +1,6 @@
-# 荫时 · v2.3 封版候选实证与复跑
+# 荫时 · v2.3-final 国赛封版实证与复跑
 
-2026-12-18 至 2026-12-19（UTC） · `feature/v2.3-studio-upgrade` · 待终审 GO。P01–P06 在 `93ee3c0` 首试 0/6。`ebbedc2` 修正 `prepare-intent` 提示后，在 `7e64d6c` 独立复测，首试 5/6，一次重试后 6/6 放行。实机截图和双浏览器矩阵分别记录。[M3 的 15 题消融](../m3/ai-ablation.md)单独计分。
+取证日期为 2026-12-18 至 2026-12-19（UTC），正式版本为 `main` 上的 `v2.3-final`。P01–P06 在 `93ee3c0` 首试 0/6。`ebbedc2` 修正 `prepare-intent` 提示后，在 `7e64d6c` 独立复测，首试 5/6，一次重试后 6/6 放行。实机截图和双浏览器矩阵分别记录。[M3 的 15 题消融](../m3/ai-ablation.md)单独计分。
 
 ## 本版改了什么
 
@@ -95,7 +95,7 @@ node scripts/audit-history.js
 python -B scripts/check-v23-matrix.py
 ```
 
-2026-12-19 归档修后复测，Node **212/212**，Python **3/3**，合计 **215**。M3 离线回放 15 题与原档一致。以上三项及 `node scripts/audit-history.js` 均退出 0。双浏览器矩阵另计。
+2026-12-19 封版离线单测，Node **212/212**，Python **3/3**，合计 **215 项**。M3 离线回放 15 题与原档一致。以上三项及 `node scripts/audit-history.js` 均退出 0。双浏览器矩阵另计。
 
 [专项审计](../../../scripts/audit-history.js)分列 `m2Evidence`、`m3Evidence`、`v23Evidence`。另以 `node --env-file=.env scripts/audit-history.js --verify-current-key` 进行当前密钥精确比对，退出 0。`v23Evidence` 的密钥与凭证、私人路径和鉴权头均为 0。全历史仍保留省赛 3 个旧对象中的 96 处路径引用，见 [M2 处置](../m2/README.md)。
 

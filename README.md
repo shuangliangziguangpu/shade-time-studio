@@ -1,6 +1,6 @@
 # 荫时 · ShadeTime Studio
 
-**v2.3-final 封版候选，待终审 GO** · 国赛版「退让决策工作室」。当前分支 `feature/v2.3-studio-upgrade`，已发布基线仍为 `v2.2-m3`。
+**国赛最终版 · 退让决策与三维建筑日照工作室**（正式版本标签 v2.3-final，主分支 main）。
 
 高密度插建时，顶层退多少，才能给邻窗留出直射时间，又尽量保住楼面？锁定基线 A，调整方案 B 的退台、层数或位置，即可对照逐窗读数、遮挡证据与楼面变化。程序负责几何、日照和方案求解；可选 AI 负责转译诉求、解释取舍和提出协商建议。
 
@@ -34,7 +34,7 @@ npm start
 
 ### 本机复核工具
 
-- `v2.3` 候选离线实跑：`npm test` **210/210**，`python -m unittest test/test_browser_support.py` **3/3**，合计 **213 项**。7 套 × 2 浏览器 **14/14**，另计。`node scripts/eval-ai-ablation.mjs --replay` 只复算 M3 消融，不调用模型。
+- `v2.3-final` 离线单测共 **215 项**，其中 `npm test` **212/212**，`python -m unittest test/test_browser_support.py` **3/3**。7 套 × 2 浏览器 **14/14**，另计。`node scripts/eval-ai-ablation.mjs --replay` 只复算 M3 消融，不调用模型。
 - 浏览器脚本的 Python 依赖见 `test/requirements-dev.txt`。先安装对应的 Playwright Chromium，再运行脚本。可用 `BROWSER_CHANNEL` 指定浏览器，指定通道或默认 Edge 不可用时回退到 Chromium。矩阵记录实际启动的通道。
 - `node scripts/audit-history.js --workdir` 同时检查 Git 对象、工作目录和目录内的 ZIP。加 `--zip <文件路径>` 可指定额外的提交包。即使 Git 已忽略本地 `.env` 或 `tmp/`，目录检查仍会拦截，且不会打开这些私有文件。单独核对提交包可用 `node scripts/audit-history.js --zip <文件路径>`。退出码 1 表示发现风险，2 表示扫描未完成。
 
