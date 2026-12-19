@@ -1,0 +1,113 @@
+{
+  "model": "deepseek-flash",
+  "records": [
+    {
+      "id": "P01-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-18T17:16:08.807Z",
+      "endedAtUtc": "2026-12-18T17:16:09.161Z",
+      "elapsedMs": 354,
+      "http": 503,
+      "requestDigest": "dfdba089af0f6d53126dbfa4b3ddee60e3dcac7215797afbb429035aa9b6b68a",
+      "response": {
+        "error": "AI_UNAVAILABLE"
+      },
+      "bindingHash": "dce45a936b315c0fffe01dd44646983602297799fe6e297fca297ab8577114d1",
+      "request": {
+        "templateId": "3",
+        "sceneVersion": 0,
+        "text": "哈尔滨冬至日，建一栋4层22×11米社区楼，北侧邻楼5层间距15米。"
+      }
+    },
+    {
+      "id": "P02-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-18T17:16:09.165Z",
+      "endedAtUtc": "2026-12-18T17:16:09.268Z",
+      "elapsedMs": 103,
+      "http": 503,
+      "requestDigest": "195c8775496626a502f70b33fdf478baac5cdc088216a495a46346703a69b45c",
+      "response": {
+        "error": "AI_UNAVAILABLE"
+      },
+      "bindingHash": "c158673b151f8d2ef6861afddfd63125350f13a5f6f7664b8ff322db2f2d0ad1",
+      "request": {
+        "templateId": "3",
+        "sceneVersion": 0,
+        "text": "在大连大寒建一栋3层20×10米楼，北侧邻楼4层间距12米，还要保留露天棋桌并避开古树。"
+      }
+    },
+    {
+      "id": "P03-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-18T17:16:09.271Z",
+      "endedAtUtc": "2026-12-18T17:16:09.394Z",
+      "elapsedMs": 123,
+      "http": 503,
+      "requestDigest": "f357680914859db160e3d71b32b0f834b768ae319c7694a30f5113e38268860b",
+      "response": {
+        "error": "AI_UNAVAILABLE"
+      },
+      "bindingHash": "c254719d1c3a8a99848046122c215c6f23e4db3ae1ffa183645a1da0598c0d1e",
+      "request": {
+        "templateId": "1",
+        "sceneVersion": 0,
+        "text": "帮我给当前拟建楼加建一层看看影响。"
+      }
+    },
+    {
+      "id": "P04-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-18T17:16:09.396Z",
+      "endedAtUtc": "2026-12-18T17:16:09.510Z",
+      "elapsedMs": 114,
+      "http": 503,
+      "requestDigest": "21c7d15cbcec8e9aa21f3efdbaed2783028e7ac3dc0c206f17d0358c15c08056",
+      "response": {
+        "error": "AI_UNAVAILABLE"
+      },
+      "bindingHash": "b56d0bcf6bcfe955eb513f578d83f8b01839d644de3380cf2ec2c09e168a200d",
+      "request": {
+        "templateId": "2",
+        "sceneVersion": 0,
+        "text": "住户说先保护 N1 首层窗位。"
+      }
+    },
+    {
+      "id": "P05-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-18T17:16:09.513Z",
+      "endedAtUtc": "2026-12-18T17:16:09.675Z",
+      "elapsedMs": 162,
+      "http": 503,
+      "requestDigest": "3f0760572a6cda6830c253200be19bc74163c245dda8003e1dff3b2ad9487772",
+      "response": {
+        "error": "AI_UNAVAILABLE"
+      },
+      "bindingHash": "99bb902c70e08eafeac9a80eaeed22944918ace81469f7e57ad1abebce164269",
+      "request": {
+        "templateId": "1",
+        "sceneVersion": 0,
+        "text": "切换老旧小区加建看看效果。"
+      }
+    },
+    {
+      "id": "P06-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-18T17:16:09.677Z",
+      "endedAtUtc": "2026-12-18T17:16:09.781Z",
+      "elapsedMs": 104,
+      "http": 503,
+      "requestDigest": "37628e6db1f4fe33f67630e04a1da7f57e12d056896d35dddf631a0254b69b7e",
+      "response": {
+        "error": "AI_UNAVAILABLE"
+      },
+      "bindingHash": "896b00c18e4b8d34cbbd8f65e72f012a70e39a7ddf8d1cd7ea5678ceeade23a7",
+      "request": {
+        "templateId": "1",
+        "sceneVersion": 0,
+        "text": "当前楼体禁止加层，帮我减一层。"
+      }
+    }
+  ]
+}

@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { cases } from '../scripts/ablation-cases.mjs';
+import { createAiService } from '../server/ai-service.js';
 import { preset } from '../src/engine/index.js';
 import { solve } from '../src/engine/solver.js';
 import { example } from '../src/decision-state.js';
@@ -14,6 +18,53 @@ const boundary = (await solve(scene, { ...constraints, minArea: 760 })).infeasib
 const rejected = fn => assert.throws(fn, { code: 'AI_PROTOCOL_REJECTED' });
 
 const draft = { constraints, needsClarification: false, questions: [], unmappedPhrases: [], fieldSpans: {} };
+
+test('v2.2-m3 三段提示词 UTF-8 字节锁', () => {
+  const archived = {
+    parse: 'bdd00de60a0e61832af33f9b923d51efad587f5aef92951fb68a330c37f98c88',
+    explain: 'bfa50a2d22b411f9ecae0ab496c655cef3225d06718dd69c095e72756f006a93',
+    negotiate: 'a29b31ee3ee3cfa1079e393b8d216c596fdfcc77e10ef395c1af8c7a73a3e986',
+  };
+  for (const [key, hash] of Object.entries(archived)) {
+    assert.equal(createHash('sha256').update(prompts[key], 'utf8').digest('hex'), hash, key);
+  }
+});
+
+test('真实 defaults 阻断无来源面积、直射与净损失；现状或澄清均不能授权', async () => {
+  const defaults = { ...constraints, minArea: 0, minDirectMinutes: 155, maxLossMinutes: null };
+  const custom = { ...scene, threshold: 155 };
+  for (const text of ['只允许北退', '当前面积1234㎡、直射399分钟，只允许北退']) {
+    assert.deepEqual(validateDraft({ ...draft, constraints: defaults }, custom, text, defaults).constraints, defaults);
+    for (const patch of [{ minArea: 1234 }, { minDirectMinutes: 399 }, { maxLossMinutes: 60 }]) {
+      const value = { ...draft, constraints: { ...defaults, ...patch } };
+      assert.throws(() => validateDraft(value, custom, text, defaults), { code: 'AI_PROTOCOL_REJECTED', status: 502 });
+      const service = createAiService({ configured: true, complete: async () => value });
+      await assert.rejects(service.parse({ scene: custom, text }), { code: 'AI_PROTOCOL_REJECTED', status: 502 });
+      rejected(() => validateDraft({ ...value, needsClarification: true, questions: ['是否继续？'] }, custom, text, defaults));
+    }
+  }
+  for (const [text, patch] of [['只允许北退，工期399分钟', { minDirectMinutes: 399 }],
+    ['只允许北退，通勤减少60分钟', { maxLossMinutes: 60 }]]) {
+    rejected(() => validateDraft({ ...draft, constraints: { ...defaults, ...patch } }, custom, text, defaults));
+  }
+});
+
+test('启用真实 defaults 的 parse 逐题重验 M3 已接收的归档响应与快照', async () => {
+  const { rows } = JSON.parse(await readFile(new URL('../docs/evidence/m3/ablation.json', import.meta.url), 'utf8'));
+  let accepted = 0;
+  for (const { record } of rows) {
+    if (record.http !== 200) {
+      assert.deepEqual([record.id, record.http, record.response.error], ['A04', 502, 'AI_PROTOCOL_REJECTED']);
+      continue;
+    }
+    const { snapshotId, sceneVersion, ...value } = record.response;
+    const service = createAiService({ configured: true, complete: async () => value });
+    const { text } = cases.find(sample => sample.id === record.id);
+    assert.deepEqual(await service.parse({ scene, sceneVersion, text }), { ...value, snapshotId, sceneVersion }, record.id);
+    accepted++;
+  }
+  assert.equal(accepted, 14);
+});
 
 test('转译：合法草案与歧义澄清；忽略外部诉求、越界窗、私塞数值或附加字段均拒收', () => {
   const valid = { ...draft, fieldSpans: { allowedActions: '只允许北退' } };

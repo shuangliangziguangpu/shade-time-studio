@@ -2,16 +2,15 @@ import * as T from 'three';
 import { OrbitControls } from '/lib/OrbitControls.js';
 import { partBoxes } from './engine/index.js';
 import { footprint } from './engine/scene.js';
-import { clear, buildPlate, buildModel, center } from './model.js';
-import { solarFan, mainRay } from './solar-view.js';
-import { changeField } from './editor.js';
+import { clear, buildPlate, buildModel, center, boundaryCue } from './model.js';
+import { solarFan, mainRay, sunOrb, sunPath } from './solar-view.js';
+import { changeField, constrainField, constrainMove } from './edit-limits.js';
 import { icon, fmt } from './ui.js';
 
 const V = T.Vector3;
 const top = new V(0, 1, 0);
 const axes = { n: new V(0, 0, 1), s: new V(0, 0, -1), e: new V(-1, 0, 0), w: new V(1, 0, 0), floors: top };
 const arrowName = { n: '北', s: '南', e: '东', w: '西' };
-const snap = (v, step) => Math.round(Math.round(v / step) * step * 100) / 100;
 // Try the nearest screen-space slots first. Never move the 3D anchor or the picking geometry.
 const handleSlots = [[0, 28], [0, -28], [0, 56], [0, -56]];
 const badgeSlots = [
@@ -19,7 +18,7 @@ const badgeSlots = [
   [28, -23], [-28, -23], [28, 23], [-28, 23], [-46, -8], [46, -8], [0, 40], [0, -48],
 ];
 
-export function createViewport(canvas, labels, { edit, select, toggleWindow, notify, beginEdit }) {
+export function createViewport(canvas, labels, { edit, select, toggleWindow, beginEdit }) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -27,15 +26,22 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.48;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
   scene.fog = new T.FogExp2(0xf6f4ec, 0.0025);
   const plate = new T.Group(),
     model = new T.Group(),
+    sunTrack = new T.Group(),
+    orb = sunOrb(),
     fan = new T.Group(),
     instant = new T.Group();
-  const sky = new T.HemisphereLight(0xfffef6, 0xe3e1d8, 1.78);
+  const sky = new T.HemisphereLight(0xf8fbff, 0xe9e0d0, 1.24);
+  const stage = document.querySelector('#stage');
+  const dawn = new T.Color(0xffbd78), noon = new T.Color(0xfffbf2);
+  const haze = new T.Color(0xffdfbc), clearSky = new T.Color(0xe0ebed);
   const sun = new T.DirectionalLight(0xfff6df, 1.72);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -43,7 +49,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   sun.shadow.normalBias = 0.025;
   const rim = new T.DirectionalLight(0xecf5ff, 0.52);
   rim.position.set(8, 15, -25);
-  scene.add(plate, model, fan, instant, sky, sun, sun.target, rim);
+  scene.add(plate, model, sunTrack, orb.group, fan, instant, sky, sun, sun.target, rim);
   const caster = new T.Raycaster(),
     pointer = new T.Vector2();
   const needle = document.querySelector('#needle'),
@@ -55,15 +61,18 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     picks = [],
     drag = null,
     pending = 0,
+    flight = 0,
     down = null,
     span = 1,
     space = 1,
+    radius = 28,
     unit = 1;
   let width = 1,
     height = 1,
     auto = true,
     hoveredWindow = null,
     oldPlate = '',
+    oldTrack = '',
     oldComposition = '',
     oldView = '';
   const tagList = [];
@@ -74,7 +83,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       if (options.windowId) el.dataset.windowId = options.windowId;
       el.textContent = text;
       labels.append(el);
-      tagList.push({ el, point, layer, priority: 0, ...options });
+      tagList.push({ el, point, text, layer, priority: 0, ...options });
       return el;
     };
   }
@@ -112,6 +121,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     }
     const dense = s.result.windows.length > 9;
     for (const t of tagList) {
+      if (t.suppressed || (t.layer === 'sun' && (!sunTrack.visible || (s.fan && s.win)))) {
+        t.el.style.visibility = 'hidden';
+        continue;
+      }
       const v = screen(t.point);
       let x = v.x + (t.dx || 0), y = v.y + (t.dy || 0);
       if (!t.width) {
@@ -127,10 +140,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
         return !placed.some(([left, top, right, bottom]) =>
           cx + hw + gap > left && cx - hw - gap < right && cy + hh + gap > top && cy - hh - gap < bottom);
       }
-      let visible = Math.abs(v.z) <= 1 && (!t.face || t.face.dot(look) <= -0.03);
+      let visible = Math.abs(v.z) <= 1 && (t.pinned || !t.face || t.face.dot(look) <= -0.03);
       if (visible && !fits(x, y)) {
         // Keep small scenes readable; in a dense view only important badges can seek a nearby slot.
-        const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow);
+        const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow || t.summary);
         const offsets = t.handle ? handleSlots : important ? badgeSlots : [];
         const slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
         if (slot) {
@@ -157,9 +170,21 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     scale.textContent = meters + ' m';
     scale.style.width = meters * unit + 'px';
   }
+  function draw() {
+    // At 500 m a fixed 10 cm near plane loses the centimetres separating
+    // the glazing and frame. Scale depth precision without changing the view.
+    if (camera.isPerspectiveCamera) {
+      const near = T.MathUtils.clamp(camera.position.distanceTo(control.target) * 0.03, 0.1, 50);
+      if (camera.near !== near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
+    }
+    renderer.render(scene, camera);
+  }
   function render() {
     pending = 0;
-    renderer.render(scene, camera);
+    draw();
     positionLabels();
   }
   function queue() {
@@ -182,6 +207,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   }
   function frameScene() {
     if (!s) return;
+    cancelAnimationFrame(flight);
     const box = targetBounds(),
       dims = box.getSize(new V()),
       center = box.getCenter(new V());
@@ -217,7 +243,6 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     );
     distance = Math.max(distance, 15);
     span = projection ? Math.max(dims.z / w, dims.y / h) : 2 * distance * t;
-    space = Math.max(40, dims.length() * 1.2);
     if (!camera || !!camera.isOrthographicCamera !== projection) {
       control?.dispose();
       camera = projection
@@ -229,6 +254,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       control.maxDistance = 4800;
       control.addEventListener('change', queue);
       control.addEventListener('start', () => {
+        cancelAnimationFrame(flight);
         auto = false;
       });
     }
@@ -249,16 +275,68 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     control.update();
     camera.updateMatrixWorld();
     scene.fog.density = 0.19 / distance;
-    sun.target.position.copy(center);
-    sun.shadow.camera.left = sun.shadow.camera.bottom = -space;
-    sun.shadow.camera.top = sun.shadow.camera.right = space;
-    sun.shadow.camera.far = space * 6;
-    sun.shadow.camera.updateProjectionMatrix();
     auto = true;
     oldView = s.view;
     queue();
   }
+  // Only the explicit whole-day command includes graphical aids in the camera fit.
+  function frameSun() {
+    cancelAnimationFrame(flight);
+    auto = false;
+    const box = targetBounds(), target = box.getCenter(new V());
+    const start = control.target.clone(), from = camera.position.clone().sub(start);
+    const eye = s.view === 'plan' ? from.clone().normalize() : new V(0.58, 0.66, s.scene.lat < 0 ? 1 : -1).normalize();
+    const right = top.clone().cross(eye).normalize(), up = eye.clone().cross(right);
+    const panel = document.querySelector('#evidence');
+    const reserve = panel.offsetWidth ? Math.min(width * 0.4, panel.offsetWidth + 22) : 0;
+    const tools = document.querySelector('#views');
+    const head = tools.offsetTop + tools.offsetHeight + 12, foot = 35;
+    const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+    const w = Math.max(0.1, (width - reserve - 40) / height) * tan;
+    const h = Math.max(0.1, (height - head - foot) / height) * tan;
+    // Fit the arc and ring themselves. A 3D bounding box wastes much of the
+    // viewport on empty corners, particularly in a low oblique view.
+    const fit = new T.Box2();
+    function include(p) {
+      p.sub(target);
+      const x = p.dot(right), y = p.dot(up), z = p.dot(eye);
+      fit.min.x = Math.min(fit.min.x, x - w * z);
+      fit.max.x = Math.max(fit.max.x, x + w * z);
+      fit.min.y = Math.min(fit.min.y, y - h * z);
+      fit.max.y = Math.max(fit.max.y, y + h * z);
+    }
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) include(new V(x, y, z));
+    sunTrack.traverse(obj => {
+      if (!obj.isLineSegments) return;
+      const points = obj.geometry.attributes.position;
+      for (let i = 0; i < points.count; i++) include(new V().fromBufferAttribute(points, i));
+    });
+    const mid = fit.getCenter(new T.Vector2()), size = fit.getSize(new T.Vector2());
+    target.addScaledVector(right, mid.x).addScaledVector(up, mid.y);
+    const distance = 0.54 * Math.max(size.x / w, size.y / h);
+    const a = new T.Spherical().setFromVector3(from), b = new T.Spherical().setFromVector3(eye);
+    const turn = Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta));
+    const ox = camera.view?.enabled ? camera.view.offsetX : 0;
+    const oy = camera.view?.enabled ? camera.view.offsetY : 0;
+    const now = performance.now();
+    function animate(time) {
+      const t = T.MathUtils.smoothstep(time - now, 0, 450);
+      control.target.lerpVectors(start, target, t);
+      camera.position.setFromSphericalCoords(T.MathUtils.lerp(a.radius, distance, t),
+        T.MathUtils.lerp(a.phi, b.phi, t), a.theta + t * turn).add(control.target);
+      camera.setViewOffset(width, height, T.MathUtils.lerp(ox, reserve / 2, t),
+        T.MathUtils.lerp(oy, (foot - head) / 2, t), width, height);
+      scene.fog.density = 0.19 / camera.position.distanceTo(control.target);
+      control.update();
+      queue();
+      if (t < 1) flight = requestAnimationFrame(animate);
+    }
+    flight = requestAnimationFrame(animate);
+  }
   function resize() {
+    cancelAnimationFrame(flight);
     width = Math.max(1, canvas.clientWidth);
     height = Math.max(1, canvas.clientHeight);
     renderer.setSize(width, height, false);
@@ -398,34 +476,23 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
       const ground = onGround(e);
       if (!ground) return;
       const diff = ground.sub(start);
-      edit(
-        (d) => {
-          const b = neighbor ? d.neighbors[index] : d.b;
-          b.x = snap(base.x + diff.x, step);
-          b.z = snap(base.z + diff.z, step);
-        },
-        { coarse: true }
-      );
+      const targetId = neighbor?.id ?? 'B';
+      const current = neighbor ? s.scene.neighbors[index] : s.scene.b;
+      const { x, z, reason } = constrainMove(s.scene, targetId, current,
+        { x: base.x + diff.x, z: base.z + diff.z }, step);
+      edit(d => Object.assign(neighbor ? d.neighbors[index] : d.b, { x, z }),
+        { coarse: true, limit: reason && { ...reason, targetId } });
     } else {
       const length = projected.x ** 2 + projected.y ** 2;
       if (length < 0.001) return;
       const delta = ((e.clientX - x) * projected.x + (e.clientY - y) * projected.y) / length;
-      let next =
-        key === 'floors'
-          ? Math.min(12, Math.max(1, value + Math.round(delta / 3)))
-          : Math.max(0, snap(value + delta, step));
-      if (key !== 'floors') {
-        const last = partBoxes(base).at(-1),
-          max = value + (['n', 's'].includes(key) ? last.maxZ - last.minZ : last.maxX - last.minX) - 4;
-        if (next > max + 1e-6) {
-          next = +max.toFixed(6);
-          notify(`退台上限 ${fmt(next)} 米，已保留 4 米最小尺寸`);
-        }
-      }
-      edit(
-        (d) => changeField(d, neighbor ? `neighbors.${index}.floors` : `b.segments.${index}.${key}`, next),
-        { coarse: true }
-      );
+      const path = neighbor ? `neighbors.${index}.floors` : `b.segments.${index}.${key}`;
+      const desired = value + (key === 'floors' ? Math.round(delta / 3) : delta);
+      const next = constrainField(s.scene, path, desired, step);
+      edit(d => changeField(d, path, next.value), {
+        coarse: true,
+        limit: next.reason && { ...next.reason, targetId: neighbor?.id ?? 'B', path, value: next.value },
+      });
     }
   }
   canvas.addEventListener(
@@ -442,6 +509,35 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     },
     true
   );
+  function groupBadges() {
+    const columns = new Map();
+    for (const t of tagList) {
+      if (!t.windowId) continue;
+      t.pinned = t.windowId === s.winId || t.windowId === hoveredWindow;
+      t.suppressed = !t.pinned && (s.compact || !t.delta);
+      t.summary = false;
+      if (t.el.textContent !== t.text) {
+        t.el.textContent = t.text;
+        t.width = 0;
+      }
+      if (!s.compact || t.pinned || !t.delta) continue;
+      const column = t.windowId.replace(/-\d+F-/, '-');
+      if (!columns.has(column)) columns.set(column, []);
+      columns.get(column).push(t);
+    }
+    for (const rows of columns.values()) {
+      // Largest loss first, then the least remaining sunlight. Selection and
+      // hover have individual tags and are not counted twice in the summary.
+      rows.sort((a, b) => a.delta - b.delta || a.minutes - b.minutes || a.windowId.localeCompare(b.windowId));
+      const first = rows[0];
+      first.suppressed = false;
+      first.summary = true;
+      if (rows.length > 1) {
+        first.el.textContent = first.text + ' ×' + rows.length;
+        first.width = 0;
+      }
+    }
+  }
   function sortLabels() {
     const rank = (t) => t.windowId && t.windowId === hoveredWindow ? Math.max(8.5, t.priority) : t.priority;
     // An explicit tie-break restores the original collision winners after hover.
@@ -450,6 +546,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
   function hoverWindow(id) {
     if (hoveredWindow === id) return;
     hoveredWindow = id;
+    if (s.result.windows.length > 24) groupBadges();
     sortLabels();
     queue();
   }
@@ -482,11 +579,38 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     clear(instant);
     removeTags('instant');
     const v = s.ray.direction;
-    sun.intensity = s.ray.altitude > 0 ? 1.82 : 0;
+    const light = T.MathUtils.smoothstep(s.ray.altitude, 0, Math.PI / 4);
+    sun.color.copy(dawn).lerp(noon, light);
+    sun.intensity = 3.55 * T.MathUtils.smoothstep(s.ray.altitude, 0, 0.14);
+    scene.fog.color.copy(haze).lerp(clearSky, light);
+    stage.style.setProperty('--sky', scene.fog.color.getStyle());
     sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
-    mainRay(instant, s, objects, addTag('instant'));
+    orb.update(s, radius);
+    mainRay(instant, s, objects, addTag('instant'), radius);
+    if (s.limit && !s.previewing) boundaryCue(instant, s.scene, s.limit, addTag('instant'));
     sortLabels();
     queue();
+  }
+  function syncSun() {
+    // Edits can change the physical extent without resetting the user's camera.
+    const bounds = targetBounds();
+    space = Math.max(40, bounds.getSize(new V()).length() * 1.2);
+    bounds.getCenter(sun.target.position);
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -space;
+    sun.shadow.camera.top = sun.shadow.camera.right = space;
+    sun.shadow.camera.far = space * 6;
+    sun.shadow.camera.updateProjectionMatrix();
+    radius = T.MathUtils.clamp(space * 0.6, 28, 140);
+    const { date, lat, lon, timeMode, start, end } = s.scene;
+    const key = JSON.stringify([date, lat, lon, timeMode, start, end,
+      s.winId, s.win?.x, s.win?.y, s.win?.z, radius]);
+    sunTrack.visible = s.sunpath && s.view !== 'section';
+    if (key === oldTrack) return;
+    cancelAnimationFrame(flight);
+    clear(sunTrack);
+    removeTags('sun');
+    sunPath(sunTrack, s, addTag('sun'), radius);
+    oldTrack = key;
   }
   function sync(state) {
     s = state;
@@ -511,7 +635,9 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     removeTags('fan');
     picks = [];
     objects = buildModel(model, s, pick, addTag('model'));
-    solarFan(fan, s, addTag('fan'));
+    if (s.result.windows.length > 24) groupBadges();
+    syncSun();
+    solarFan(fan, s, addTag('fan'), radius);
     handles();
     tick(s);
   }
@@ -521,6 +647,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     tick(s);
   }
   function focus(w) {
+    cancelAnimationFrame(flight);
     const target = new V(w.x, w.y, w.z);
     const offset = camera.position.clone().sub(control.target).normalize();
     if (s.view === 'oblique')
@@ -539,12 +666,12 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, not
     const ratio = renderer.getPixelRatio();
     try {
       renderer.setPixelRatio(Math.min(3, Math.max(ratio, 1800 / width), 4096 / Math.max(width, height)));
-      renderer.render(scene, camera);
+      draw();
       return canvas.toDataURL('image/png');
     } finally {
       renderer.setPixelRatio(ratio);
       queue();
     }
   }
-  return { sync, tick, reset, focus, capture };
+  return { sync, tick, reset, focus, frameSun, capture };
 }

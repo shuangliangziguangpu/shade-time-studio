@@ -25,7 +25,9 @@
           <option value="1">标准退台基准场</option>
           <option value="2">双邻楼紧凑插建场</option>
           <option value="3">空白红线沙盘</option>
-          <option value="4" hidden>导入的场景</option></select
+          <option value="T1">老旧小区加建</option>
+          <option value="T2">校园双朝向场</option>
+          <option value="4" hidden>自定义场景</option></select
       ></label>
       <div class="metrics">
         <div class="metric">
@@ -42,6 +44,8 @@
         </div>
       </div>
       <nav class="global">
+        <button id="undo" disabled title="撤销 (Ctrl+Z)" aria-label="撤销"><i data-i="back"></i></button>
+        <button id="redo" disabled title="重做 (Ctrl+Y / Ctrl+Shift+Z)" aria-label="重做"><i data-i="back"></i></button>
         <button id="restore" title="还原回基线 A" aria-label="还原回 A"><i data-i="undo"></i></button
         ><button id="pin" title="将当前方案锁定为新的基线 A"><i data-i="lock"></i>锁定为 A</button
         ><span></span
@@ -60,8 +64,9 @@
     <main id="workspace">
       <aside id="sidebar">
         <div class="side-title">
-          <i data-i="sliders"></i><strong>场景编辑</strong
-          ><button id="collapse" aria-label="折叠参数面板" title="折叠参数面板">
+          <i data-i="sliders"></i><strong>场景编辑</strong>
+          <button id="schemes" aria-haspopup="dialog" aria-controls="scheme-library">方案库</button>
+          <button id="collapse" aria-label="折叠参数面板" title="折叠参数面板">
             <i data-i="panel"></i>
           </button>
         </div>
@@ -80,6 +85,10 @@
             <button id="fan" title="显示或隐藏全天太阳光扇" aria-pressed="true">
               <i data-i="fan"></i>光扇
             </button>
+            <button id="sunpath" title="显示或隐藏太阳与全天日轨" aria-pressed="true">
+              <i data-i="sun"></i>日轨
+            </button>
+            <button id="badge-mode" hidden aria-pressed="true">简洁</button>
           </div>
           <div class="tools" id="views">
             <div class="segmented" role="group" aria-label="观察视角">
@@ -88,6 +97,9 @@
               ><button data-view="plan"><i data-i="grid"></i>俯视</button>
             </div>
             <button id="reset" aria-label="重置视角" title="重置视角"><i data-i="reset"></i></button>
+            <button id="sunframe" aria-label="完整日轨" title="缩放至完整日轨">
+              <i data-i="aim"></i><span>完整日轨</span>
+            </button>
           </div>
           <aside id="evidence">
             <div class="e-head">
@@ -100,10 +112,12 @@
               <div id="sensitivity"></div>
               <div id="breakdown"></div>
               <div id="instant"></div>
+              <button id="solve-window" hidden>对此窗求解退让</button>
               <button id="exclude"></button>
             </div>
           </aside>
-          <div id="blank" hidden></div>
+          <div id="blank" hidden><b>从一栋邻楼开始</b><p>放置北侧邻楼　→　搭建拟建楼　→　拖动退台看日照</p>
+            <button id="blank-neighbor">＋ 放置北侧邻楼</button><button id="blank-builder">✦ 快速建楼 / AI 起步</button></div>
           <div id="navrose">
             <svg viewBox="0 0 50 50">
               <circle cx="25" cy="25" r="16" />
@@ -134,9 +148,12 @@
         </section>
       </div>
       <aside id="decision" hidden aria-label="退让求解与 AI 助手">
-        <div class="dc-heading"><strong>退让决策</strong><span id="dc-status"></span><button id="dc-close" aria-label="收起决策抽屉">×</button></div>
+        <div class="dc-heading"><div class="dc-tabs" role="tablist" aria-label="助手工作页">
+          <button role="tab" id="decision-tab" aria-selected="true" aria-controls="decision-panel">退让决策</button>
+          <button role="tab" id="builder-tab" tabindex="-1" aria-selected="false" aria-controls="builder-panel">场景与建楼</button>
+        </div><span id="dc-status"></span><button id="dc-close" aria-label="收起决策抽屉">×</button></div>
         <div id="dc-reading"></div>
-        <div class="dc-body">
+        <div class="dc-body" id="decision-panel" role="tabpanel" aria-labelledby="decision-tab">
           <div id="dc-stale" role="status" hidden></div>
           <details id="dc-request" open>
             <summary><b>01</b>提出退让诉求</summary>
@@ -153,9 +170,14 @@
                 <label>求解起点<select name="basePlan"><option value="a">基线 A</option><option value="b">当前 B</option></select></label>
                 <label>排序偏好<select name="preference"><option value="preserve_area">面积优先</option><option value="maximize_margin">余量优先</option><option value="minimal_change">改动最小</option></select></label>
               </div>
+              <div id="dc-shortcuts" aria-label="保护窗位快选"></div>
               <details class="dc-windows"><summary id="dc-scope"></summary><small>留空表示全部未排除窗位</small><div id="dc-window-options"></div></details>
               <div class="dc-grid">
-                <label>直射下限 / 分<input name="minDirectMinutes" type="number" required min="0" max="1440"></label>
+                <div class="dc-minutes">
+                  <label for="dc-min-direct">直射下限 / 分</label>
+                  <button type="button" id="dc-use-threshold">同参考线</button>
+                  <input id="dc-min-direct" name="minDirectMinutes" type="number" required min="0" max="1440">
+                </div>
                 <label>楼面底线 / ㎡<input name="minArea" type="number" required min="0" step="any"></label>
                 <label>较建前最多损失 / 分<input name="maxLossMinutes" type="number" min="0" max="1440" placeholder="不限"></label>
                 <label>最多减层<input name="maxFloorCut" type="number" required min="0" max="4"></label>
@@ -169,8 +191,44 @@
           <div id="dc-message" role="status" hidden></div>
           <section id="dc-results" hidden></section>
         </div>
+        <div id="builder-panel" role="tabpanel" aria-labelledby="builder-tab" hidden>
+          <details id="builder-request" open><summary>AI 一句话建楼 / 选场景</summary>
+            <textarea id="builder-text" aria-label="场景与建楼诉求" maxlength="800" rows="2" placeholder="例如：拟建楼宽 20 米、深 10 米、三层，北侧邻楼间距 12 米。"></textarea>
+            <div class="builder-examples"><button data-builder-example="mass">空白沙盘建楼</button><button data-builder-example="edit">三层楼加建一层</button><button data-builder-example="scope">按楼栋保护</button></div>
+            <div class="dc-row"><small id="builder-ai-hint"></small><button id="builder-send" disabled>AI 准备草案</button></div>
+          </details>
+          <details id="builder-wizard" open><summary>快速建楼与操作向导</summary>
+            <div class="builder-kinds" role="group" aria-label="向导操作">
+              <button data-builder-kind="draft_massing" aria-pressed="true">建楼</button><button data-builder-kind="seed_template" aria-pressed="false">选模板</button>
+              <button data-builder-kind="edit_action" aria-pressed="false">编辑 B</button><button data-builder-kind="protect_scope" aria-pressed="false">保护范围</button>
+            </div>
+            <form id="builder-form"></form>
+          </details>
+          <datalist id="builder-cities"></datalist><datalist id="builder-terms"></datalist>
+          <p id="builder-message" role="status" hidden></p>
+          <section id="builder-card" aria-labelledby="builder-summary" hidden>
+            <header><span>待确认草案</span><small id="builder-origin"></small></header><h3 id="builder-summary"></h3>
+            <section class="builder-preview" aria-label="程序初始日照预检"><strong>初始日照预检</strong><small>程序复算 · 1 分钟采样</small>
+              <dl id="builder-stats"></dl><p id="builder-worst"></p></section>
+            <details id="builder-params"><summary>解析参数与程序默认值</summary><ul></ul></details>
+            <details id="builder-evidence"><summary>原文与字段依据</summary><blockquote></blockquote><ul></ul></details>
+            <div id="builder-clarify"></div><p id="builder-impact"></p>
+            <label class="builder-ack"><input id="builder-ack" type="checkbox">我已核对参数与日照预检</label>
+            <button class="dc-primary" id="builder-confirm" disabled>确认载入沙盘</button>
+          </section>
+        </div>
       </aside>
     </main>
+    <dialog id="scheme-library" aria-labelledby="scheme-title">
+      <header><strong id="scheme-title">本地方案库</strong><small></small><button data-close aria-label="关闭方案库">×</button></header>
+      <p>仅保存场景与 A/B 参数。候选需先应用为 B，载入会替换当前场景并重新计算。</p>
+      <form>
+        <input name="schemeName" maxlength="32" required aria-label="新方案名称" placeholder="方案名称">
+        <button>保存当前方案</button>
+      </form>
+      <div role="status"></div>
+      <ol></ol>
+    </dialog>
     <noscript>请开启 JavaScript 以查看三维实验。</noscript>
   </body>
 </html>

@@ -27,12 +27,19 @@ const archiveRules = {
   authHeader: /\bauthorization\b/gi,
   absolutePath: /\b[a-z]:[\\/]+[\w.-]+[\\/]+|file:\/\/\/|\/(?:Users|home)\/[\w.-]+\//gi,
 };
+const evidencePaths = {
+  m2Evidence: /^docs\/(?:evidence|reports)\/m2/i,
+  m3Evidence: /^docs\/(?:evidence|reports)\/m3/i,
+  v23Evidence: /^docs\/(?:evidence|reports)\/v23\//i,
+};
 
 function scope(compare) {
   return { commits: 0, tags: 0, trees: 0, blobs: 0, templates: 0, nonemptyKeyTemplates: 0, envFiles: 0, tmpFiles: 0,
     keyPattern: 0, literal: 0, credential: 0, testLiterals: 0, userPath: 0, userPathObjects: 0,
     gzipPayloads: 0, exactKeyObjects: compare ? 0 : null };
 }
+
+const evidenceScope = compare => ({ ...scope(compare), authHeader: 0, absolutePath: 0 });
 
 function checkNames(scope, names) {
   for (const name of names ?? []) {
@@ -116,7 +123,9 @@ export function auditFiles({ workdir, zip }, currentKey) {
     checkNames(target, [name]);
     // Count private paths without opening their contents.
     if (target.envFiles + target.tmpFiles !== before || name.endsWith('/')) return;
-    inspect('blob', read(), [name], [target], currentKey, [], zipRootLength);
+    const evidence = Object.values(evidencePaths).some(pattern =>
+      pattern.test(name) || (zipRootLength && pattern.test(name.slice(zipRootLength))));
+    inspect('blob', read(), [name], [target], currentKey, evidence ? [target] : [], zipRootLength);
   }
   function walk(dir, prefix = '') {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -131,14 +140,14 @@ export function auditFiles({ workdir, zip }, currentKey) {
     }
   }
   if (workdir) {
-    report.workdir = scope(currentKey);
+    report.workdir = evidenceScope(currentKey);
     walk(workdir);
   }
   if (archives.size) {
-    report.zip = scope(currentKey);
+    report.zip = evidenceScope(currentKey);
     for (const path of archives) {
       // Decide per archive, including directory entries. Keep the full path for
-      // all private-file checks; only the fixture predicate sees the inner path.
+      // private-file checks; evidence and fixture rules also see the inner path.
       const entries = [];
       readZip(path, (name, read) => entries.push([normalize(name), read]));
       const root = entries[0]?.[0].match(/^[^/]+\//)?.[0];
@@ -180,7 +189,6 @@ function scan() {
   if (git('rev-parse', '--is-shallow-repository').toString().trim() !== 'false' ||
       [...reachable].some(id => !objects.has(id))) throw Error();
 
-  const archives = { m2Evidence: /^docs\/(?:evidence|reports)\/m2/i, m3Evidence: /^docs\/(?:evidence|reports)\/m3/i };
   const paths = new Map(), staged = new Map(), head = new Map();
   function remember(map, id, name) {
     if (!map.has(id)) map.set(id, new Set());
@@ -217,7 +225,7 @@ function scan() {
   }
 
   const report = { history: scope(compare), head: scope(compare), index: scope(compare), otherLocal: scope(compare) };
-  for (const key of Object.keys(archives)) report[key] = { ...scope(compare), authHeader: 0, absolutePath: 0 };
+  for (const key of Object.keys(evidencePaths)) report[key] = evidenceScope(compare);
   for (const [id, { type, data }] of objects) {
     const names = [...new Set([...(paths.get(id) ?? []), ...(staged.get(id) ?? [])])];
     const scopes = [], evidence = [];
@@ -229,7 +237,7 @@ function scan() {
     if (head.has(id)) include(report.head, head.get(id));
     if (staged.has(id)) include(report.index, staged.get(id));
     if (!scopes.length) include(report.otherLocal, paths.get(id));
-    for (const [key, pattern] of Object.entries(archives)) {
+    for (const [key, pattern] of Object.entries(evidencePaths)) {
       const archived = names.filter(name => pattern.test(name));
       if (archived.length) {
         include(report[key], archived);

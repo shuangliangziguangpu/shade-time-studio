@@ -1,0 +1,519 @@
+{
+  "startCommit": "ebbedc200a2225c2abb7f6928556de8fc32484dd",
+  "keyless": true,
+  "environment": {
+    "platform": "Windows",
+    "python": "3.14.5",
+    "playwright": "1.65.2",
+    "node": "v26.14.0"
+  },
+  "timing": "Launch through browser disconnect. edit, insights and prepare each share one process exit code across both channels.",
+  "sha256Lf": {
+    "test/browser_edit.py": "682adc51b728362edec6c3f7cd99b4eb310264913bb6b34673e45567f1862147",
+    "test/browser_insights.py": "cb62217e7fc8c8deb93573fe0b6630435b2efd0e0aeb7e94f7fc0600852f1d30",
+    "test/browser_m15.py": "6a25d0165223bc80b9d9c92f39a82be261d99e7c4f7d04a14c2097e6add040a6",
+    "test/browser_m2_replay.py": "7322c8c7216ae7b1d604f05071ddbe629d2fdff53768c4e3d80e12c8fe5d54ac",
+    "test/browser_m2c.py": "a14b41dbf7ea0041e328251f59bbc2cf08ef6d8d68520b466460203922aed1c5",
+    "test/browser_m2d.py": "3871a1490934d4b34d7321cba63e022ae1fb998603f0065b15c03aa91383e928",
+    "test/browser_prepare.py": "8d2329d9842b37d30ce37e4f8eea34739f4f9e97fdc911b50e6b719d831d9e55",
+    "test/browser_support.py": "0d61eb1e4d7bd1fe8ff457486c83dfa7f76fde050529be4a3b6cda77d40e930f"
+  },
+  "channels": {
+    "msedge": "159.0.4402.55",
+    "chromium": "159.0.8154.6"
+  },
+  "runs": [
+    {
+      "attempt": 1,
+      "script": "test/browser_m15.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "startedAtUtc": "2026-12-18T17:23:07.220Z",
+      "endedAtUtc": "2026-12-18T17:23:12.858Z",
+      "elapsedMs": 5638,
+      "exitCode": 0,
+      "checks": [
+        "test_reselect_project_after_adding_second_neighbor",
+        "test_selects_fit_long_options_and_keep_one_arrow",
+        "test_small_scene_and_dense_window_badges",
+        "test_solar_clock_and_selected_window"
+      ],
+      "failures": [],
+      "testsRun": 4,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m15.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-18T17:23:14.148Z",
+      "endedAtUtc": "2026-12-18T17:23:25.741Z",
+      "elapsedMs": 11593,
+      "exitCode": 0,
+      "checks": [
+        "test_reselect_project_after_adding_second_neighbor",
+        "test_selects_fit_long_options_and_keep_one_arrow",
+        "test_small_scene_and_dense_window_badges",
+        "test_solar_clock_and_selected_window"
+      ],
+      "failures": [],
+      "testsRun": 4,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "startedAtUtc": "2026-12-18T17:23:26.952Z",
+      "endedAtUtc": "2026-12-18T17:23:38.446Z",
+      "elapsedMs": 11494,
+      "exitCode": 0,
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_evidence_and_drag",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [],
+      "testsRun": 11,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-18T17:23:39.718Z",
+      "endedAtUtc": "2026-12-18T17:24:07.940Z",
+      "elapsedMs": 28222,
+      "exitCode": 0,
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_evidence_and_drag",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [],
+      "testsRun": 11,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "startedAtUtc": "2026-12-18T17:24:09.149Z",
+      "endedAtUtc": "2026-12-18T17:24:25.223Z",
+      "elapsedMs": 16074,
+      "exitCode": 0,
+      "rows": [
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [
+            1024,
+            768
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              7
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [
+            1280,
+            800
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [
+            1440,
+            900
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.55",
+          "viewport": [
+            1920,
+            1080
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-18T17:24:26.403Z",
+      "endedAtUtc": "2026-12-18T17:24:59.580Z",
+      "elapsedMs": 33176,
+      "exitCode": 0,
+      "rows": [
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1024,
+            768
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              7
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1280,
+            800
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1440,
+            900
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1920,
+            1080
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2_replay.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "startedAtUtc": "2026-12-18T17:25:00.722Z",
+      "endedAtUtc": "2026-12-18T17:25:03.920Z",
+      "elapsedMs": 3198,
+      "exitCode": 0,
+      "comparison": [
+        "38f4cf898736739d"
+      ],
+      "negotiationWithheld": true,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2_replay.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-18T17:25:05.103Z",
+      "endedAtUtc": "2026-12-18T17:25:10.012Z",
+      "elapsedMs": 4909,
+      "exitCode": 0,
+      "comparison": [
+        "38f4cf898736739d"
+      ],
+      "negotiationWithheld": true,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_edit.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "startedAtUtc": "2026-12-18T17:25:11.139Z",
+      "endedAtUtc": "2026-12-18T17:25:16.661Z",
+      "elapsedMs": 5522,
+      "exitCode": 0,
+      "checks": [
+        "drag, selection, dense badges, undo/redo and late reply"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_edit.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-18T17:25:16.829Z",
+      "endedAtUtc": "2026-12-18T17:25:29.074Z",
+      "elapsedMs": 12245,
+      "exitCode": 0,
+      "checks": [
+        "drag, selection, dense badges, undo/redo and late reply"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_insights.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "startedAtUtc": "2026-12-18T17:25:30.389Z",
+      "endedAtUtc": "2026-12-18T17:25:34.996Z",
+      "elapsedMs": 4607,
+      "exitCode": 0,
+      "checks": [
+        "spillover, manual patches, templates and storage"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_insights.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-18T17:25:35.236Z",
+      "endedAtUtc": "2026-12-18T17:25:43.501Z",
+      "elapsedMs": 8264,
+      "exitCode": 0,
+      "checks": [
+        "spillover, manual patches, templates and storage"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_prepare.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.55",
+      "startedAtUtc": "2026-12-18T17:25:44.791Z",
+      "endedAtUtc": "2026-12-18T17:25:56.516Z",
+      "elapsedMs": 11725,
+      "exitCode": 0,
+      "checks": [
+        "offline wizard, scope/scene undo, AI confirmation, 502 and stale response"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_prepare.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-18T17:25:56.745Z",
+      "endedAtUtc": "2026-12-18T17:26:12.793Z",
+      "elapsedMs": 16047,
+      "exitCode": 0,
+      "checks": [
+        "offline wizard, scope/scene undo, AI confirmation, 502 and stale response"
+      ],
+      "passed": true
+    }
+  ]
+}

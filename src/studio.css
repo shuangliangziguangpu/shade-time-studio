@@ -238,6 +238,11 @@ select option { white-space: nowrap }
   width: 32px;
   padding: 0;
 }
+.global :is(#undo, #redo) {
+  width: 26px;
+  padding: 0;
+}
+#redo i { transform: scaleX(-1) }
 .global #pin {
   border: 1px solid var(--edge);
 }
@@ -273,11 +278,52 @@ select option { white-space: nowrap }
   font-size: 14px;
 }
 .side-title button {
-  margin-left: auto;
   height: 28px;
   width: 28px;
   padding: 0;
   color: #5a6d61;
+}
+#schemes {
+  margin-left: auto;
+  padding: 0 7px;
+  width: auto;
+  height: 26px;
+  border: 1px solid #ccdacf;
+  background: #f2f6ed;
+  color: #285746;
+  font-size: 12px;
+}
+.closed #schemes { display: none }
+#scheme-library {
+  width: min(505px, 94vw);
+  color: var(--ink);
+  background: #fffefa;
+  padding: 18px 21px;
+  border: 1px solid #d5d9ce;
+  border-radius: 14px;
+  box-shadow: 0 16px 70px #25392538;
+}
+#scheme-library::backdrop { background: #19352e42 }
+#scheme-library :is(header, form, li) { display: flex; align-items: center; gap: 9px }
+#scheme-library strong { font-size: 16px }
+#scheme-library [data-close] { margin-left: auto; font-size: 21px }
+#scheme-library :is(p, small, span) { color: var(--soft); line-height: 1.65; font-size: 12px }
+#scheme-library input {
+  min-width: 0; padding: 8px 9px; border: 1px solid var(--edge); border-radius: 6px;
+  background: white; color: var(--ink);
+}
+#scheme-library form input, #scheme-library li div { flex: 1; min-width: 0 }
+#scheme-library form button { color: white; background: var(--green); height: 35px }
+#scheme-library [role=status] { margin-block: 9px; font-size: 12px; color: #7c551d }
+#scheme-library ol { padding: 0; margin-bottom: 0 }
+#scheme-library li { border-top: 1px solid var(--edge); padding: 9px 0 }
+#scheme-library li input { width: 100%; font-weight: 600; padding: 4px; border-color: transparent; background: transparent }
+#scheme-library li input:is(:hover,:focus) { border-color: var(--edge) }
+#scheme-library li span { display: block; padding-left: 4px }
+#scheme-library [data-load] { background: #e7efe7; color: var(--green) }
+#scheme-library [data-delete] { color: #a34830 }
+@media (max-width: 1190px) {
+  .side-title { gap: 5px; padding-inline: 12px; font-size: 12.5px }
 }
 #editor {
   overflow: auto;
@@ -311,8 +357,9 @@ select option { white-space: nowrap }
 #stage {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   overflow: hidden;
-  background: linear-gradient(#f5f2eb, #eae5da);
+  background: linear-gradient(167deg, var(--sky, #e7edf1), #faf7ed 55%, #eee8da);
 }
 #world,
 #tags {
@@ -373,11 +420,11 @@ select option { white-space: nowrap }
   background: var(--green);
   color: #fff;
 }
-.tools #fan[aria-pressed='true'] {
+.tools :is(#fan, #sunpath)[aria-pressed='true'] {
   background: #fffdf6;
   color: var(--ink);
 }
-#fan[aria-pressed='true'] svg {
+:is(#fan, #sunpath)[aria-pressed='true'] svg {
   color: #be790c;
 }
 .tools i svg {
@@ -387,6 +434,33 @@ select option { white-space: nowrap }
 #reset {
   padding: 0;
   width: 36px;
+}
+#badge-mode {
+  font-size: 11.5px;
+  min-width: 68px;
+  padding: 0 8px;
+}
+@container (max-width: 875px) {
+  #badge-mode {
+    position: absolute;
+    left: 0;
+    top: 42px;
+    height: 29px;
+  }
+}
+@container (max-width: 810px) {
+  #stage .tools button:not(#reset) {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  #stage .tools button:not(#reset) i { display: none }
+}
+@container (max-width: 545px) {
+  #stage .tools, #stage .segmented { gap: 2px }
+  #stage .tools button:not(#reset) { padding-inline: 3px }
+  #stage #sunframe span { display: none }
+  #stage .tools #sunframe:not(#reset) i { display: flex }
+  #stage #sunframe, #stage #reset { width: 30px }
 }
 #evidence {
   position: absolute;
@@ -617,15 +691,20 @@ select option { white-space: nowrap }
 #notice.error {
   background: #ae462d;
 }
-#stage.invalid {
-  box-shadow: inset 0 0 0 3px #c8472c;
-}
-#stage.invalid:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--red);
+#stage #notice.limit {
+  top: auto;
+  bottom: 58px;
+  width: max-content;
+  padding: 9px 14px;
+  border: 1px solid #e7bc6b;
+  color: #78470d;
+  background: #fff4ddeb;
   pointer-events: none;
+}
+.tag.measurement.contact {
+  color: #713e0c;
+  background: #fff1cc;
+  border: 1px solid #d99123;
 }
 #blank {
   top: 44%;
@@ -859,7 +938,8 @@ footer {
 .measurement,
 .gizmo,
 .badge,
-.tlabel {
+.tlabel,
+.sun-tlabel {
   border-radius: 5px;
   padding: 4px 7px;
   box-shadow: 0 1px 3px #4a48291a;
@@ -904,7 +984,8 @@ footer {
 .badge.same {
   background: #52635e;
 }
-.tlabel {
+.tlabel,
+.sun-tlabel {
   font-size: 10px;
   padding: 1px 3px;
   border: none;

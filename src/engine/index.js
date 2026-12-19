@@ -158,3 +158,4 @@ export function analyze(scene, step = 1) {
   const b = JSON.stringify(scene.a) === JSON.stringify(scene.b) ? a : scene.b ? run(scene.b) : before;
   return { windows: points, before, a, b };
 }
+export const sunAt = (scene, minute) => sun(scene, minute);

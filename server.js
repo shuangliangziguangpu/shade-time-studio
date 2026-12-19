@@ -19,7 +19,7 @@ const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/cs
 const routes = new Map([
   ['/api/health', 'health'], ['/api/solver/run', 'run'],
   ['/api/ai/parse-constraints', 'parse'], ['/api/ai/explain-comparison', 'explain'],
-  ['/api/ai/negotiate-infeasible', 'negotiate'],
+  ['/api/ai/negotiate-infeasible', 'negotiate'], ['/api/ai/prepare-intent', 'prepare'],
 ]);
 
 export async function loadEnv(file = new URL('./.env', import.meta.url), env = process.env) {
@@ -87,7 +87,7 @@ async function api(req, res, path, service, limits) {
     const body = method === 'health' ? null : await jsonBody(req);
     send(200, await service[method](body, cancel.signal));
   } catch (e) {
-    if (e instanceof AiError) return send(e.status, { error: e.code });
+    if (e instanceof AiError) return send(e.status, { error: e.code, detail: e.detail });
     if (e instanceof SyntaxError || e instanceof RangeError) return send(400, { error: 'INVALID_INPUT' });
     send(500, { error: 'INTERNAL_ERROR' });
   }

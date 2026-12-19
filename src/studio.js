@@ -1,6 +1,9 @@
-import { analyze, area, deserialize, partBoxes, preset, serialize, trace, windowEdgeMinutes, clockName } from './engine/index.js';
+import { analyze, area, deserialize, partBoxes, serialize, trace, windowEdgeMinutes, clockName } from './engine/index.js';
+import { templateScene } from './templates.js';
+import { setupSchemes } from './schemes.js';
 import { minuteOfDay } from './engine/scene.js';
 import { createEditor } from './editor.js';
+import { createEditHistory } from './edit-history.js';
 import { createTimeline } from './timeline.js';
 import { createViewport } from './viewport.js';
 import { createDecisionDrawer } from './decision-drawer.js';
@@ -11,46 +14,74 @@ import { icon, flag, label, edgeReading, baseOnlyHint, fmt, signed, sensitivityL
 const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
 all('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
-const s = { sceneVersion: 0, view: 'oblique', mode: 'overlay', shown: 'b', fan: true, minute: 720 };
-let hover = null,
-  noticeTimer;
-function notify(message, error = true) {
+const history = createEditHistory();
+const s = { view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720 };
+let hover = null, noticeTimer, limitTimer;
+function notify(message, tone = 'info') {
   const toast = $('#notice');
   toast.textContent = message;
   toast.hidden = false;
-  toast.classList.toggle('error', error);
-  $('#stage').classList.toggle('invalid', error);
+  toast.className = tone;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => {
     toast.hidden = true;
-    $('#stage').classList.remove('invalid');
-  }, 2600);
+    toast.className = '';
+  }, tone === 'limit' ? 1600 : 2600);
+}
+function showLimit(limit) {
+  const { kind, blockerId, value } = limit;
+  const edge = { SITE_N: '北', SITE_S: '南', SITE_W: '西', SITE_E: '东' };
+  let text = '已达可调范围边界';
+  if (kind === 'site') text = `已贴合用地${edge[blockerId]}侧红线`;
+  if (kind === 'segment') text = value === 0 ? '已退至楼段边缘' : '已保留上层退台与 4 m 最小净尺寸';
+  if (kind === 'clearance') text = blockerId === 'A'
+    ? '与基线 A 净距已达 0.5 m（可先「锁定为 A」后再移近）'
+    : `与${blockerId === 'B' ? '拟建楼 B' : '邻楼 ' + blockerId}净距已达 0.5 m`;
+  notify(text, 'limit');
+  s.limit = limit;
+  clearTimeout(limitTimer);
+  limitTimer = setTimeout(() => {
+    s.limit = null;
+    view.tick(s);
+  }, 1200);
 }
 const editor = createEditor($('#editor'), { edit, select, notify });
 const timeline = createTimeline({ setTime, peek, mode });
-const view = createViewport($('#world'), $('#tags'), { edit, select, toggleWindow, notify, beginEdit });
-let original = null;
-const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: s.sceneVersion });
+const view = createViewport($('#world'), $('#tags'), {
+  edit, toggleWindow, beginEdit,
+  select(id, winId, handles) {
+    select(id, winId, handles);
+    if ($('#workspace').classList.contains('closed')) $('#collapse').click();
+    editor.reveal(id);
+  },
+});
+let original = null, focusedPreview = false;
+const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: history.version });
 const drawer = createDecisionDrawer({
   source, preview, restore: restorePreview,
+  applyPrepared(built, intent) {
+    if (built.kind === 'protect_scope') return commitScope(built.nextScopeIds);
+    const presetId = built.overwritesScene ? intent.templateId ?? '4' : $('#preset').value;
+    return edit(() => {}, { nextScene: built.nextScene, presetId, frame: built.overwritesScene,
+      selection: partBoxes(built.nextScene.b).at(-1)?.id ?? null });
+  },
   capture: () => ({ image: view.capture(), minute: s.minute, mode: s.mode, windowId: s.winId }),
   apply(item) {
     if (edit(d => { d.b = structuredClone(item.building); }, { selection: partBoxes(item.building).at(-1).id })) {
       mode('overlay');
-      notify('已应用为当前 B，基线 A 保持不变', false);
+      notify('已应用为当前 B，基线 A 保持不变');
     }
   },
   choosePreset(id) {
     if (!confirm('此示例需要切换预设，当前未保存的编辑将重置。继续吗？')) return false;
-    $('#preset').value = id;
-    load(preset(+id));
+    load(templateScene(id), id);
     return true;
   },
 });
 
 // The view may borrow a candidate, but edits, requests and project saves all
 // start from the committed scene. The editor never borrows preview values.
-function preview(item, chip) {
+function preview(item, chip, focusId) {
   hover = null;
   timeline.pause();
   original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan,
@@ -59,16 +90,19 @@ function preview(item, chip) {
   s.result = analyze(s.scene);
   s.changed = JSON.stringify(s.scene.a) !== JSON.stringify(s.scene.b);
   s.mode = chip?.mode ?? 'overlay';
-  s.winId = chip?.windowId ?? item.worstWindow.windowId;
-  s.selection = chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
+  s.winId = focusId ?? chip?.windowId ?? item.worstWindow.windowId;
+  s.selection = focusId?.split('-')[0] ?? chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
   s.showHandles = false;
   s.fan = true;
   if (chip) {
     s.minute = chip.minute;
     if (s.view === 'section') s.view = 'oblique';
   }
+  if (focusId) s.view = 'oblique';
   sync();
-  if (chip) view.reset(s);
+  if (focusId) view.focus(s.win);
+  else if (chip || focusedPreview) view.reset(s);
+  focusedPreview = Boolean(focusId);
 }
 function restorePreview() {
   if (!original) return;
@@ -77,12 +111,11 @@ function restorePreview() {
   Object.assign(s, original);
   original = null;
   sync();
+  if (focusedPreview) view.reset(s);
+  focusedPreview = false;
 }
 function beginEdit() {
-  if (drawer.invalidate()) {
-    s.sceneVersion++;
-    drawer.sceneChanged();
-  }
+  if (drawer.invalidate()) drawer.sceneChanged();
 }
 $('#editor').addEventListener('input', e => {
   if (e.target.matches('[data-field],[data-range]')) beginEdit();
@@ -164,20 +197,63 @@ function mode(m) {
   s.mode = m;
   sync(false);
 }
+function historyButtons() {
+  $('#undo').disabled = !history.undo;
+  $('#redo').disabled = !history.redo;
+}
+function editSnapshot() {
+  const { scene, winId, selection } = original ?? s;
+  return { scene, winId, selection, scopeIds: drawer.readScope(), presetId: $('#preset').value };
+}
+function commitScope(ids, direction) {
+  const before = editSnapshot();
+  history.accept(before, before.scene, { travel: direction, scopeIds: ids });
+  drawer.setScope(ids);
+  historyButtons();
+  return true;
+}
+function travel(direction) {
+  const entry = history[direction];
+  if (!entry) return;
+  if (entry.presetId === $('#preset').value && JSON.stringify(entry.scene) === JSON.stringify(source().scene)) {
+    commitScope(entry.scopeIds, direction);
+    return;
+  }
+  edit(() => {}, {
+    travel: direction, winId: entry.winId, selection: entry.selection, presetId: entry.presetId,
+    scopeIds: entry.scopeIds, frame: entry.presetId !== $('#preset').value,
+  });
+}
+$('#undo').onclick = () => travel('undo');
+$('#redo').onclick = () => travel('redo');
+document.addEventListener('keydown', e => {
+  if (!e.ctrlKey || e.altKey || e.isComposing || e.target.matches('textarea, input:not([type="range"]), [contenteditable]')) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  e.preventDefault();
+  travel(key === 'y' || e.shiftKey ? 'redo' : 'undo');
+});
 function edit(mutate, options = {}) {
+  const before = editSnapshot();
   beginEdit();
-  const draft = structuredClone(s.scene);
+  const draft = structuredClone(options.nextScene ?? (options.travel ? history[options.travel].scene : s.scene));
   let result, coarse;
   try {
     mutate(draft);
     coarse = Boolean(options.coarse && s.result.windows.length > 30);
     result = analyze(draft, coarse ? 5 : 1);
   } catch (e) {
-    notify(e.message);
+    notify(e.message, 'error');
     return false;
   }
-  const same = JSON.stringify(s.scene) === JSON.stringify(draft);
-  if (same && s.coarse === coarse) return true;
+  const same = !history.accept(before, draft, options);
+  historyButtons();
+  if (options.limit) showLimit(options.limit);
+  else if (!same) s.limit = null;
+  if (same && s.coarse === coarse) {
+    if (options.limit) view.tick(s);
+    return true;
+  }
   hover = null;
   timeline.pause();
   if (JSON.stringify(s.scene.b) !== JSON.stringify(draft.b) && ['a', 'before'].includes(s.mode))
@@ -190,11 +266,14 @@ function edit(mutate, options = {}) {
   s.scene = draft;
   s.result = result;
   s.coarse = coarse;
-  if (!same) s.sceneVersion++;
+  if (s.result.windows.length <= 24) s.compact = true;
   s.changed = JSON.stringify(draft.a) !== JSON.stringify(draft.b);
   s.minute = Math.min(minuteOfDay(draft.end), Math.max(minuteOfDay(draft.start), s.minute));
+  if (options.presetId) $('#preset').value = options.presetId;
   drawer.sceneChanged(!same);
+  if (options.scopeIds) drawer.restoreScope(options.scopeIds);
   sync();
+  if (options.frame) view.reset(s);
   return true;
 }
 function sync(rebuild = true) {
@@ -267,16 +346,21 @@ function sync(rebuild = true) {
           `<div><span style="background:${key === 'P_TOP' ? 'var(--red)' : 'var(--mist)'}"></span> ${label(key)}${/^P_|^N\d/.test(key) ? '遮挡' : ''}<b>${n} 分钟</b></div>`
       ).join('') || '本时段全程直射';
     $('#exclude').textContent = s.win.excluded ? '重新纳入统计' : '排除此窗';
+    $('#solve-window').hidden = s.win.excluded || !(scene.a || scene.b) ||
+      !(minutes < scene.threshold || s.worst.some(w => result.b[w.id].minutes < result.before[w.id].minutes));
   }
   buttonState('mode', hover?.shown ?? s.mode);
   buttonState('view', s.view);
   $('#fan').setAttribute('aria-pressed', s.fan);
   $('#fan').disabled = !s.win;
+  $('#sunpath').setAttribute('aria-pressed', s.sunpath);
+  $('#sunpath').disabled = s.view === 'section';
+  $('#badge-mode').hidden = result.windows.length <= 24;
+  $('#badge-mode').setAttribute('aria-pressed', s.compact);
+  $('#badge-mode').textContent = s.compact ? '简洁' : '全部读数';
+  $('#badge-mode').title = s.compact ? '按楼栋和列汇总，点击显示全部读数' : '点击切换至按列汇总';
   const empty = !scene.b && !scene.neighbors.length;
   $('#blank').hidden = !empty;
-  if (empty)
-    $('#blank').innerHTML =
-      '<b>从一栋邻楼开始</b><p>放置北侧邻楼　→　搭建拟建楼　→　拖动退台看日照</p><button>＋ 放置北侧邻楼</button>';
   $('#tip').textContent = empty
     ? ''
     : !scene.b
@@ -284,25 +368,29 @@ function sync(rebuild = true) {
       : s.view === 'section'
         ? '剖面投影 · 选中窗位的光线与楼段前缘'
         : s.view === 'plan'
-          ? '拖动楼体平移 · 滚轮缩放'
-          : '拖动旋转 · 滚轮缩放 · 点选窗位或楼段';
+          ? '拖动楼体平移 · 滚轮缩放 · 拖动按 Shift 可 0.1 m 精调'
+          : '拖动旋转 · 滚轮缩放 · 点选窗位或楼段 · 拖动按 Shift 可 0.1 m 精调';
   refreshClock();
   s.previewing = Boolean(original);
   $('.side-title strong').textContent = original ? '原 B · 编辑即退出预览' : '场景编辑';
-  editor.sync(original ? { ...s, scene: original.scene, selection: original.selection } : s);
+  editor.sync(original ? { ...s, ...original, shown: 'b' } : s);
   if (rebuild) timeline.sync(s);
   else timeline.tick(s);
   view.sync(s);
 }
-function load(scene) {
+function load(scene, presetId = '4') {
   const result = analyze(scene);
   drawer.invalidate();
+  $('#preset').value = presetId;
   hover = null;
   timeline.pause();
+  history.reset();
+  historyButtons();
   Object.assign(s, {
     scene,
     result,
-    sceneVersion: s.sceneVersion + 1,
+    compact: true,
+    limit: null,
     minute: Math.min(minuteOfDay(scene.end), Math.max(720, minuteOfDay(scene.start))),
     winId: 'N1-1F-W2',
     selection: partBoxes(scene.b).at(-1)?.id,
@@ -310,6 +398,7 @@ function load(scene) {
     mode: 'overlay',
     view: 'oblique',
     fan: true,
+    sunpath: true,
     coarse: false,
     changed: JSON.stringify(scene.a) !== JSON.stringify(scene.b),
   });
@@ -318,8 +407,13 @@ function load(scene) {
   view.reset(s);
   $('#editor').scrollTop = 0;
 }
-$('#blank').onclick = () => $('#editor [data-action="add-neighbor"]')?.click();
-$('#preset').onchange = (e) => load(preset(+e.target.value));
+$('#blank-neighbor').onclick = () => $('#editor [data-action="add-neighbor"]')?.click();
+$('#blank-builder').onclick = () => drawer.openBuilder();
+$('#preset').onchange = (e) => load(templateScene(e.target.value), e.target.value);
+setupSchemes(() => source().scene, scene => {
+  load(scene);
+  notify('已载入本地方案并重新计算全部窗位');
+});
 $('#worst').onclick = () => {
   const w = s.worst[0];
   if (w) {
@@ -328,13 +422,14 @@ $('#worst').onclick = () => {
   }
 };
 $('#exclude').onclick = () => toggleWindow();
+$('#solve-window').onclick = () => drawer.forWindow(s.winId);
 $('#pin').onclick = () => {
   if (
     edit((d) => {
       d.a = structuredClone(d.b);
     })
   )
-    notify('当前拟建方案已保存为基线 A', false);
+    notify('当前拟建方案已保存为基线 A');
 };
 $('#restore').onclick = () => {
   if (original) return drawer.leavePreview();
@@ -346,11 +441,27 @@ $('#restore').onclick = () => {
       { selection: partBoxes(s.scene.a).at(-1)?.id }
     )
   )
-    notify('已还原基线 A', false);
+    notify('已还原基线 A');
 };
 $('#fan').onclick = () => {
   s.fan = !s.fan;
   sync(false);
+};
+$('#badge-mode').onclick = () => {
+  s.compact = !s.compact;
+  sync(false);
+};
+$('#sunpath').onclick = () => {
+  s.sunpath = !s.sunpath;
+  sync(false);
+};
+$('#sunframe').onclick = () => {
+  if (!s.sunpath || s.view === 'section') {
+    s.sunpath = true;
+    if (s.view === 'section') s.view = 'oblique';
+    sync(false);
+  }
+  view.frameSun();
 };
 $('#minimize').onclick = () => {
   const folded = $('#evidence').classList.toggle('folded');
@@ -378,7 +489,7 @@ $('#save').onclick = () => {
   a.href = URL.createObjectURL(new Blob([serialize(source().scene)], { type: 'application/json' }));
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  notify('已导出场景和 A/B 几何参数', false);
+  notify('已导出场景和 A/B 几何参数');
 };
 $('#open').onclick = () => $('#file').click();
 $('#file').onchange = async (e) => {
@@ -391,12 +502,11 @@ $('#file').onchange = async (e) => {
     const decision = JSON.parse(text)?.format === 'ShadeTime-Decision' ? await readDecision(text) : null;
     load(decision?.scene ?? deserialize(text));
     if (decision) drawer.importDecision(decision);
-    $('#preset').value = '4';
-    notify('已导入并重新计算全部窗位', false);
+    notify('已导入并重新计算全部窗位');
   } catch (error) {
-    notify(error.message);
+    notify(error.message, 'error');
   }
 };
 if (innerWidth <= 900) $('#collapse').click();
 if (innerWidth <= 1040 || innerHeight < 635) $('#minimize').click();
-load(preset(1));
+load(templateScene('1'), '1');
