@@ -1,4 +1,4 @@
-// Recheck live failures as failures. Offline controls are not provider output.
+// Replay the archived live observations and keep the synthetic controls separate.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -57,6 +57,51 @@ test('v2.3 首轮六条上游 400、本机 503：重建请求，校验时序和�
     }
   }
   assert.equal(digest([live, upstream]), 'dce30d0cb7435ec8562e4dc94b675ce907debeb6185e281aa4a30ec5a9f3f815');
+});
+
+test('v2.3 修后复测：六题全部尝试顺序、仅本机 502 可重试一次、逐条回执绑定及互换拒绝', () => {
+  const batch = evidence('prepare-live-postfix'), provider = evidence('receipts-postfix');
+  assert.equal(batch.model, 'deepseek-flash');
+  assert.equal(provider.model, batch.model);
+  assert.equal(provider.receipts.length, batch.records.length);
+  assert.equal(new Set(provider.receipts.map(r => r.idDigest)).size, provider.receipts.length);
+  let index = 0, lastEnd = Date.parse(records.at(-1).endedAtUtc);
+  for (const [id, templateId, text] of samples) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const { request, ...local } = batch.records[index];
+      const receipt = provider.receipts[index++];
+      assert.deepEqual(request, { templateId, sceneVersion: 0, text });
+      assert.equal(local.id, `${id}-${attempt}`);
+      assert.equal(local.route, 'ai/prepare-intent');
+      assert.equal(receipt.id, local.id);
+      assert.match(receipt.idDigest, /^[a-f0-9]{64}$/);
+      const start = Date.parse(local.startedAtUtc), end = Date.parse(local.endedAtUtc);
+      const a = Date.parse(receipt.startedAtUtc), b = Date.parse(receipt.endedAtUtc);
+      assert.ok(lastEnd <= start && start <= a && a <= b && b <= end, local.id);
+      assert.ok(Math.abs(end - start - local.elapsedMs) < 10, local.id);
+      lastEnd = end;
+      const body = bodyOf(request);
+      assert.ok(verifyRecord({ ...local, receipt }, body), local.id);
+      for (const other of provider.receipts) if (other !== receipt) {
+        assert.equal(verifyRecord({ ...local, receipt: other }, body), false, `${local.id} / ${other.id}`);
+        assert.equal(verifyRecord({ ...local, receipt: { ...other, id: local.id } }, body), false, `${local.id} / ${other.id}`);
+      }
+      if (local.http !== 502) break;
+    }
+  }
+  assert.equal(index, batch.records.length);
+  assert.equal(digest([batch, provider]), '67999d1115f4adfd8dda517c7148e68736321796e5fdba7d2ce7240c69b158dd');
+});
+
+test('v2.3 修后复测：按原请求复核每条本机 200 的草案协议、意图摘要与完整确定性物化预检', async () => {
+  const accepted = evidence('prepare-live-postfix').records.filter(record => record.http === 200);
+  assert.deepEqual(accepted.map(r => r.id), ['P01-2', 'P02-1', 'P03-1', 'P04-1', 'P05-1', 'P06-1']);
+  for (const { id, request, response } of accepted) {
+    const body = bodyOf(request), { scene, sceneVersion, text } = body;
+    const draft = validatePrepareIntent(response.draft, scene, text);
+    assert.deepEqual(response, { sceneVersion, intentDigest: await intentDigest(body, draft), draft,
+      materialized: materializeIntent(scene, draft.intent) }, id);
+  }
 });
 
 test('v2.3 六条原文的独立离线对照：协议、否定边界与确定性预检（不计入真实成功）', async () => {

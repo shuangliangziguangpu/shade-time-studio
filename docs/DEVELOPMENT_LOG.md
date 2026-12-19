@@ -139,9 +139,15 @@ Batch 2D（`0fd24de`）终审结论为通过，批准以 `--no-ff` 合入 `main`
 ### 5A · 真实请求、证据归档与复现预检
 
 - `a4e7efe`：新路由[首轮六条](evidence/v23/prepare-live.json)全部上游 400、本机 503，首试 **0/6**，本机 502 和重试均为 0，中位数 118.5 ms。非成功[回执](evidence/v23/receipts.json)只保留关联编号、状态和时序，用量未知。逐对验 SHA-256，换入任何其他回执均失败。没有成功草案，六条协议与预检的正对照另用离线构造数据，不算模型输出。
-- `ebbedc2`：客户端使用 `json_object`，但新系统提示没有出现 `JSON`。新增断言在原提示上失败，补上「JSON 对象」后通过；原三链字节锁不变。未保存错误正文，不将推断当作上游确认。原六条未重发。
+- `ebbedc2`：客户端使用 `json_object`，但新系统提示没有出现 `JSON`。新增断言在原提示上失败，补上「JSON 对象」后通过；原三链字节锁不变。首轮上游错误正文未留存。
 - `9c283ae`：[五张 4K 原图与会话](evidence/v23/screens/captures.json)逐图验摘要。第 5 张使用修后服务及另一句哈尔滨口语，首试 200 / 2018 ms，未重试、未确认载入。8 项字段依据、968 ㎡、15 窗和最不利 117 分均可复算。该单例不与首轮或 M3 混算。
 - [起点矩阵](evidence/v23/matrix-93ee3c0.json)与[修后矩阵](evidence/v23/matrix.json)各 14/14，实际 Edge、Chromium 均无回退。2D 每轮共 88 项、32 次证据跳转。新增 `v23Evidence`，Git 对象和带前缀 ZIP 均检查证据专属脱敏规则。
 - Windows、Node v26.14.0、npm 11.21.3、Python 3.14.5。`npm test` **210/210**，`python -m unittest test/test_browser_support.py` **3/3**，M3 15 题离线回放与原档一致。`9c283ae` 纯净 ZIP 使用 `ShadeTime-Studio-v2.3-check/` 前缀，仓库外空缓存离线安装两项本地依赖，Node **210/210**，ZIP 审计退出 0，临时副本已清理。历史保留项仍为旧省赛 3 对象、96 处私人路径引用。
 
-[完整口径、实机展图和复跑入口](evidence/v23/README.md) · [按工程问题复盘](evidence/national-prompts/README.md)。修后六题真实通过率、专业项目试用及完整满窗对照仍待验证。
+### 2026-12-19 · 修后六题独立复测
+
+在 `7e64d6c` 按首轮 `93ee3c0` 的模板、版本与原文重发 P01–P06。经 `ebbedc2` 补入 JSON 输出要求后，`deepseek-flash` 本轮上游 7 次均返回 200。本机首试由 0/6 升至 **5/6（83.3%）**。P01 首次返回 **502 `AI_PROTOCOL_REJECTED`**，耗时 3460 ms，计 1538 tokens；唯一一次重试返回 200，耗时 5284 ms，计 1703 tokens。最终 **6/6** 放行，7 次尝试本机往返中位数 **1654 ms**，仅取 6 次首试为 **1497.5 ms**。上游共计 **8690 tokens**，含首次拒收。[修后请求与本机响应](evidence/v23/prepare-live-postfix.json) · [修后上游回执](evidence/v23/receipts-postfix.json)
+
+离线回归核验 7 次请求与回执的绑定哈希，42 种有向错配全部被拒。6 个放行响应均通过原文协议校验，意图摘要与完整物化预检重算一致。`npm test` **212/212**，Python **3/3**，共 **215 项**。M3 的 15 题九字段消融单列，离线回放与原档一致。四项门禁均退出 0，当前密钥精确比对审计也退出 0。`v23Evidence` 的密钥、私人路径、鉴权头均为 0，全历史保留省赛旧对象 3 个、路径引用 96 处。
+
+专业项目试用及完整满窗对照仍待验证。[完整口径、实机展图和复跑入口](evidence/v23/README.md) · [按工程问题复盘](evidence/national-prompts/README.md)

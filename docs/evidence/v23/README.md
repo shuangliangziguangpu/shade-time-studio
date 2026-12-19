@@ -1,6 +1,6 @@
 # 荫时 · v2.3 封版候选实证与复跑
 
-2026-12-18（UTC） · Batch V2.3-5A · `feature/v2.3-studio-upgrade` · 待终审 GO。取证从 `93ee3c0` 开始；`ebbedc2` 修正新建楼提示，未改旧三链。这里的联网冒烟、独立实机截图、离线浏览器回归和 [M3 消融](../m3/ai-ablation.md)回答不同问题，各用各的分母。
+2026-12-18 至 2026-12-19（UTC） · `feature/v2.3-studio-upgrade` · 待终审 GO。P01–P06 在 `93ee3c0` 首试 0/6。`ebbedc2` 修正 `prepare-intent` 提示后，在 `7e64d6c` 独立复测，首试 5/6，一次重试后 6/6 放行。实机截图和双浏览器矩阵分别记录。[M3 的 15 题消融](../m3/ai-ablation.md)单独计分。
 
 ## 本版改了什么
 
@@ -11,9 +11,11 @@
 | 比较方案 | [跨楼栋告警与无解放宽](../../../test/decision-insights.test.js)分列保护范围内外的代价，只回填条件，不自动重算。新增[两套模板、18 城、五节气、自定义参考线和本地方案库](../../../test/templates-custom.test.js)。 |
 | 准备场景 | [四类受控意图](../../../test/ai-prepare.test.js)支持建楼、选模板、编辑 B、选择保护窗。由程序生成位置和几何、逐分钟预检；[浏览器](../../../test/browser_prepare.py)核对版本、摘要和重算结果，经确认才应用。无密钥可走离线向导。 |
 
-## 1. 真实冒烟：6 条首试，0 条放行
+## 1. P01–P06 两轮真实请求
 
-`93ee3c0` · 17:16:08–17:16:09。[手动观测脚本](../../../scripts/check-v23-prepare.mjs)读取本机配置，限定 `deepseek-flash` 和对应上游，启动独立回环服务。依次向 `POST /api/ai/prepare-intent` 提交下列原文，每条从指定模板重新开始，`sceneVersion=0`。只允许本机 502 后对同一请求再试一次。
+### 首轮 · `93ee3c0` · 首试 0/6
+
+2026-12-18 17:16:08–17:16:09 UTC。[手动观测脚本](../../../scripts/check-v23-prepare.mjs)读取本机配置，限定 `deepseek-flash` 和对应上游，启动独立回环服务。依次向 `POST /api/ai/prepare-intent` 提交下列原文，每条从指定模板重新开始，`sceneVersion=0`。只允许本机 502 后对同一请求再试一次。
 
 | 编号 / 起点 | 原文 | 本机 / 上游 HTTP | 本机往返 | tokens | 重试 |
 |---|---|---:|---:|---:|---:|
@@ -28,9 +30,27 @@
 
 **绑定方法。** [请求和本机响应](prepare-live.json)与[脱敏上游回执](receipts.json)按尝试顺序逐对关联。[观测器](../../../scripts/provider-observer.mjs)用完整场景、版本和原文计算 `requestDigest`；`bindingHash` 对含此摘要、编号、路由、时序、状态、响应和对应整份回执的对象做 SHA-256。对象键排序，数组保序。可解析的成功响应还要核对上游语义投影和本机 `draft`。这不是供应商签名。[离线测试](../../../test/v23-evidence.test.js)重建六个请求，遍历全部 30 个错配组合，并验证换回同名编号仍不能通过。
 
-**排查与修正。** [客户端](../../../server/ai-client.js)启用了 `json_object`，新提示和六条原文却均未写出 `JSON`，不满足 [DeepSeek JSON Output 的提示要求](https://api-docs.deepseek.com/zh-cn/guides/json_mode)。回归用例在原提示上失败；`ebbedc2` 只为新 `prepare` 提示补入「JSON 对象」，[旧三段提示词字节锁](../../../test/ai-protocol.test.js)不变。未保存上游错误正文，不能断言六个 400 的唯一原因。修后只用了下方另一句实机输入，未重发原六条，**修后六条通过率未知**。
+**排查与修正。** [客户端](../../../server/ai-client.js)启用了 `json_object`，新提示和六条原文却均未写出 `JSON`，不满足 [DeepSeek JSON Output 的提示要求](https://api-docs.deepseek.com/zh-cn/guides/json_mode)。回归用例在原提示上失败；`ebbedc2` 只为新 `prepare` 提示补入「JSON 对象」，[旧三段提示词字节锁](../../../test/ai-protocol.test.js)不变。首轮上游错误正文未留存，无法据此确定六个 400 的唯一原因。
 
 **离线对照不是联网结果。** 失败响应中没有草案可重放。测试另行构造六份明确标注的对照意图，用相同原文检查协议、外部诉求与否定边界，再独立核对几何和日照预检。P04 仅取 N1 首层三窗，预检仍统计原场景；P06 的加层反例必须被拒绝。M3 的 15 题是另一条路由的九字段消融，不合并计分。
+
+### 修后独立复测 · `7e64d6c` · 首试 5/6，最终 6/6
+
+2026-12-19 04:06:53.412–04:07:11.399 UTC。按原顺序、原模板及原文重发 P01–P06，包含 P01 首次拒收在内的 7 次尝试均已归档。[请求与本机响应](prepare-live-postfix.json) · [脱敏上游回执](receipts-postfix.json)
+
+| 尝试 | 本机 / 上游 HTTP | 本机往返 | 上游 tokens | 本机结果 |
+|---|---:|---:|---:|---|
+| P01 首试 | 502 / 200 | 3460 ms | 1538 | `AI_PROTOCOL_REJECTED` |
+| P01 重试 | 200 / 200 | 5284 ms | 1703 | 哈尔滨冬至建楼，拟建楼 968 ㎡，预检 15 窗 |
+| P02 首试 | 200 / 200 | 3706 ms | 1626 | 大连大寒建楼，「保留露天棋桌」「避开古树」列为待澄清要求 |
+| P03 首试 | 200 / 200 | 1341 ms | 947 | 拟建楼 B 加一层 |
+| P04 首试 | 200 / 200 | 1289 ms | 984 | 保护 N1 首层 3 窗，原场景 24 窗参与预检 |
+| P05 首试 | 200 / 200 | 1240 ms | 912 | 选中老旧小区加建模板 T1 |
+| P06 首试 | 200 / 200 | 1654 ms | 980 | 拟建楼 B 减一层 |
+
+以本机 HTTP 200 计放行，**首试 5/6（83.3%），最终 6/6**。P01 首试是本轮唯一一次本机 502，按规则重试一次。上游 7 次均为 200。7 次本机往返中位数 **1654 ms**，仅取 6 次首试为 **1497.5 ms**。7 张回执共 **8690 tokens**，含 P01 首次拒收的 1538 tokens。
+
+[离线回归](../../../test/v23-evidence.test.js)从原模板、版本和原文重建请求，逐次核对 7 张回执的绑定哈希。42 个有向错配组合全部被拒，改回同名编号也无法通过。对本机放行的 6 个响应，按原文重新执行协议校验，重算意图摘要、完整物化结果和预检统计，均与归档一致。
 
 ## 2. 五张 4K 实机原图
 
@@ -75,7 +95,9 @@ node scripts/audit-history.js
 python -B scripts/check-v23-matrix.py
 ```
 
-Node **210/210**，Python **3/3**，合计 **213**；矩阵另计。[专项审计](../../../scripts/audit-history.js)分列 `m2Evidence`、`m3Evidence`、`v23Evidence`。本批证据密钥、私人路径和鉴权头均为 0；可另用 `node --env-file=.env scripts/audit-history.js --verify-current-key` 只输出精确比对计数。**全历史私人路径不是零**：省赛保留 3 个旧对象、96 处引用，见 [M2 处置](../m2/README.md)。不重写历史。
+2026-12-19 归档修后复测，Node **212/212**，Python **3/3**，合计 **215**。M3 离线回放 15 题与原档一致。以上三项及 `node scripts/audit-history.js` 均退出 0。双浏览器矩阵另计。
+
+[专项审计](../../../scripts/audit-history.js)分列 `m2Evidence`、`m3Evidence`、`v23Evidence`。另以 `node --env-file=.env scripts/audit-history.js --verify-current-key` 进行当前密钥精确比对，退出 0。`v23Evidence` 的密钥与凭证、私人路径和鉴权头均为 0。全历史仍保留省赛 3 个旧对象中的 96 处路径引用，见 [M2 处置](../m2/README.md)。
 
 洁净预检用 `git archive --format=zip --prefix=ShadeTime-Studio-v2.3-check/ --output=<临时ZIP> HEAD`。在仓库外解压，令 `npm_config_cache` 指向独立空目录，执行上述安装和 Node 测试；从 Git 工作树执行 `node scripts/audit-history.js --zip <临时ZIP>`，核对 `zip` 域。审计还需要 Git 对象，不将 `.git` 打包。完成后清理临时目录与 ZIP。
 

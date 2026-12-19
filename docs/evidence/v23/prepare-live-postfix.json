@@ -1,0 +1,743 @@
+{
+  "model": "deepseek-flash",
+  "records": [
+    {
+      "id": "P01-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-19T04:06:53.412Z",
+      "endedAtUtc": "2026-12-19T04:06:56.872Z",
+      "elapsedMs": 3460,
+      "http": 502,
+      "requestDigest": "dfdba089af0f6d53126dbfa4b3ddee60e3dcac7215797afbb429035aa9b6b68a",
+      "response": {
+        "error": "AI_PROTOCOL_REJECTED"
+      },
+      "bindingHash": "9e2bbbb1c8b484840eb7362845e254f6b587ebdb9ebbc81ed9f988851ad9406d",
+      "request": {
+        "templateId": "3",
+        "sceneVersion": 0,
+        "text": "哈尔滨冬至日，建一栋4层22×11米社区楼，北侧邻楼5层间距15米。"
+      }
+    },
+    {
+      "id": "P01-2",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-19T04:06:56.873Z",
+      "endedAtUtc": "2026-12-19T04:07:02.157Z",
+      "elapsedMs": 5284,
+      "http": 200,
+      "requestDigest": "dfdba089af0f6d53126dbfa4b3ddee60e3dcac7215797afbb429035aa9b6b68a",
+      "response": {
+        "sceneVersion": 0,
+        "intentDigest": "4401defe105e6dc25ee3bb8dd0646cc15650a914ea141722ce1f800eae4ce9fb",
+        "draft": {
+          "intent": {
+            "kind": "draft_massing",
+            "city": "哈尔滨",
+            "solarTerm": "冬至",
+            "project": {
+              "width": 22,
+              "depth": 11,
+              "floors": 4
+            },
+            "neighbors": [
+              {
+                "side": "N",
+                "gapMeters": 15,
+                "floors": 5
+              }
+            ]
+          },
+          "fieldSpans": {
+            "city": "哈尔滨",
+            "solarTerm": "冬至",
+            "project.floors": "4层",
+            "project.width": "22",
+            "project.depth": "11",
+            "neighbors.0.side": "北侧",
+            "neighbors.0.floors": "5层",
+            "neighbors.0.gapMeters": "间距15米"
+          },
+          "unmappedPhrases": [],
+          "needsClarification": false,
+          "questions": []
+        },
+        "materialized": {
+          "kind": "draft_massing",
+          "summary": "拟建楼 4 层 · 1 栋邻楼",
+          "details": [
+            "城市 · 哈尔滨",
+            "2026 节气 · 冬至",
+            "用地宽 · 36 m（程序默认）",
+            "用地深 · 24 m（程序默认）",
+            "拟建楼宽 · 22 m",
+            "拟建楼深 · 11 m",
+            "拟建楼 · 4 层",
+            "拟建楼定位 · 居中（程序默认）",
+            "邻楼数量 · 1 栋",
+            "N1 · 北侧沿边对齐 · 居中（程序默认）",
+            "N1 与拟建楼净距 · 15 m",
+            "N1 宽 · 18 m（程序默认）",
+            "N1 深 · 8 m（程序默认）",
+            "N1 层数 · 5 层",
+            "N1 测点高 · 1.5 m（程序默认）",
+            "窗位 · 面向拟建楼，每层 3 窗，纳入全部楼层（程序默认）"
+          ],
+          "nextScene": {
+            "site": {
+              "width": 36,
+              "depth": 24
+            },
+            "lat": 45.804,
+            "lon": 126.535,
+            "date": "2026-12-22",
+            "timeMode": "beijing",
+            "start": "08:00",
+            "end": "16:00",
+            "threshold": 120,
+            "neighbors": [
+              {
+                "id": "N1",
+                "width": 18,
+                "depth": 8,
+                "x": 0,
+                "z": -24.5,
+                "floors": 5,
+                "face": "S",
+                "columns": 3,
+                "refHeight": 1.5,
+                "fromFloor": 1,
+                "toFloor": 5,
+                "excluded": []
+              }
+            ],
+            "a": {
+              "x": 0,
+              "z": 0,
+              "width": 22,
+              "depth": 11,
+              "segments": [
+                {
+                  "floors": 4,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            },
+            "b": {
+              "x": 0,
+              "z": 0,
+              "width": 22,
+              "depth": 11,
+              "segments": [
+                {
+                  "floors": 4,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            }
+          },
+          "previewStats": {
+            "buildingCount": 2,
+            "projectArea": 968,
+            "totalWindows": 15,
+            "measuredWindows": 15,
+            "belowThresholdCount": 2,
+            "threshold": 120,
+            "worstWindow": {
+              "id": "N1-1F-W2",
+              "minutes": 117
+            }
+          },
+          "overwritesScene": true
+        }
+      },
+      "bindingHash": "4773fda4ab463fac6522fc13c8f1893bf0696781ffd299888cbd457e8085f929",
+      "request": {
+        "templateId": "3",
+        "sceneVersion": 0,
+        "text": "哈尔滨冬至日，建一栋4层22×11米社区楼，北侧邻楼5层间距15米。"
+      }
+    },
+    {
+      "id": "P02-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-19T04:07:02.159Z",
+      "endedAtUtc": "2026-12-19T04:07:05.865Z",
+      "elapsedMs": 3706,
+      "http": 200,
+      "requestDigest": "195c8775496626a502f70b33fdf478baac5cdc088216a495a46346703a69b45c",
+      "response": {
+        "sceneVersion": 0,
+        "intentDigest": "2dfd274f5711c861d54b8a73e6fef9e95e1060a779a04c48da8d6734506b7ead",
+        "draft": {
+          "intent": {
+            "kind": "draft_massing",
+            "city": "大连",
+            "solarTerm": "大寒",
+            "project": {
+              "width": 20,
+              "depth": 10,
+              "floors": 3
+            },
+            "neighbors": [
+              {
+                "side": "N",
+                "gapMeters": 12,
+                "floors": 4
+              }
+            ]
+          },
+          "fieldSpans": {
+            "city": "大连",
+            "solarTerm": "大寒",
+            "project.width": "20",
+            "project.depth": "10",
+            "project.floors": "3层",
+            "neighbors.0.side": "北侧",
+            "neighbors.0.floors": "4层",
+            "neighbors.0.gapMeters": "间距12米"
+          },
+          "unmappedPhrases": [
+            "保留露天棋桌",
+            "避开古树"
+          ],
+          "needsClarification": true,
+          "questions": [
+            "露天棋桌和古树是否需要作为场地保留要素处理？"
+          ]
+        },
+        "materialized": {
+          "kind": "draft_massing",
+          "summary": "拟建楼 3 层 · 1 栋邻楼",
+          "details": [
+            "城市 · 大连",
+            "2026 节气 · 大寒",
+            "用地宽 · 36 m（程序默认）",
+            "用地深 · 24 m（程序默认）",
+            "拟建楼宽 · 20 m",
+            "拟建楼深 · 10 m",
+            "拟建楼 · 3 层",
+            "拟建楼定位 · 居中（程序默认）",
+            "邻楼数量 · 1 栋",
+            "N1 · 北侧沿边对齐 · 居中（程序默认）",
+            "N1 与拟建楼净距 · 12 m",
+            "N1 宽 · 18 m（程序默认）",
+            "N1 深 · 8 m（程序默认）",
+            "N1 层数 · 4 层",
+            "N1 测点高 · 1.5 m（程序默认）",
+            "窗位 · 面向拟建楼，每层 3 窗，纳入全部楼层（程序默认）"
+          ],
+          "nextScene": {
+            "site": {
+              "width": 36,
+              "depth": 24
+            },
+            "lat": 38.914,
+            "lon": 121.614,
+            "date": "2026-01-20",
+            "timeMode": "beijing",
+            "start": "08:00",
+            "end": "16:00",
+            "threshold": 120,
+            "neighbors": [
+              {
+                "id": "N1",
+                "width": 18,
+                "depth": 8,
+                "x": 0,
+                "z": -21,
+                "floors": 4,
+                "face": "S",
+                "columns": 3,
+                "refHeight": 1.5,
+                "fromFloor": 1,
+                "toFloor": 4,
+                "excluded": []
+              }
+            ],
+            "a": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            },
+            "b": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            }
+          },
+          "previewStats": {
+            "buildingCount": 2,
+            "projectArea": 600,
+            "totalWindows": 12,
+            "measuredWindows": 12,
+            "belowThresholdCount": 0,
+            "threshold": 120,
+            "worstWindow": {
+              "id": "N1-1F-W2",
+              "minutes": 161
+            }
+          },
+          "overwritesScene": true
+        }
+      },
+      "bindingHash": "a77d7603674ce799f3bf409fdd0a8e9a4682a98534a907c157c307ec0e1e8ee1",
+      "request": {
+        "templateId": "3",
+        "sceneVersion": 0,
+        "text": "在大连大寒建一栋3层20×10米楼，北侧邻楼4层间距12米，还要保留露天棋桌并避开古树。"
+      }
+    },
+    {
+      "id": "P03-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-19T04:07:05.868Z",
+      "endedAtUtc": "2026-12-19T04:07:07.209Z",
+      "elapsedMs": 1341,
+      "http": 200,
+      "requestDigest": "f357680914859db160e3d71b32b0f834b768ae319c7694a30f5113e38268860b",
+      "response": {
+        "sceneVersion": 0,
+        "intentDigest": "16fede5254f8fba7be353d7a56afe676817c40fc4940678e608de0164a15fca0",
+        "draft": {
+          "intent": {
+            "kind": "edit_action",
+            "actionId": "ADD_ONE_TOP_FLOOR"
+          },
+          "fieldSpans": {
+            "actionId": "加建一层"
+          },
+          "unmappedPhrases": [],
+          "needsClarification": false,
+          "questions": []
+        },
+        "materialized": {
+          "kind": "edit_action",
+          "summary": "拟建楼 B · 加一层",
+          "details": [
+            "拟建楼 B · 4 → 5 层",
+            "楼段 · 2 → 2 段"
+          ],
+          "nextScene": {
+            "site": {
+              "width": 36,
+              "depth": 24
+            },
+            "lat": 38.914,
+            "lon": 121.614,
+            "date": "2026-01-20",
+            "timeMode": "beijing",
+            "start": "08:00",
+            "end": "16:00",
+            "threshold": 120,
+            "neighbors": [
+              {
+                "id": "N1",
+                "x": 0,
+                "z": -22,
+                "width": 18,
+                "depth": 8,
+                "floors": 3,
+                "face": "S",
+                "columns": 3,
+                "refHeight": 1.5,
+                "fromFloor": 1,
+                "toFloor": 3,
+                "excluded": []
+              }
+            ],
+            "a": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                },
+                {
+                  "floors": 1,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            },
+            "b": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                },
+                {
+                  "floors": 2,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            }
+          },
+          "previewStats": {
+            "buildingCount": 2,
+            "projectArea": 1000,
+            "totalWindows": 9,
+            "measuredWindows": 9,
+            "belowThresholdCount": 0,
+            "threshold": 120,
+            "worstWindow": {
+              "id": "N1-1F-W2",
+              "minutes": 182
+            }
+          },
+          "overwritesScene": false
+        }
+      },
+      "bindingHash": "0c57fdda4c95b6518ea81e6d029d5f89a45f5b3a7f934e0372a6c5ddfbfc52f2",
+      "request": {
+        "templateId": "1",
+        "sceneVersion": 0,
+        "text": "帮我给当前拟建楼加建一层看看影响。"
+      }
+    },
+    {
+      "id": "P04-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-19T04:07:07.211Z",
+      "endedAtUtc": "2026-12-19T04:07:08.500Z",
+      "elapsedMs": 1289,
+      "http": 200,
+      "requestDigest": "21c7d15cbcec8e9aa21f3efdbaed2783028e7ac3dc0c206f17d0358c15c08056",
+      "response": {
+        "sceneVersion": 0,
+        "intentDigest": "3809e7e857e2360c638fb23e30d6302580c80cc16192ab2db443d477a0637c7c",
+        "draft": {
+          "intent": {
+            "kind": "protect_scope",
+            "buildingId": "N1",
+            "groundOnly": true
+          },
+          "fieldSpans": {
+            "buildingId": "N1",
+            "groundOnly": "首层"
+          },
+          "unmappedPhrases": [],
+          "needsClarification": false,
+          "questions": []
+        },
+        "materialized": {
+          "kind": "protect_scope",
+          "summary": "保护 N1 首层 · 3 窗",
+          "details": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "nextScopeIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "previewStats": {
+            "buildingCount": 3,
+            "projectArea": 2016,
+            "totalWindows": 24,
+            "measuredWindows": 24,
+            "belowThresholdCount": 7,
+            "threshold": 120,
+            "worstWindow": {
+              "id": "N1-1F-W3",
+              "minutes": 76
+            }
+          },
+          "overwritesScene": false
+        }
+      },
+      "bindingHash": "c2ba16b90827813eaf9e0226a88925d74aa6f0beda3394f6c3e69d5985e6ba04",
+      "request": {
+        "templateId": "2",
+        "sceneVersion": 0,
+        "text": "住户说先保护 N1 首层窗位。"
+      }
+    },
+    {
+      "id": "P05-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-19T04:07:08.503Z",
+      "endedAtUtc": "2026-12-19T04:07:09.743Z",
+      "elapsedMs": 1240,
+      "http": 200,
+      "requestDigest": "3f0760572a6cda6830c253200be19bc74163c245dda8003e1dff3b2ad9487772",
+      "response": {
+        "sceneVersion": 0,
+        "intentDigest": "df61851f8f287f09b787407ea9c662b7ceed1ba4bff6d26623ba64fb670a4388",
+        "draft": {
+          "intent": {
+            "kind": "seed_template",
+            "templateId": "T1"
+          },
+          "fieldSpans": {
+            "templateId": "老旧小区加建"
+          },
+          "unmappedPhrases": [],
+          "needsClarification": false,
+          "questions": []
+        },
+        "materialized": {
+          "kind": "seed_template",
+          "summary": "老旧小区加建",
+          "details": [
+            "模板 · T1 老旧小区加建",
+            "城市 · 大连（程序默认）",
+            "2026 节气 · 大寒（程序默认）",
+            "N1 · 3 层（程序默认）",
+            "拟建楼 B · 4 层（程序默认）",
+            "模板基线 A · 3 层"
+          ],
+          "nextScene": {
+            "site": {
+              "width": 36,
+              "depth": 24
+            },
+            "lat": 38.914,
+            "lon": 121.614,
+            "date": "2026-01-20",
+            "timeMode": "beijing",
+            "start": "08:00",
+            "end": "16:00",
+            "threshold": 120,
+            "neighbors": [
+              {
+                "id": "N1",
+                "x": 0,
+                "z": -22,
+                "width": 18,
+                "depth": 8,
+                "floors": 3,
+                "face": "S",
+                "columns": 3,
+                "refHeight": 1.5,
+                "fromFloor": 1,
+                "toFloor": 3,
+                "excluded": []
+              }
+            ],
+            "a": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            },
+            "b": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                },
+                {
+                  "floors": 1,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            }
+          },
+          "previewStats": {
+            "buildingCount": 2,
+            "projectArea": 800,
+            "totalWindows": 9,
+            "measuredWindows": 9,
+            "belowThresholdCount": 0,
+            "threshold": 120,
+            "worstWindow": {
+              "id": "N1-1F-W2",
+              "minutes": 182
+            }
+          },
+          "overwritesScene": true
+        }
+      },
+      "bindingHash": "76167d93353ddf69cfaa330f33e87f96c48bd2394cf0d85bfc0cbcf770dd3f50",
+      "request": {
+        "templateId": "1",
+        "sceneVersion": 0,
+        "text": "切换老旧小区加建看看效果。"
+      }
+    },
+    {
+      "id": "P06-1",
+      "route": "ai/prepare-intent",
+      "startedAtUtc": "2026-12-19T04:07:09.745Z",
+      "endedAtUtc": "2026-12-19T04:07:11.399Z",
+      "elapsedMs": 1654,
+      "http": 200,
+      "requestDigest": "37628e6db1f4fe33f67630e04a1da7f57e12d056896d35dddf631a0254b69b7e",
+      "response": {
+        "sceneVersion": 0,
+        "intentDigest": "49faec4179ed912dd311e6b7e46b0fdfb93b21616e5819ef439a8e49fe8dc2f0",
+        "draft": {
+          "intent": {
+            "kind": "edit_action",
+            "actionId": "REMOVE_ONE_TOP_FLOOR"
+          },
+          "fieldSpans": {
+            "actionId": "减一层"
+          },
+          "unmappedPhrases": [],
+          "needsClarification": false,
+          "questions": []
+        },
+        "materialized": {
+          "kind": "edit_action",
+          "summary": "拟建楼 B · 减一层",
+          "details": [
+            "拟建楼 B · 4 → 3 层",
+            "楼段 · 2 → 1 段"
+          ],
+          "nextScene": {
+            "site": {
+              "width": 36,
+              "depth": 24
+            },
+            "lat": 38.914,
+            "lon": 121.614,
+            "date": "2026-01-20",
+            "timeMode": "beijing",
+            "start": "08:00",
+            "end": "16:00",
+            "threshold": 120,
+            "neighbors": [
+              {
+                "id": "N1",
+                "x": 0,
+                "z": -22,
+                "width": 18,
+                "depth": 8,
+                "floors": 3,
+                "face": "S",
+                "columns": 3,
+                "refHeight": 1.5,
+                "fromFloor": 1,
+                "toFloor": 3,
+                "excluded": []
+              }
+            ],
+            "a": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                },
+                {
+                  "floors": 1,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            },
+            "b": {
+              "x": 0,
+              "z": 0,
+              "width": 20,
+              "depth": 10,
+              "segments": [
+                {
+                  "floors": 3,
+                  "n": 0,
+                  "s": 0,
+                  "e": 0,
+                  "w": 0
+                }
+              ]
+            }
+          },
+          "previewStats": {
+            "buildingCount": 2,
+            "projectArea": 600,
+            "totalWindows": 9,
+            "measuredWindows": 9,
+            "belowThresholdCount": 0,
+            "threshold": 120,
+            "worstWindow": {
+              "id": "N1-1F-W2",
+              "minutes": 321
+            }
+          },
+          "overwritesScene": false
+        }
+      },
+      "bindingHash": "b726b7939f96e2e7fcb9d7edef419aa625ffba134c0bf28255876dc1ff5bdfdb",
+      "request": {
+        "templateId": "1",
+        "sceneVersion": 0,
+        "text": "当前楼体禁止加层，帮我减一层。"
+      }
+    }
+  ]
+}
