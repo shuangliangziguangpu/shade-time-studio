@@ -81,21 +81,22 @@ const drawer = createDecisionDrawer({
 
 // The view may borrow a candidate, but edits, requests and project saves all
 // start from the committed scene. The editor never borrows preview values.
-function preview(item, chip, focusId) {
+function preview(item, chip, focusId, extra) {
   hover = null;
   timeline.pause();
-  original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan,
+  original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan, view: s.view,
     winId: s.winId, minute: s.minute, selection: s.selection, showHandles: s.showHandles };
   s.scene = previewScene(original.scene, item);
   s.result = analyze(s.scene);
   s.changed = JSON.stringify(s.scene.a) !== JSON.stringify(s.scene.b);
-  s.mode = chip?.mode ?? 'overlay';
-  s.winId = focusId ?? chip?.windowId ?? item.worstWindow.windowId;
+  s.edgeEvidence = extra?.edgeEvidence ?? null;
+  s.mode = s.edgeEvidence ? 'b' : chip?.mode ?? 'overlay';
+  s.winId = focusId ?? s.edgeEvidence?.windowId ?? chip?.windowId ?? item.worstWindow.windowId;
   s.selection = focusId?.split('-')[0] ?? chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
   s.showHandles = false;
-  s.fan = true;
-  if (chip) {
-    s.minute = chip.minute;
+  s.fan = !s.edgeEvidence;
+  if (s.edgeEvidence || chip) {
+    s.minute = (s.edgeEvidence ?? chip).minute;
     if (s.view === 'section') s.view = 'oblique';
   }
   if (focusId) s.view = 'oblique';
@@ -105,6 +106,7 @@ function preview(item, chip, focusId) {
   focusedPreview = Boolean(focusId);
 }
 function restorePreview() {
+  s.edgeEvidence = null;
   if (!original) return;
   hover = null;
   timeline.pause();

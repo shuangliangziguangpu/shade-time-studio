@@ -3,7 +3,7 @@ import { OrbitControls } from '/lib/OrbitControls.js';
 import { partBoxes } from './engine/index.js';
 import { footprint } from './engine/scene.js';
 import { clear, buildPlate, buildModel, center, boundaryCue } from './model.js';
-import { solarFan, mainRay, sunOrb, sunPath } from './solar-view.js';
+import { solarFan, mainRay, edgeRays, sunOrb, sunPath } from './solar-view.js';
 import { changeField, constrainField, constrainMove } from './edit-limits.js';
 import { icon, fmt } from './ui.js';
 
@@ -66,6 +66,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     span = 1,
     space = 1,
     radius = 28,
+    edgeReach = 0,
     unit = 1;
   let width = 1,
     height = 1,
@@ -144,7 +145,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       if (visible && !fits(x, y)) {
         // Keep small scenes readable; in a dense view only important badges can seek a nearby slot.
         const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow || t.summary);
-        const offsets = t.handle ? handleSlots : important ? badgeSlots : [];
+        const offsets = t.handle ? handleSlots : important || t.endpoint ? badgeSlots : [];
         const slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
         if (slot) {
           x += slot[0];
@@ -587,6 +588,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
     orb.update(s, radius);
     mainRay(instant, s, objects, addTag('instant'), radius);
+    edgeReach = edgeRays(instant, s, addTag('instant')) ?? 0;
     if (s.limit && !s.previewing) boundaryCue(instant, s.scene, s.limit, addTag('instant'));
     sortLabels();
     queue();
@@ -650,13 +652,23 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     cancelAnimationFrame(flight);
     const target = new V(w.x, w.y, w.z);
     const offset = camera.position.clone().sub(control.target).normalize();
+    let distance = Math.min(32, camera.position.distanceTo(control.target));
     if (s.view === 'oblique')
       offset
         .set(...{ S: [0.56, 0.36, 1], N: [0.56, 0.36, -1], E: [1, 0.36, 0.56], W: [-1, 0.36, 0.56] }[w.face])
         .normalize();
-    camera.position
-      .copy(target)
-      .addScaledVector(offset, Math.min(32, camera.position.distanceTo(control.target)));
+    if (s.edgeEvidence?.windowId === w.id && s.view === 'oblique') {
+      // Fit the actual endpoint hits. Reserve the same near-field span when
+      // a change removes the hit, so small setbacks don't jump the camera.
+      offset.setY(1.2).normalize();
+      const right = top.clone().cross(offset).normalize(), up = offset.clone().cross(right);
+      const half = s.ray.direction.clone().multiplyScalar(Math.max(21, edgeReach) / 2);
+      target.add(half);
+      const extent = Math.max((Math.abs(half.dot(right)) + 1) / camera.aspect, Math.abs(half.dot(up)) + 1);
+      const slope = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+      distance = Math.max(44, Math.abs(half.dot(offset)) + extent / (0.76 * slope));
+    }
+    camera.position.copy(target).addScaledVector(offset, distance);
     control.target.copy(target);
     control.update();
     auto = false;

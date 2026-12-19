@@ -312,6 +312,10 @@ export async function solve(scene, constraints, sceneVersion = 0) {
       sunTargetPhysicallyUnreachable: !sun, bottleneckWindows,
     };
   }
+  report.sunPool = meetingSun.slice(0, 5).map(o => ({
+    candidateId: o.candidateId, title: o.title, area: o.area, minDirectMinutes: o.minDirectMinutes,
+    minSafetyMargin: o.minSafetyMargin, building: o.building, worstWindow: o.worstWindow,
+  }));
   report.snapshotId = await fingerprint;
   stats.elapsedMs = +(performance.now() - started).toFixed(2);
   return report;

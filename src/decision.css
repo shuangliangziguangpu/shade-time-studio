@@ -129,6 +129,45 @@
 .dc-boundaries .dc-card { font-size: 11.5px; padding: 9px }
 .dc-boundaries .dc-card strong { font-size: 12px }
 .dc-risk { color: #a24b30 }
+.dc-width-audit {
+  margin-top: 10px; padding: 0 10px; border: 1px solid #b6c9b9; border-radius: 9px;
+  background: #f7faf5; color: #284b3c; font-variant-numeric: tabular-nums;
+}
+.dc-width-audit summary small { margin-left: auto; font-weight: 400 }
+#decision .dc-width-audit summary:after { margin-left: 2px }
+.dc-width-body { line-height: 1.65; padding-bottom: 10px }
+.dc-width-body p { margin: 5px 0 }
+.dc-width-body > .dc-row span { color: #a34224 }
+.dc-width-matrix { max-height: 226px; overflow: auto; margin: 6px -3px 3px; scrollbar-width: thin }
+.dc-width-matrix table { table-layout: fixed; width: 100%; border-spacing: 2px; font-size: 11px }
+.dc-width-matrix thead { position: sticky; top: 0; z-index: 1; background: #f7faf5 }
+.dc-width-matrix th { font-weight: 500; color: #52675c; white-space: nowrap }
+.dc-width-matrix th:first-child { width: 43px }
+#decision .dc-width-matrix button {
+  display: block; position: relative; height: 25px; width: 100%; border-radius: 4px; padding: 0;
+  background: #eaeee7; border: 1px solid transparent; font-size: 11px; font-weight: 400;
+}
+#decision .dc-width-matrix .protected { font-weight: 700; color: #124837; background: #d6e9de }
+#decision .dc-width-matrix .short { color: #913b21; background: #fbe2d6 }
+#decision .dc-width-matrix button:is(:hover, [aria-pressed=true]) { border-color: #205844; box-shadow: inset 0 0 0 1px #205844 }
+.dc-width-matrix sup { font-size: 8px; margin-left: 1px }
+.dc-width-detail, .dc-width-cost { margin-top: 9px; padding-top: 8px; border-top: 1px solid #d5dfd4 }
+.dc-width-detail small, .dc-width-cost small { display: block; margin-top: 4px }
+.dc-width-cost > .dc-row:first-child { margin-bottom: 5px }
+.dc-width-cost > .dc-row span { text-align: right }
+.dc-width-cost > .dc-row b { font-size: 14px }
+#decision .dc-width-cost [data-do=width-next] { background: var(--green); color: white }
+.tag.edge-ray {
+  padding: 4px 7px; border-radius: 5px; font-weight: 600; color: #593600;
+  background: #fff4ce; border: 1px solid #e0a31f; box-shadow: 0 1px 4px #30240922;
+}
+.tag.edge-ray.blocked { background: #b83d20; border-color: #fff9f1; color: white }
+#clock.edge-time { font-size: 15px; white-space: nowrap }
+.rail.edge-ranges:before {
+  content: ''; position: absolute; inset: calc(100% + 1px) 0 auto; height: 2px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #b83d20 0 4px, transparent 4px 6px);
+  mask-image: var(--edge-mask);
+}
 .dc-notes { margin-top: 12px; padding: 10px; background: #f2f3ec; border-radius: 8px }
 .dc-notes .dc-row { margin-bottom: 6px }
 #decision .dc-chips { margin: 7px 0 }

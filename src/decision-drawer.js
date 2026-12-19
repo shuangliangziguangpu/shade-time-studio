@@ -1,5 +1,6 @@
 import { area, windows } from './engine/index.js';
 import { normalizeConstraints, snapshotId } from './engine/solver.js';
+import { auditWindowWidth, recommendWidthSafe } from './engine/window-width.js';
 import { decisionGate, choices, example } from './decision-state.js';
 import { relaxationOptions, spilloverAnalysis } from './decision-insights.js';
 import { reportHTML } from './report.js';
@@ -20,12 +21,70 @@ const errors = {
 const checkboxes = (name, pairs) => pairs.map(([id, title]) =>
   `<label><input type="checkbox" name="${name}" value="${id}">${title}</label>`).join('');
 
+const widthStatus = {
+  OK: '两项均满足', CENTER_ONLY_RISK: '▲ 中心满足，三点不足', BOTH_SHORT: '中心与三点均不足',
+  CENTER_SHORT: '中心不足', EXCLUDED: '已排除', OUT_OF_FACADE: '端点越界', INVALID: '测点无效',
+};
+const faces = { S: '南', N: '北', W: '西', E: '东' };
+
+function widthMatrix(audit, focus) {
+  function cell(w) {
+    const risk = w.status === 'CENTER_ONLY_RISK';
+    const result = w.edge3 ?? ({ EXCLUDED: '排除', OUT_OF_FACADE: '越界', INVALID: '无效' })[w.status];
+    const title = `${w.windowId} · ${w.protected ? '保护窗' : '其他窗'} · ${widthStatus[w.status]}`;
+    return `<td><button data-do="width-window" data-window="${w.windowId}" title="${title}" aria-label="${title} · ${result}"
+      class="${w.protected ? 'protected' : ''} ${w.margin3 < 0 ? 'short' : ''}" aria-pressed="${w === focus}">
+      ${result}${risk ? '<sup>▲</sup>' : ''}</button></td>`;
+  }
+  return audit.facades.map(g => `<table>
+    <thead><tr><th scope="col">${g.buildingId} · ${faces[g.face]}</th>
+      ${g.floors[0].windows.map(w => `<th scope="col">W${w.column}</th>`).join('')}</tr></thead>
+    <tbody>${g.floors.map(f => `<tr><th scope="row">${f.floor}F</th>${f.windows.map(cell).join('')}</tr>`).join('')}</tbody>
+  </table>`).join('');
+}
+
+function widthDetail(w) {
+  const risk = w.status !== 'OK', d = w.divergenceMinute;
+  const heading = `<div class="dc-row"><strong>${w.windowId}</strong><b class="${risk ? 'dc-risk' : ''}">${widthStatus[w.status]}</b></div>`;
+  if (w.measurement !== 'VALID') return heading + '<small>此窗不提供三点时长。</small>';
+  return `${heading}
+    <p>${w.protected ? '保护窗' : '未保护窗'} · 试算 / 目标（分）</p>
+    <div class="dc-row">中心 ${w.center} / ${w.goalCenter}　 三点 ${w.edge3} / ${w.goal3}
+      <b class="${w.margin3 < 0 ? 'dc-risk' : ''}">${signed(w.margin3)} 分</b></div>
+    ${d ? `<small>分歧始于 ${clock(w.divergenceRanges[0][0])}:30 · 代表时刻 ${clock(d.minute)}:30<br>彩条下方虚线表示中心直射、端点受遮挡。</small>` : ''}
+    <div class="dc-buttons"><button data-do="width-focus">${risk ? '定位风险窗' : '定位窗位'}</button>
+      ${d ? '<button data-do="width-divergence">查看分歧时刻</button>' : ''}</div>`;
+}
+
+function widthCost(plan, constraints, conflict) {
+  const title = `<div class="dc-row"><strong>面积代价反推</strong><small>已复核 ${plan.searchedCount} 项</small></div>`;
+  if (!plan.found) return title + `<p>${plan.note}。</p>`;
+  const { baseCandidate: base, recommended: next, extraAreaCost, edgeGainMinutes, firstImprovedMinute } = plan;
+  const original = conflict ? '保日照边界' : '中心首选';
+  const distance = candidate => candidate.title.match(/^顶段北退 ([\d.]+ m)$/)?.[1];
+  const describe = item => `<b>${fmt(item.area)} ㎡</b>（${item.title}）`;
+  const cost = extraAreaCost < 0 ? '多保留 ' + fmt(-extraAreaCost) : '额外面积代价 ' + fmt(extraAreaCost);
+  const same = base.candidateId === next.candidateId;
+  return `${title}
+    <div class="dc-row">${original}<span>${describe(base)}</span></div>
+    <div class="dc-row">三点复核建议<span>${describe(next)}</span></div>
+    <p>${same ? '原方案已满足全部保护窗三点参考目标。' : `${cost} ㎡ · 三点直射 <b>${signed(edgeGainMinutes)} 分</b>`}</p>
+    ${firstImprovedMinute !== null ? `<small>${plan.windowId} · 新增 ${plan.gainedMinutesList.length} 个分钟点，首个 ${clock(firstImprovedMinute)}:30</small>` : ''}
+    <div class="dc-buttons">
+      ${same ? '' : `<button data-do="width-base">对照 ${distance(base) ?? original}</button>`}
+      <button data-do="width-next">预览 ${distance(next) ?? '建议'}${same ? '' : ' 差异'}</button></div>
+    ${plan.meetsCurrentMinArea ? '' : `<p class="dc-risk">低于当前楼面底线 ${fmt(constraints.minArea)} ㎡，仅可只读预览。请回填后重新确认求解。</p>`}
+    <div class="dc-buttons"><button data-do="width-fill">回填 ${next.area} ㎡ 重算</button><small>需再次确认求解</small></div>`;
+}
+
 export function createDecisionDrawer({ source, preview, restore, apply, capture, choosePreset, applyPrepared }) {
   const root = $('decision'), form = $('dc-form'), results = $('dc-results'), gate = decisionGate();
   const body = root.querySelector('.dc-body'), text = $('dc-text');
   let configured = false, pending = false, draft, report, request, selected, explanation, showing = false;
   let imported, activeChips = [], resetForm = true, foldedSidebar = false;
   let relaxations = [], affected = [], eligible = [];
+  const widthAudits = new Map();
+  let widthPlan, widthFocus, borrowed;
   const builder = createSceneBuilder({ source, applyPrepared });
   $('dc-actions').innerHTML = '<span>允许操作</span>' + checkboxes('allowedActions', Object.entries(actionNames));
   $('dc-edges').innerHTML = '<span>锁定边界</span>' + checkboxes('lockedEdges', [['N', '北'], ['S', '南'], ['E', '东'], ['W', '西']]);
@@ -102,6 +161,8 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     if (showing) restore();
     showing = false;
     report = request = selected = explanation = null;
+    widthPlan = widthFocus = borrowed = null;
+    widthAudits.clear();
     activeChips = [];
     relaxations = [];
     affected = [];
@@ -334,19 +395,23 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     });
   };
 
-  function show(item, chip, focusId) {
-    if (item.candidateId !== selected.candidateId) {
+  function show(item, chip, focusId, extra) {
+    if (borrowed || item.candidateId !== selected.candidateId) {
       stop();
       explanation = null;
     }
-    selected = item;
+    // A sun-pool item outside the original choices has no full solver card.
+    // Never substitute it for the candidate used by AI, apply or export.
+    borrowed = extra?.referenceOnly ? item : null;
+    if (!borrowed) selected = item;
     showing = true;
-    preview(item, chip, focusId);
+    preview(item, chip, focusId, extra);
   }
   function leavePreview() {
     stop();
     restore();
     showing = false;
+    borrowed = null;
     explanation = null;
     render();
   }
@@ -391,11 +456,11 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
 
   function card(item, heading = '', rank = 1) {
     if (!item) return `<div class="dc-card"><strong>${heading}</strong><p>无对应候选</p></div>`;
-    const active = selected.candidateId === item.candidateId && showing;
+    const active = !borrowed && selected.candidateId === item.candidateId && showing;
     const w = item.worstWindow;
     const buttons = `<div class="dc-buttons">
       <button data-do="preview">${rank > 1 ? '预览' : '叠影预览'}</button>
-      ${heading ? '' : `<button data-do="apply">${rank > 1 ? '应用' : '确认应用为 B'}</button>`}
+      ${heading || borrowed ? '' : `<button data-do="apply">${rank > 1 ? '应用' : '确认应用为 B'}</button>`}
       ${active ? '<button data-do="restore">还原</button>' : ''}</div>`;
     const attr = `data-id="${item.candidateId}"`;
     const cls = 'dc-card' + (active ? ' selected' : '');
@@ -440,13 +505,61 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
           <button data-do="protect">将 ${g.buildingId} 纳入保护重算</button></div></div>`).join('')}
       <small>纳入保护仅回填条件，需确认后求解。</small></section>`;
   }
+
+  function openWidth(panel) {
+    if (!panel.open || !panel.isConnected || !report || panel.querySelector('table')) return;
+    const { scene, constraints } = request, item = borrowed ?? selected;
+    if (!widthPlan) {
+      widthPlan = recommendWidthSafe(scene, constraints, report);
+      if (widthPlan.found) {
+        widthAudits.set(widthPlan.baseCandidate.candidateId, widthPlan.baseAudit);
+        widthAudits.set(widthPlan.recommended.candidateId, widthPlan.recommendedAudit);
+      }
+    }
+    if (!widthAudits.has(item.candidateId))
+      widthAudits.set(item.candidateId, auditWindowWidth(scene, item.building, { constraints }));
+    const audit = widthAudits.get(item.candidateId);
+    const { protectedSummary: p, unprotectedSummary: u } = audit;
+    const unavailable = audit.windows.filter(w => w.protected && w.measurement !== 'VALID').length;
+    if (!audit.windows.includes(widthFocus)) {
+      widthFocus = audit.windows.find(w => w.protected && w.status === 'CENTER_ONLY_RISK') ??
+        p.worstEdgeWindow ?? audit.windows.find(w => w.protected);
+    }
+    const summary = group => `三点满足 ${group.edgePass} / ${group.total}　<span>▲ ${group.centerOnlyRisk}</span>`;
+    panel.querySelector('.dc-width-body').innerHTML = `
+      <small>1.5 m 窗宽三点同时直射参考敏感性，非国标满窗审批</small>
+      <p><strong>${item.title} · ${fmt(item.area)} ㎡</strong></p>
+      <div class="dc-row">保护窗 · 求解目标<b>${summary(p)}</b></div>
+      ${unavailable ? `<p class="dc-risk">${unavailable} 扇保护窗不可测，未计作 0 分。</p>` : ''}
+      ${u.total ? `<div class="dc-row">未保护 · ${scene.threshold} 分<b>${summary(u)}</b></div>` : ''}
+      <div class="dc-width-matrix">${widthMatrix(audit, widthFocus)}</div>
+      <small>三点同时直射（分） · 粗体为保护窗<br>▲ 中心满足，三点不足 · 选窗查看详情</small>
+      <div class="dc-width-detail">${widthDetail(widthFocus)}</div>
+      <div class="dc-width-cost">${widthCost(widthPlan, constraints, report.infeasibleBoundary)}</div>`;
+    const matrix = panel.querySelector('.dc-width-matrix'), active = matrix.querySelector('[aria-pressed=true]');
+    const top = active.getBoundingClientRect().top - matrix.getBoundingClientRect().top;
+    if (top + active.offsetHeight > matrix.clientHeight) matrix.scrollTop = top - matrix.clientHeight / 2;
+  }
+
+  function previewWidth(item, row, minute) {
+    const candidate = choices(report).find(c => c.candidateId === item.candidateId);
+    const edgeEvidence = minute == null ? null : {
+      windowId: row.windowId, minute: minute + 0.5, divergenceRanges: row.divergenceRanges,
+    };
+    widthFocus = row;
+    show(candidate ?? item, null, row.windowId, { edgeEvidence, referenceOnly: !candidate });
+    render();
+  }
+
   function render() {
     if (!report) return;
+    const widthOpen = results.querySelector('.dc-width-audit')?.open;
+    const current = borrowed ?? selected;
     const { stats, infeasibleBoundary: b, snapshotId: id } = report;
     const title = b ? '本轮离散枚举未找到满足方案' : report.status === 'ALREADY_SATISFIED' ? '起点满足设定条件' : '满足设定条件的退让方案';
     const candidates = b ? `<div class="dc-boundaries">${card(b.bestWithinArea, '保面积 · 最长直射')}${card(b.bestMeetingSun, '保日照 · 最高楼面')}</div>`
       : report.candidates.map((c, i) => card(c, '', i + 1)).join('');
-    affected = !b || showing ? spilloverAnalysis(request.scene, request.constraints, selected) : [];
+    affected = !borrowed && (!b || showing) ? spilloverAnalysis(request.scene, request.constraints, selected) : [];
     relaxations = relaxationOptions(request.scene, request.constraints, report);
     const relax = relaxations.length ? `<div id="dc-relax"><strong>一键松弛回填试算</strong>
       <div class="dc-chips">${relaxations.map(o => `<button data-do="relax" data-relax="${o.id}">${o.label}</button>`).join('')}</div>
@@ -459,15 +572,23 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     activeChips = explanation?.evidenceChips ?? selected.evidenceAnchors.slice(0, 5);
     const chips = activeChips.map((e, i) => `<button data-do="chip" data-index="${i}" data-mode-ref="${e.mode}">${e.mode.toUpperCase()} · ${e.windowId} · ${clock(e.minute)} · ${label(e.blockerPartId)}</button>`).join('');
     results.hidden = false;
-    results.innerHTML = `<div class="dc-title"><b>03</b>程序事实<small>${showing ? '候选只读预览' : `起点 ${request.constraints.basePlan.toUpperCase()}`} · ${selected.candidateId}</small></div>
+    results.innerHTML = `<div class="dc-title"><b>03</b>程序事实<small>${showing ? '候选只读预览' : `起点 ${request.constraints.basePlan.toUpperCase()}`} · ${current.candidateId}</small></div>
       <div class="dc-facts ${b ? 'conflict' : ''}"><header><strong>${title}</strong>
       检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 满足设定条件 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</header>${candidates}${relax}</div>
       ${spilloverCard()}
-      <div class="dc-notes" id="dc-notes"><div class="dc-row"><strong>${explanation ? 'AI 绑定' : '程序'}${b ? '边界解读' : '证据解读'}</strong>
+      ${borrowed ? `<div class="dc-buttons">三点复核 · ${fmt(borrowed.area)} ㎡ 只读预览<button data-do="restore">还原</button></div>` : ''}
+      <details class="dc-width-audit"${widthOpen ? ' open' : ''}>
+        <summary>1.5 m 窗宽风险体检<small>${current.candidateId}</small></summary>
+        <div class="dc-width-body"></div>
+      </details>
+      <div class="dc-notes" id="dc-notes" ${borrowed ? 'hidden' : ''}><div class="dc-row"><strong>${explanation ? 'AI 绑定' : '程序'}${b ? '边界解读' : '证据解读'}</strong>
       ${configured ? `<button data-do="ai" id="dc-explain" ${pending ? 'disabled' : ''}>${b ? 'AI 谈判建议' : 'AI 对比解说'}</button>` : '<small>离线</small>'}</div>
       <p>${note}</p><div id="dc-comment"></div><div class="dc-chips">${chips}</div>
       <small>快照 ${id} · 1 分钟中点采样<br>仅限本轮离散候选，点击证据核对整分射线。</small></div>
-      <button class="dc-primary" data-do="export">导出决策简报</button>`;
+      <button class="dc-primary" data-do="export" ${borrowed ? 'hidden' : ''}>导出决策简报</button>`;
+    const panel = results.querySelector('.dc-width-audit');
+    panel.ontoggle = () => openWidth(panel);
+    if (widthOpen) openWidth(panel);
     if (explanation) {
       const comment = $('dc-comment');
       comment.textContent = '程序复算 · ' + explanation.summary;
@@ -492,6 +613,32 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     const item = choices(report).find(c => c.candidateId === id);
     const building = button.closest('[data-building]')?.dataset.building;
     switch (button.dataset.do) {
+      case 'width-window': {
+        const audit = widthAudits.get((borrowed ?? selected).candidateId);
+        widthFocus = audit.windows.find(w => w.windowId === button.dataset.window);
+        results.querySelector('.dc-width-matrix [aria-pressed=true]').setAttribute('aria-pressed', false);
+        button.setAttribute('aria-pressed', true);
+        results.querySelector('.dc-width-detail').innerHTML = widthDetail(widthFocus);
+        break;
+      }
+      case 'width-focus':
+        previewWidth(borrowed ?? selected, widthFocus, widthFocus.divergenceRanges[0]?.[0]);
+        break;
+      case 'width-divergence':
+        previewWidth(borrowed ?? selected, widthFocus, widthFocus.divergenceMinute.minute);
+        break;
+      case 'width-base':
+      case 'width-next': {
+        const base = button.dataset.do === 'width-base';
+        const audit = base ? widthPlan.baseAudit : widthPlan.recommendedAudit;
+        const row = audit.windows.find(w => w.windowId === widthPlan.windowId);
+        previewWidth(base ? widthPlan.baseCandidate : widthPlan.recommended, row,
+          widthPlan.firstImprovedMinute ?? row.divergenceMinute?.minute);
+        break;
+      }
+      case 'width-fill':
+        patchForm({ minArea: widthPlan.recommended.area }, '已回填三点复核建议的楼面底线，请核对约束后重新确认求解。');
+        break;
       case 'inspect': {
         const group = affected.find(g => g.buildingId === building);
         show(selected, null, group.worstWindowId);
@@ -511,7 +658,9 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
       case 'preview': show(item); render(); break;
       case 'restore': leavePreview(); break;
       case 'chip': show(selected, activeChips[+button.dataset.index]); render(); break;
-      case 'apply': apply(item); break;
+      case 'apply':
+        if (!borrowed && report.candidates.includes(item) && item.area >= request.constraints.minArea) apply(item);
+        break;
       case 'ai': explain(); break;
       case 'export': exportReport(); break;
     }
