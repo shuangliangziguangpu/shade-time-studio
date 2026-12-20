@@ -55,7 +55,7 @@ const view = createViewport($('#world'), $('#tags'), {
     editor.reveal(id);
   },
 });
-let original = null, focusedPreview = false;
+let original = null, focusedPreview = false, restoreCamera;
 const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: history.version });
 const drawer = createDecisionDrawer({
   source, preview, restore: restorePreview,
@@ -84,36 +84,48 @@ const drawer = createDecisionDrawer({
 function preview(item, chip, focusId, extra) {
   hover = null;
   timeline.pause();
+  if (!original) restoreCamera = view.rememberView();
   original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan, view: s.view,
-    winId: s.winId, minute: s.minute, selection: s.selection, showHandles: s.showHandles };
-  s.scene = previewScene(original.scene, item);
+    sunpath: s.sunpath, winId: s.winId, minute: s.minute, selection: s.selection, showHandles: s.showHandles };
+  const section = extra?.section;
+  if (s.winterPreview) {
+    s.minute = original.minute;
+    s.view = original.view;
+  }
+  s.winterPreview = Boolean(section);
+  s.scene = section ? previewScene({ ...original.scene, date: section.date }, section) : previewScene(original.scene, item);
   s.result = analyze(s.scene);
   s.changed = JSON.stringify(s.scene.a) !== JSON.stringify(s.scene.b);
   s.edgeEvidence = extra?.edgeEvidence ?? null;
-  s.mode = s.edgeEvidence ? 'b' : chip?.mode ?? 'overlay';
-  s.winId = focusId ?? s.edgeEvidence?.windowId ?? chip?.windowId ?? item.worstWindow.windowId;
-  s.selection = focusId?.split('-')[0] ?? chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
+  s.mode = section || s.edgeEvidence ? 'b' : chip?.mode ?? 'overlay';
+  s.winId = section?.windowId ?? focusId ?? s.edgeEvidence?.windowId ?? chip?.windowId ?? item.worstWindow.windowId;
+  s.selection = section ? 'P_BASE' : focusId?.split('-')[0] ?? chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
   s.showHandles = false;
-  s.fan = !s.edgeEvidence;
-  if (s.edgeEvidence || chip) {
+  s.fan = !s.edgeEvidence && !section;
+  if (section) {
+    s.view = 'section';
+    s.minute = section.minute;
+  } else if (s.edgeEvidence || chip) {
     s.minute = (s.edgeEvidence ?? chip).minute;
     if (s.view === 'section') s.view = 'oblique';
   }
-  if (focusId) s.view = 'oblique';
+  if (focusId || extra?.previewKind === 'pareto') s.view = 'oblique';
   sync();
   if (focusId) view.focus(s.win);
-  else if (chip || focusedPreview) view.reset(s);
+  else if (section || chip || focusedPreview) view.reset(s);
   focusedPreview = Boolean(focusId);
 }
 function restorePreview() {
   s.edgeEvidence = null;
+  s.winterPreview = false;
   if (!original) return;
   hover = null;
   timeline.pause();
   Object.assign(s, original);
   original = null;
   sync();
-  if (focusedPreview) view.reset(s);
+  restoreCamera();
+  restoreCamera = null;
   focusedPreview = false;
 }
 function beginEdit() {
@@ -154,7 +166,8 @@ function refreshClock() {
     ray = s.ray;
   const stamp = new Date(Math.round(s.minute * 60000)).toISOString().slice(11, s.minute % 1 ? 19 : 16);
   $('#dc-reading').title = clockName(s.scene);
-  $('#dc-reading').textContent = s.win ? `${s.winId}　·　${s.shown === 'before' ? '建前' : s.shown.toUpperCase()}　${s.minute === 1440 ? '24:00' : stamp}　·　${label(ray.blockerId)}` : '尚未选择窗位';
+  const plan = s.winterPreview && s.shown === 'b' ? '冬至基座' : s.shown === 'before' ? '建前' : s.shown.toUpperCase();
+  $('#dc-reading').textContent = s.win ? `${s.winId}　·　${plan}　${s.minute === 1440 ? '24:00' : stamp}　·　${label(ray.blockerId)}` : '尚未选择窗位';
   $('#instant').innerHTML =
     `<div><b>${s.minute === 1440 ? '24:00' : stamp}</b><span>${icon('sun')} ${((ray.altitude * 180) / Math.PI).toFixed(1)}°</span></div>
     <strong>${ray.hit ? '命中 · ' : ''}${label(ray.blockerId)}</strong>` +

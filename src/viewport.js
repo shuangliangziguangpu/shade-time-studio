@@ -352,7 +352,9 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       queue();
     }
   }
-  new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(() => {
+    if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
+  }).observe(canvas);
   new ResizeObserver(queue).observe(document.querySelector('#evidence'));
   function pick(pos, w, h, d, data) {
     const bounds = new T.Box3().setFromCenterAndSize(pos, new V(w, h, d));
@@ -648,6 +650,27 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     frameScene();
     tick(s);
   }
+  // Switching to a section replaces the perspective camera and its controls.
+  // Retain the actual orbit, zoom and view offset, including a user-adjusted view.
+  function rememberView() {
+    const saved = camera.clone(), target = control.target.clone();
+    const automatic = auto, density = scene.fog.density, savedSpan = span;
+    const size = [width, height];
+    return () => {
+      cancelAnimationFrame(flight);
+      // A different number of timeline rows can resize the stage. Settle it
+      // before copying the camera so the observer won't clear its view offset.
+      if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
+      camera.copy(saved);
+      control.target.copy(target);
+      control.update();
+      auto = automatic;
+      span = savedSpan;
+      scene.fog.density = density;
+      if (width !== size[0] || height !== size[1]) resize();
+      queue();
+    };
+  }
   function focus(w) {
     cancelAnimationFrame(flight);
     const target = new V(w.x, w.y, w.z);
@@ -685,5 +708,5 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       queue();
     }
   }
-  return { sync, tick, reset, focus, frameSun, capture };
+  return { sync, tick, reset, focus, frameSun, capture, rememberView };
 }

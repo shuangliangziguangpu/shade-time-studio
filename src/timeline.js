@@ -152,7 +152,7 @@ export function createTimeline({ setTime, peek, mode }) {
   function tick(s) {
     state = s;
     const minute = s.minute;
-    const precise = s.edgeEvidence?.windowId === s.winId && minute % 1 === 0.5;
+    const precise = (s.winterPreview || s.edgeEvidence?.windowId === s.winId) && minute % 1 === 0.5;
     const time = hhmm(minute) + (precise ? ':30' : '');
     clock.classList.toggle('edge-time', precise);
     clock.textContent = time;

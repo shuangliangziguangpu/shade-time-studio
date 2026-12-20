@@ -129,12 +129,12 @@
 .dc-boundaries .dc-card { font-size: 11.5px; padding: 9px }
 .dc-boundaries .dc-card strong { font-size: 12px }
 .dc-risk { color: #a24b30 }
-.dc-width-audit {
+.dc-width-audit, .dc-dual-term, .dc-pareto {
   margin-top: 10px; padding: 0 10px; border: 1px solid #b6c9b9; border-radius: 9px;
   background: #f7faf5; color: #284b3c; font-variant-numeric: tabular-nums;
 }
-.dc-width-audit summary small { margin-left: auto; font-weight: 400 }
-#decision .dc-width-audit summary:after { margin-left: 2px }
+:is(.dc-width-audit,.dc-dual-term,.dc-pareto) summary small { margin-left: auto; font-weight: 400 }
+#decision :is(.dc-width-audit,.dc-dual-term,.dc-pareto) summary:after { margin-left: 2px }
 .dc-width-body { line-height: 1.65; padding-bottom: 10px }
 .dc-width-body p { margin: 5px 0 }
 .dc-width-body > .dc-row span { color: #a34224 }
@@ -157,6 +157,60 @@
 .dc-width-cost > .dc-row span { text-align: right }
 .dc-width-cost > .dc-row b { font-size: 14px }
 #decision .dc-width-cost [data-do=width-next] { background: var(--green); color: white }
+.dc-reference { background: #e3eee6; padding: 6px 9px; border-radius: 7px; margin-top: 10px; color: var(--green) }
+#decision .dc-reference button, #decision .pc-choice button { height: 24px; font-size: 11px; flex-shrink: 0 }
+.dc-dual-term, .dc-pareto { background: #fff; color: #264c40 }
+.dc-dual-body, .pc-panel { padding-bottom: 10px; line-height: 1.55 }
+.dc-dual-body table { width: 100%; text-align: center; border-collapse: collapse; margin: 7px 0 }
+.dc-dual-body th, .dc-dual-body td { padding: 4px 0; border-bottom: 1px solid #e1e7de }
+.dc-dual-body th { font-size: 11px; font-weight: 500; color: #51675b }
+.dc-dual-body thead th { background: #eef4ef; color: #275742; font-weight: 600 }
+#decision .dc-dual-body small { display: block; font-size: 10.5px; font-weight: 400 }
+.dc-dual-body p { margin: 6px 0 }
+.dc-base-bound { margin-top: 8px; padding: 9px; border-radius: 7px; background: #eef4ef }
+.dc-base-bound.limited { background: #fff2df; color: #93401e; border-left: 3px solid #d37a30 }
+.dc-base-bound .dc-row { margin-top: 4px }
+#decision .dc-base-bound button { color: #713d1c; border-color: #dbaf7c; background: #fffdf8; height: 27px }
+.pc-prefs { display: grid; grid-template-columns: 1fr 1fr 1.24fr; gap: 4px }
+#decision .pc-prefs button { font-size: 11px; padding-inline: 3px; height: 26px }
+.pc-plot { position: relative; margin-block: 9px 4px }
+.pc-plot svg { display: block; width: 100%; height: auto; font-size: 10px; fill: #51675b }
+.pc-gates { fill: none; stroke: #547961; stroke-dasharray: 4 3; stroke-width: 1.2 }
+.pc-floor, .pc-area-note { fill: #14674a; font-weight: 600 }
+.pc-line { fill: none; stroke: #13805d; stroke-width: 1.7; stroke-linejoin: round }
+.pc-line.all { stroke-width: 1; stroke-dasharray: 2 2; opacity: .55 }
+.pc-point { outline: none }
+.pc-point.front { cursor: pointer }
+.pc-dot { fill: #bdc8c5; stroke: white; stroke-width: .7 }
+.pc-point.front .pc-dot { fill: #00805a }
+.pc-point.knee .pc-dot { fill: #f0b429; stroke: #996610 }
+.pc-hit { fill: transparent }
+.pc-loss, .pc-halo { fill: none; pointer-events: none }
+.pc-loss { stroke: #b85a31; stroke-width: 1.2 }
+.pc-point.dominated .pc-loss { stroke: #c0c6c0; opacity: .57; stroke-width: .7 }
+.pc-point.current .pc-halo { stroke: #25493f; stroke-dasharray: 2 2 }
+.pc-point.preferred .pc-halo { stroke: #0b5d48; stroke-width: 1.6; stroke-dasharray: none }
+.pc-point:is(:focus-visible,:hover) .pc-dot { stroke: #103529; stroke-width: 2.4 }
+.pc-tip {
+  position: absolute; z-index: 2; pointer-events: none; max-width: 100%; width: max-content;
+  padding: 7px 9px; border-radius: 6px; background: #163f35f5; color: white;
+  white-space: pre-line; font-size: 11px; line-height: 1.6; box-shadow: 0 3px 11px #18352826;
+}
+.pc-key { display: flex; justify-content: space-between; gap: 3px; flex-wrap: wrap; font-size: 10.5px; color: #52665c }
+.pc-key span:before {
+  content: ''; display: inline-block; margin-right: 3px; width: 7px; height: 7px;
+  border-radius: 50%; background: #00805a; vertical-align: 1px;
+}
+.pc-key span:nth-child(2):before { background: #bdc8c5 }
+.pc-key span:last-child:before { background: none; border: 1.5px solid #b85a31; vertical-align: 0 }
+.pc-ties { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px }
+.pc-ties small { width: 100% }
+#decision .pc-ties button { font-size: 10.5px; padding: 0 4px; height: 24px }
+.pc-choice { padding: 7px 8px; background: #edf5ee; border-radius: 7px; margin: 8px 0; font-size: 11px }
+.pc-choice p { margin: 4px 0 }
+.pc-panel > small span { white-space: nowrap }
+.pc-knee { margin: 7px 0; color: #87600b; font-weight: 600 }
+.pc-knee small { font-weight: 400 }
 .tag.edge-ray {
   padding: 4px 7px; border-radius: 5px; font-weight: 600; color: #593600;
   background: #fff4ce; border: 1px solid #e0a31f; box-shadow: 0 1px 4px #30240922;

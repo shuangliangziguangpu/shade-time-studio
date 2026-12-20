@@ -1,6 +1,8 @@
 import { area, windows } from './engine/index.js';
 import { normalizeConstraints, snapshotId } from './engine/solver.js';
 import { auditWindowWidth, recommendWidthSafe } from './engine/window-width.js';
+import { auditDualSolarTerms } from './engine/solar-audit.js';
+import { renderParetoChart } from './pareto-chart.js';
 import { decisionGate, choices, example } from './decision-state.js';
 import { relaxationOptions, spilloverAnalysis } from './decision-insights.js';
 import { reportHTML } from './report.js';
@@ -77,13 +79,44 @@ function widthCost(plan, constraints, conflict) {
     <div class="dc-buttons"><button data-do="width-fill">回填 ${next.area} ㎡ 重算</button><small>需再次确认求解</small></div>`;
 }
 
+function dualTermTable(audit, item, constraints) {
+  const { majorCold, winterSolstice, baseUpperBound: bound } = audit;
+  const days = [majorCold, winterSolstice];
+  const row = (name, read) => `<tr><th scope="row">${name}</th>${days.map(d => `<td>${read(d)}</td>`).join('')}</tr>`;
+  const reading = (n, id) => n === null ? '不可测' : `<b>${n}</b><small>${id}</small>`;
+  const margin = n => n == null ? '—' : `<b class="${n < 0 ? 'dc-risk' : ''}">${signed(n)}</b>`;
+  const limits = d => `${d.worstCenter.goalCenter} / ${d.missing ? '—' : d.worstEdge.goal3}`;
+  let diagnosis = `<p class="dc-muted">${bound.reason}</p>`;
+  if (bound.applicable) {
+    const baseDays = [bound.majorCold, bound.winterSolstice];
+    const failures = baseDays.filter(d => d.unreachableByTopOnly);
+    diagnosis = `<div class="dc-base-bound ${failures.length ? 'limited' : ''}">
+      <strong>固定基座上界 · 只保留下段</strong>
+      <small>同一瓶颈窗 · 中心 / 三点同时直射（分）</small>
+      ${baseDays.map(d => `<div class="dc-row">${d.term} · ${d.bottleneckWindowId}<b>${d.baseCenterMax} / ${d.baseEdgeMax ?? '—'} 分</b></div>`).join('')}
+      ${(failures.length ? failures : [bound]).map(d => `<p>${d.explanation}</p>`).join('')}
+      ${bound.winterSolstice.evidenceMinute != null ? '<button data-do="winter-section">查看冬至剖面</button>' : ''}
+    </div>`;
+  }
+  return `<strong>${item.title} · ${fmt(item.area)} ㎡</strong>
+    <table><thead><tr><th>保护窗 · 分</th>${days.map(d => `<th scope="col">${d.term}<small>${d.date}</small></th>`).join('')}</tr></thead>
+    <tbody>${row('最低中心', d => reading(d.minCenter, d.minCenterWindowId))}
+      ${row('最低三点', d => reading(d.minEdge3, d.minEdgeWindowId))}
+      ${row('参考目标', limits)}
+      ${row('最小余量', d => `${margin(d.centerMargin)} / ${margin(d.edgeMargin)}`)}
+    </tbody></table>
+    <small>目标与余量按中心 / 三点列示，逐日独立复核。${constraints.maxLossMinutes == null ? '' :
+      '各按当日建前值计算净损失，目标取对应最小余量窗。'}
+      ${days.some(d => d.missing) ? '有保护窗端点不可测，三点最低值留空。' : ''}</small>${diagnosis}`;
+}
+
 export function createDecisionDrawer({ source, preview, restore, apply, capture, choosePreset, applyPrepared }) {
   const root = $('decision'), form = $('dc-form'), results = $('dc-results'), gate = decisionGate();
   const body = root.querySelector('.dc-body'), text = $('dc-text');
   let configured = false, pending = false, draft, report, request, selected, explanation, showing = false;
   let imported, activeChips = [], resetForm = true, foldedSidebar = false;
   let relaxations = [], affected = [], eligible = [];
-  const widthAudits = new Map();
+  const widthAudits = new Map(), dualAudits = new Map();
   let widthPlan, widthFocus, borrowed;
   const builder = createSceneBuilder({ source, applyPrepared });
   $('dc-actions').innerHTML = '<span>允许操作</span>' + checkboxes('allowedActions', Object.entries(actionNames));
@@ -163,6 +196,7 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     report = request = selected = explanation = null;
     widthPlan = widthFocus = borrowed = null;
     widthAudits.clear();
+    dualAudits.clear();
     activeChips = [];
     relaxations = [];
     affected = [];
@@ -396,13 +430,12 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
   };
 
   function show(item, chip, focusId, extra) {
-    if (borrowed || item.candidateId !== selected.candidateId) {
+    if (borrowed || extra?.referenceOnly || item.candidateId !== selected.candidateId) {
       stop();
       explanation = null;
     }
-    // A sun-pool item outside the original choices has no full solver card.
-    // Never substitute it for the candidate used by AI, apply or export.
-    borrowed = extra?.referenceOnly ? item : null;
+    // Reference views must never replace the candidate used by AI, apply or export.
+    borrowed = extra?.referenceOnly ? { ...item, previewKind: extra.previewKind ?? 'width' } : null;
     if (!borrowed) selected = item;
     showing = true;
     preview(item, chip, focusId, extra);
@@ -551,10 +584,32 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     render();
   }
 
+  function openDual(panel) {
+    if (!panel.open || !panel.isConnected || !report || panel.querySelector('table')) return;
+    const item = borrowed ?? selected, id = item.candidateId;
+    const { scene, constraints } = request;
+    if (!dualAudits.has(id)) dualAudits.set(id, auditDualSolarTerms(scene, constraints, item.building));
+    panel.querySelector('.dc-dual-body').innerHTML = dualTermTable(dualAudits.get(id), item, constraints);
+  }
+
+  function previewFrontier(point) {
+    if (!report || report.sceneVersion !== source().sceneVersion) return;
+    const item = { ...point, worstWindow: { windowId: point.worstWindowId } };
+    show(item, null, null, { referenceOnly: true, previewKind: 'pareto' });
+    render();
+  }
+
   function render() {
     if (!report) return;
     const widthOpen = results.querySelector('.dc-width-audit')?.open;
+    const dualOpen = results.querySelector('.dc-dual-term')?.open;
+    const chartOpen = results.querySelector('.dc-pareto')?.open ?? true;
+    const preference = results.querySelector('.pc-panel')?.dataset.preference ?? 'area';
     const current = borrowed ?? selected;
+    const restoreBar = (kind, text) => borrowed?.previewKind === kind
+      ? `<div class="dc-reference"><div class="dc-row"><strong>${text}</strong><button data-do="restore">还原</button></div>
+        ${kind === 'pareto' ? `<small>${current.title} · ${fmt(current.area)} ㎡ · 余量 ${signed(current.minSafetyMargin)} 分<br>
+          单窗最大下降 ${current.maxProtectedLoss} 分 · ${current.feasible ? '满足当前条件' : '未满足当前条件，需调整后重算'}</small>` : ''}</div>` : '';
     const { stats, infeasibleBoundary: b, snapshotId: id } = report;
     const title = b ? '本轮离散枚举未找到满足方案' : report.status === 'ALREADY_SATISFIED' ? '起点满足设定条件' : '满足设定条件的退让方案';
     const candidates = b ? `<div class="dc-boundaries">${card(b.bestWithinArea, '保面积 · 最长直射')}${card(b.bestMeetingSun, '保日照 · 最高楼面')}</div>`
@@ -576,10 +631,20 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
       <div class="dc-facts ${b ? 'conflict' : ''}"><header><strong>${title}</strong>
       检查 ${stats.examinedCount} 组 · 合法 ${stats.legalCount} 组 · 满足设定条件 ${stats.feasibleCount} 组${stats.capped ? ' · 已达上限' : ''}</header>${candidates}${relax}</div>
       ${spilloverCard()}
-      ${borrowed ? `<div class="dc-buttons">三点复核 · ${fmt(borrowed.area)} ㎡ 只读预览<button data-do="restore">还原</button></div>` : ''}
+      ${restoreBar('width', `三点复核 · ${fmt(current.area)} ㎡ 只读预览`)}
       <details class="dc-width-audit"${widthOpen ? ' open' : ''}>
         <summary>1.5 m 窗宽风险体检<small>${current.candidateId}</small></summary>
         <div class="dc-width-body"></div>
+      </details>
+      ${restoreBar('winter', '冬至剖面 · 仅保留固定基座')}
+      <details class="dc-dual-term"${dualOpen ? ' open' : ''}>
+        <summary>双节气复核与基座上界<small>${current.candidateId}</small></summary>
+        <div class="dc-dual-body"></div>
+      </details>
+      ${restoreBar('pareto', '前沿预览 · 确认条件后可应用')}
+      <details class="dc-pareto"${chartOpen ? ' open' : ''}>
+        <summary>三目标帕累托前沿<small>${report.pareto.frontier.length} 个前沿点</small></summary>
+        <div class="pc-panel" data-preference="${preference}"></div>
       </details>
       <div class="dc-notes" id="dc-notes" ${borrowed ? 'hidden' : ''}><div class="dc-row"><strong>${explanation ? 'AI 绑定' : '程序'}${b ? '边界解读' : '证据解读'}</strong>
       ${configured ? `<button data-do="ai" id="dc-explain" ${pending ? 'disabled' : ''}>${b ? 'AI 谈判建议' : 'AI 对比解说'}</button>` : '<small>离线</small>'}</div>
@@ -589,6 +654,11 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     const panel = results.querySelector('.dc-width-audit');
     panel.ontoggle = () => openWidth(panel);
     if (widthOpen) openWidth(panel);
+    const dual = results.querySelector('.dc-dual-term');
+    dual.ontoggle = () => openDual(dual);
+    if (dualOpen) openDual(dual);
+    renderParetoChart(results.querySelector('.pc-panel'), { pareto: report.pareto, constraints: request.constraints,
+      selectedId: current.candidateId, onPreview: previewFrontier });
     if (explanation) {
       const comment = $('dc-comment');
       comment.textContent = '程序复算 · ' + explanation.summary;
@@ -613,6 +683,15 @@ export function createDecisionDrawer({ source, preview, restore, apply, capture,
     const item = choices(report).find(c => c.candidateId === id);
     const building = button.closest('[data-building]')?.dataset.building;
     switch (button.dataset.do) {
+      case 'winter-section': {
+        const current = borrowed ?? selected;
+        const bound = dualAudits.get(current.candidateId).baseUpperBound;
+        const { date, evidenceMinute: minute, bottleneckWindowId: windowId } = bound.winterSolstice;
+        show(current, null, null, { referenceOnly: true, previewKind: 'winter',
+          section: { date, minute, windowId, building: bound.baseOnlyBuilding } });
+        render();
+        break;
+      }
       case 'width-window': {
         const audit = widthAudits.get((borrowed ?? selected).candidateId);
         widthFocus = audit.windows.find(w => w.windowId === button.dataset.window);
