@@ -36,6 +36,19 @@ export function spilloverAnalysis(scene, constraints, candidate) {
     .sort((a, b) => b.maxLossMinutes - a.maxLossMinutes || b.belowCount - a.belowCount);
 }
 
+// The second round can only change one authorized field. Exclude the
+// exploratory fallback patches (including ranking and floor-cut changes).
+export function concessionOptions(relaxations, widthPlan) {
+  const fields = { RELAX_AREA: 'minArea', RELAX_SUN: 'minDirectMinutes',
+    RELAX_LOSS: 'maxLossMinutes', EXPAND_ACTIONS: 'allowedActions' };
+  const options = relaxations.filter(({ id, patch }) => Object.hasOwn(fields, id) &&
+    Object.keys(patch).length === 1 && Object.hasOwn(patch, fields[id]));
+  if (widthPlan.found && !widthPlan.meetsCurrentMinArea && !options.some(o => o.id === 'RELAX_AREA')) {
+    options.push({ id: 'RELAX_AREA', widthOnly: true, patch: { minArea: widthPlan.recommended.area } });
+  }
+  return options;
+}
+
 export function relaxationOptions(scene, constraints, report) {
   if (!report.infeasibleBoundary) return [];
   const { bestMeetingSun, bestWithinArea } = report.infeasibleBoundary;
