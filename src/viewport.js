@@ -50,6 +50,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   const rim = new T.DirectionalLight(0xecf5ff, 0.52);
   rim.position.set(8, 15, -25);
   scene.add(plate, model, sunTrack, orb.group, fan, instant, sky, sun, sun.target, rim);
+  const envelopeGroup = new T.Group();
+  let envelopeCuts;
+  envelopeGroup.visible = false;
+  scene.add(envelopeGroup);
   const caster = new T.Raycaster(),
     pointer = new T.Vector2();
   const needle = document.querySelector('#needle'),
@@ -102,6 +106,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   }
   function positionLabels() {
     const placed = [];
+    const bar = s.envelope && document.getElementById('envelope-bar');
+    if (bar) for (const node of [bar, document.getElementById('navrose'), document.getElementById('tip')]) {
+      placed.push([node.offsetLeft, node.offsetTop, node.offsetLeft + node.offsetWidth, node.offsetTop + node.offsetHeight]);
+    }
     const overlay = document.querySelector('#evidence');
     if (!overlay.hidden && overlay.offsetWidth)
       placed.push([
@@ -146,7 +154,14 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
         // Keep small scenes readable; in a dense view only important badges can seek a nearby slot.
         const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow || t.summary);
         const offsets = t.handle ? handleSlots : important || t.endpoint ? badgeSlots : [];
-        const slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
+        let slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
+        if (!slot && bar && t.handle) {
+          // Slide only the handle label to a nearby free edge of the panel.
+          slot = [[0, bar.offsetTop - hh - 5 - y], [0, bar.offsetTop + bar.offsetHeight + hh + 5 - y],
+            [bar.offsetLeft + bar.offsetWidth + hw + 5 - x, 0]]
+            .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
+            .find(([dx, dy]) => fits(x + dx, y + dy));
+        }
         if (slot) {
           x += slot[0];
           y += slot[1];
@@ -618,6 +633,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   }
   function sync(state) {
     s = state;
+    if (envelopeCuts) envelopeCuts.visible = s.shown === 'b';
     const nextPlate = JSON.stringify([
       s.scene.site,
       s.scene.neighbors.map((n) => [n.x, n.z, n.width, n.depth]),
@@ -649,6 +665,13 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     s = state;
     frameScene();
     tick(s);
+  }
+  function setEnvelope(build) {
+    clear(envelopeGroup);
+    envelopeGroup.visible = Boolean(build);
+    envelopeCuts = build?.(envelopeGroup);
+    if (envelopeCuts) envelopeCuts.visible = s.shown === 'b';
+    queue();
   }
   // Switching to a section replaces the perspective camera and its controls.
   // Retain the actual orbit, zoom and view offset, including a user-adjusted view.
@@ -708,5 +731,5 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       queue();
     }
   }
-  return { sync, tick, reset, focus, frameSun, capture, rememberView };
+  return { sync, tick, reset, focus, frameSun, capture, rememberView, setEnvelope };
 }

@@ -15,7 +15,7 @@ const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
 all('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
 const history = createEditHistory();
-const s = { view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720 };
+const s = { view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720, envelope: false };
 let hover = null, noticeTimer, limitTimer;
 function notify(message, tone = 'info') {
   const toast = $('#notice');
@@ -139,7 +139,7 @@ $('#editor').addEventListener('pointerdown', e => {
 }, true);
 const buttonState = (attr, value) =>
   all(`[data-${attr}]`).forEach((button) =>
-    button.setAttribute('aria-pressed', button.dataset[attr] === value)
+    button.setAttribute('aria-pressed', button.getAttribute('data-' + attr) === value)
   );
 function select(selection, winId, showHandles = !winId) {
   s.selection = selection;
@@ -391,8 +391,79 @@ function sync(rebuild = true) {
   editor.sync(original ? { ...s, ...original, shown: 'b' } : s);
   if (rebuild) timeline.sync(s);
   else timeline.tick(s);
+  if (s.envelope) refreshEnvelope();
   view.sync(s);
 }
+
+// Display-only state. The committed scene, snapshots and solver never contain
+// an envelope. Time playback and camera motion don't invalidate its geometry.
+let computeSolarEnvelope, buildEnvelope, envelopeScene, envelopeKey, windowMinutes;
+let envelopeScope = 'all', stepMode = 'continuous';
+function refreshEnvelope() {
+  const current = $('#envelope-bar [data-envelope-scope="current"]');
+  current.disabled = !s.win || s.win.excluded;
+  if (current.disabled) envelopeScope = 'all';
+  const scope = envelopeScope === 'all' ? 'all' : s.winId;
+  const key = [scope, windowMinutes, stepMode].join('/');
+  if (s.scene === envelopeScene && key === envelopeKey) return;
+  const stats = $('#envelope-stats');
+  if (s.coarse) {
+    if (envelopeScene) view.setEnvelope(null);
+    envelopeScene = null;
+    stats.textContent = '拖动中，松手后按 1 分钟中点复核';
+    return;
+  }
+  const data = computeSolarEnvelope(s.scene, { scope, windowMinutes, stepMode });
+  const { breachCellCount, maxExceedMeters, breachAreaSqm, windowCount, directSamples } = data.summary;
+  const time = m => [Math.floor(m / 60), m % 60].map(v => String(v).padStart(2, '0')).join(':');
+  buttonState('envelope-scope', envelopeScope);
+  buttonState('envelope-minutes', String(windowMinutes ?? (data.endMinute - data.startMinute)));
+  buttonState('envelope-step', stepMode);
+  $('#envelope-time').textContent = time(data.startMinute) + '–' + time(data.endMinute);
+  stats.classList.toggle('breached', breachCellCount > 0);
+  const plan = s.winterPreview ? '冬至基座' : s.previewing ? '预览 B' : '当前 B';
+  stats.textContent = !windowCount ? '请先添加未排除的受测窗' : !directSamples ? '核心时段无建前直射样本' :
+    !s.scene.b ? '尚未放置拟建楼 B' :
+      `${plan} 穿破 ${breachCellCount} 格 · 最大超限 ${maxExceedMeters.toFixed(2)} m · ${fmt(breachAreaSqm)} ㎡`;
+  $('#envelope-scope').textContent = `${scope === 'all' ? windowCount + ' 窗' : scope} · 仅保护窗中心建前已有的直射分钟 · 无约束格留空`;
+  view.setEnvelope(group => buildEnvelope(group, data));
+  envelopeScene = s.scene;
+  envelopeKey = key;
+}
+$('#envelope').onclick = async () => {
+  const toggle = $('#envelope');
+  if (!computeSolarEnvelope) {
+    toggle.disabled = true;
+    try {
+      const [engine, renderer] = await Promise.all([import('./engine/envelope.js'), import('./envelope-view.js')]);
+      computeSolarEnvelope = engine.computeSolarEnvelope;
+      buildEnvelope = renderer.buildEnvelope;
+    } catch {
+      notify('日照包络模块载入失败，请刷新后重试。', 'error');
+      return;
+    } finally {
+      toggle.disabled = false;
+    }
+  }
+  s.envelope = !s.envelope;
+  toggle.setAttribute('aria-pressed', s.envelope);
+  $('#envelope-bar').hidden = !s.envelope;
+  if (s.envelope) refreshEnvelope();
+  else {
+    envelopeScene = null;
+    view.setEnvelope(null);
+  }
+};
+$('#envelope-bar').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const data = button.dataset;
+  if (data.envelopeScope) envelopeScope = data.envelopeScope;
+  if (data.envelopeMinutes) windowMinutes = Number(data.envelopeMinutes);
+  if (data.envelopeStep) stepMode = data.envelopeStep;
+  refreshEnvelope();
+};
+
 function load(scene, presetId = '4') {
   const result = analyze(scene);
   drawer.invalidate();

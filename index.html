@@ -88,6 +88,12 @@
             <button id="sunpath" title="显示或隐藏太阳与全天日轨" aria-pressed="true">
               <i data-i="sun"></i>日轨
             </button>
+            <button id="envelope" title="显示或隐藏核心时段日照容积包络" aria-label="日照包络"
+              aria-controls="envelope-bar" aria-pressed="false">
+              <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+                <path d="M2 17V9l9-5 11 5v8l-10 5zM2 9l10 5 10-5M12 14v8M7 6.5l10 5M7 11.5l9-5"/>
+              </svg></i><span><span>日照</span>包络</span>
+            </button>
             <button id="badge-mode" hidden aria-pressed="true">简洁</button>
           </div>
           <div class="tools" id="views">
@@ -128,6 +134,23 @@
             ><span id="scale"></span>
           </div>
           <div id="tip"></div>
+          <aside id="envelope-bar" aria-label="日照包络设置与穿破统计" hidden>
+            <header><strong>日照包络</strong><span id="envelope-time"></span><span class="envelope-ramp">低<i></i>高</span></header>
+            <div class="envelope-controls">
+              <div role="group" aria-label="保护范围">
+                <button data-envelope-scope="all">全窗</button><button data-envelope-scope="current">仅当前窗</button>
+              </div>
+              <div role="group" aria-label="核心时段">
+                <button data-envelope-minutes="120">2h</button><button data-envelope-minutes="180">3h</button><button data-envelope-minutes="240">4h</button>
+              </div>
+              <div role="group" aria-label="限高模式">
+                <button data-envelope-step="continuous">连续</button><button data-envelope-step="floors">整层阶梯</button>
+              </div>
+            </div>
+            <output id="envelope-stats" aria-live="polite" title="面积为穿破部分的水平投影，重叠楼段只计一次"></output>
+            <small id="envelope-scope"></small>
+            <p>核心时段充分包络（壳内网格体块必保该时段直射；壳外仍可借早晚时段补足累计时长，最终以解析逐窗复算为准）</p>
+          </aside>
           <div id="notice" role="status" hidden></div>
         </section>
         <section id="timeline" aria-label="逐分钟日照分析">
