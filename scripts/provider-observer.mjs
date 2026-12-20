@@ -13,7 +13,7 @@ import { preset } from '../src/engine/index.js';
 const model = 'deepseek-flash';
 const parse = 'ai/parse-constraints', explain = 'ai/explain-comparison';
 const negotiate = 'ai/negotiate-infeasible', run = 'solver/run';
-const prepare = 'ai/prepare-intent';
+const prepare = 'ai/prepare-intent', concession = 'ai/choose-concession';
 const utc = () => new Date().toISOString();
 const sha = value => createHash('sha256').update(value).digest('hex');
 export const digest = value => sha(JSON.stringify(value, (_, v) =>
@@ -40,11 +40,13 @@ export function verifyRecord(record, body) {
   if (bindingHash !== digest(bound) || record.requestDigest !== digest(body)) return false;
   const { receipt, id, route, http, response } = record;
   if (receipt && receipt.id !== id) return false;
-  if (route === run || http === 409) return receipt === null;
+  if (route === run || (http === 409 && (route !== concession || response?.error === 'SNAPSHOT_MISMATCH')))
+    return receipt === null;
   if (http !== 200) return true;
   const { snapshotId, sceneVersion, summary, ...projection } = response;
-  return receipt?.http === 200 && receipt.model === model && receipt.finish === 'stop' &&
-    receipt.projectionDigest === digest(route === prepare ? response.draft : projection);
+  const modelOutput = route === concession ? response.decision : route === prepare ? response.draft : projection;
+  return modelOutput != null && receipt?.http === 200 && receipt.model === model && receipt.finish === 'stop' &&
+    receipt.projectionDigest === digest(modelOutput);
 }
 
 // The upstream projection is derived from the provider response itself, before
@@ -65,7 +67,7 @@ async function observe(receipt, response, { route, body }) {
 }
 
 export async function openObserver(purpose) {
-  const flag = { business: '--business', ablation: '--live', prepare: '--live' }[purpose];
+  const flag = { business: '--business', ablation: '--live', prepare: '--live', concession: '--live' }[purpose];
   if (process.env.NODE_TEST_CONTEXT || !flag || !process.argv.includes(flag)) throw Error('MANUAL_ONLY');
   const env = {};
   await loadEnv(undefined, env);
@@ -94,7 +96,8 @@ export async function openObserver(purpose) {
   } catch (error) { await close(); throw error; }
 
   async function post(id, route, body) {
-    if (active || !(purpose === 'prepare' ? [prepare] : [parse, explain, negotiate, run]).includes(route))
+    const permitted = purpose === 'concession' ? [concession] : purpose === 'prepare' ? [prepare] : [parse, explain, negotiate, run];
+    if (active || !permitted.includes(route))
       throw Error('INVALID_OBSERVATION');
     const startedAtUtc = utc(), start = performance.now();
     const job = active = { id, route, body, receipt: null };

@@ -3,7 +3,7 @@ import { OrbitControls } from '/lib/OrbitControls.js';
 import { partBoxes } from './engine/index.js';
 import { footprint } from './engine/scene.js';
 import { clear, buildPlate, buildModel, center, boundaryCue } from './model.js';
-import { solarFan, mainRay, sunOrb, sunPath } from './solar-view.js';
+import { solarFan, mainRay, edgeRays, sunOrb, sunPath } from './solar-view.js';
 import { changeField, constrainField, constrainMove } from './edit-limits.js';
 import { icon, fmt } from './ui.js';
 
@@ -50,6 +50,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   const rim = new T.DirectionalLight(0xecf5ff, 0.52);
   rim.position.set(8, 15, -25);
   scene.add(plate, model, sunTrack, orb.group, fan, instant, sky, sun, sun.target, rim);
+  const envelopeGroup = new T.Group();
+  let envelopeCuts;
+  envelopeGroup.visible = false;
+  scene.add(envelopeGroup);
   const caster = new T.Raycaster(),
     pointer = new T.Vector2();
   const needle = document.querySelector('#needle'),
@@ -66,6 +70,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     span = 1,
     space = 1,
     radius = 28,
+    edgeReach = 0,
     unit = 1;
   let width = 1,
     height = 1,
@@ -101,6 +106,10 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   }
   function positionLabels() {
     const placed = [];
+    const bar = s.envelope && document.getElementById('envelope-bar');
+    if (bar) for (const node of [bar, document.getElementById('navrose'), document.getElementById('tip')]) {
+      placed.push([node.offsetLeft, node.offsetTop, node.offsetLeft + node.offsetWidth, node.offsetTop + node.offsetHeight]);
+    }
     const overlay = document.querySelector('#evidence');
     if (!overlay.hidden && overlay.offsetWidth)
       placed.push([
@@ -144,8 +153,15 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       if (visible && !fits(x, y)) {
         // Keep small scenes readable; in a dense view only important badges can seek a nearby slot.
         const important = t.windowId && (!dense || t.priority >= 7 || t.windowId === hoveredWindow || t.summary);
-        const offsets = t.handle ? handleSlots : important ? badgeSlots : [];
-        const slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
+        const offsets = t.handle ? handleSlots : important || t.endpoint ? badgeSlots : [];
+        let slot = offsets.find(([dx, dy]) => fits(x + dx, y + dy));
+        if (!slot && bar && t.handle) {
+          // Slide only the handle label to a nearby free edge of the panel.
+          slot = [[0, bar.offsetTop - hh - 5 - y], [0, bar.offsetTop + bar.offsetHeight + hh + 5 - y],
+            [bar.offsetLeft + bar.offsetWidth + hw + 5 - x, 0]]
+            .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
+            .find(([dx, dy]) => fits(x + dx, y + dy));
+        }
         if (slot) {
           x += slot[0];
           y += slot[1];
@@ -351,7 +367,9 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       queue();
     }
   }
-  new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(() => {
+    if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
+  }).observe(canvas);
   new ResizeObserver(queue).observe(document.querySelector('#evidence'));
   function pick(pos, w, h, d, data) {
     const bounds = new T.Box3().setFromCenterAndSize(pos, new V(w, h, d));
@@ -587,6 +605,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     sun.position.copy(sun.target.position).addScaledVector(v, space * 2);
     orb.update(s, radius);
     mainRay(instant, s, objects, addTag('instant'), radius);
+    edgeReach = edgeRays(instant, s, addTag('instant')) ?? 0;
     if (s.limit && !s.previewing) boundaryCue(instant, s.scene, s.limit, addTag('instant'));
     sortLabels();
     queue();
@@ -614,6 +633,8 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   }
   function sync(state) {
     s = state;
+    envelopeGroup.visible = s.envelope && s.view !== 'section' && !s.winterPreview;
+    if (envelopeCuts) envelopeCuts.visible = s.shown === 'b';
     const nextPlate = JSON.stringify([
       s.scene.site,
       s.scene.neighbors.map((n) => [n.x, n.z, n.width, n.depth]),
@@ -646,17 +667,55 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
     frameScene();
     tick(s);
   }
+  function setEnvelope(build) {
+    clear(envelopeGroup);
+    envelopeGroup.visible = Boolean(build);
+    envelopeCuts = build?.(envelopeGroup);
+    if (envelopeCuts) envelopeCuts.visible = s.shown === 'b';
+    queue();
+  }
+  // Switching to a section replaces the perspective camera and its controls.
+  // Retain the actual orbit, zoom and view offset, including a user-adjusted view.
+  function rememberView() {
+    const saved = camera.clone(), target = control.target.clone();
+    const automatic = auto, density = scene.fog.density, savedSpan = span;
+    const size = [width, height];
+    return () => {
+      cancelAnimationFrame(flight);
+      // A different number of timeline rows can resize the stage. Settle it
+      // before copying the camera so the observer won't clear its view offset.
+      if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize();
+      camera.copy(saved);
+      control.target.copy(target);
+      control.update();
+      auto = automatic;
+      span = savedSpan;
+      scene.fog.density = density;
+      if (width !== size[0] || height !== size[1]) resize();
+      queue();
+    };
+  }
   function focus(w) {
     cancelAnimationFrame(flight);
     const target = new V(w.x, w.y, w.z);
     const offset = camera.position.clone().sub(control.target).normalize();
+    let distance = Math.min(32, camera.position.distanceTo(control.target));
     if (s.view === 'oblique')
       offset
         .set(...{ S: [0.56, 0.36, 1], N: [0.56, 0.36, -1], E: [1, 0.36, 0.56], W: [-1, 0.36, 0.56] }[w.face])
         .normalize();
-    camera.position
-      .copy(target)
-      .addScaledVector(offset, Math.min(32, camera.position.distanceTo(control.target)));
+    if (s.edgeEvidence?.windowId === w.id && s.view === 'oblique') {
+      // Fit the actual endpoint hits. Reserve the same near-field span when
+      // a change removes the hit, so small setbacks don't jump the camera.
+      offset.setY(1.2).normalize();
+      const right = top.clone().cross(offset).normalize(), up = offset.clone().cross(right);
+      const half = s.ray.direction.clone().multiplyScalar(Math.max(21, edgeReach) / 2);
+      target.add(half);
+      const extent = Math.max((Math.abs(half.dot(right)) + 1) / camera.aspect, Math.abs(half.dot(up)) + 1);
+      const slope = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+      distance = Math.max(44, Math.abs(half.dot(offset)) + extent / (0.76 * slope));
+    }
+    camera.position.copy(target).addScaledVector(offset, distance);
     control.target.copy(target);
     control.update();
     auto = false;
@@ -673,5 +732,5 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
       queue();
     }
   }
-  return { sync, tick, reset, focus, frameSun, capture };
+  return { sync, tick, reset, focus, frameSun, capture, rememberView, setEnvelope };
 }

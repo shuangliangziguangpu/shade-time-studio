@@ -1,8 +1,8 @@
 import * as T from 'three';
-import { sunAt, trace } from './engine/index.js';
+import { sunAt, trace, windowWidthPoints } from './engine/index.js';
 import { minuteOfDay } from './engine/scene.js';
 import { lines, dot, beam, outline, sharedCanvasTexture } from './model.js';
-import { fmt } from './ui.js';
+import { fmt, label } from './ui.js';
 
 const V = T.Vector3;
 const rayColor = (id) => (!id ? 0xe9a021 : id === 'P_TOP' ? 0xcc4523 : 0x6c8d88);
@@ -164,6 +164,41 @@ export function solarFan(group, s, tag, radius = 28) {
     );
     group.add(mesh);
   }
+}
+
+export function edgeRays(group, s, tag, radius = 10) {
+  const { win, edgeEvidence } = s;
+  if (!edgeEvidence || !win || win.excluded || edgeEvidence.windowId !== win.id || s.view === 'section') return;
+  const points = windowWidthPoints(s.scene, win);
+  if (!points) return;
+  const ends = ['S', 'N'].includes(win.face) ? ['西端', '东端'] : ['北端', '南端'];
+  const sign = ['S', 'W'].includes(win.face) ? 1 : -1;
+  let reach = radius;
+  function highlight(mesh) {
+    if (!mesh) return;
+    mesh.renderOrder = 15;
+    Object.assign(mesh.material, { transparent: true, depthTest: false, depthWrite: false });
+  }
+  for (const [i, point] of [points[0], points[2]].entries()) {
+    const ray = trace(s.scene, s.shown, point, s.minute);
+    if (ray.blockerId && !ray.hit) continue;
+    const color = ray.hit ? 0xcc4523 : 0xf0b429;
+    const origin = startAt(point), distance = ray.hit ? origin.distanceTo(ray.hit) : Infinity;
+    const end = origin.clone().addScaledVector(ray.direction, Math.min(distance, radius));
+    highlight(beam(group, origin, end, 0.065, color));
+    highlight(dot(group, origin, 0.13, color));
+    if (ray.hit) {
+      // Keep the short stroke legible without putting a false hit at its tip.
+      reach = Math.max(reach, distance);
+      if (distance > radius) highlight(lines(group, [end, ray.hit], color, 0.9, 0.22));
+      highlight(dot(group, ray.hit, 0.2, color));
+    }
+    const blocker = ray.blockerId === 'P_BASE' ? '基座' : label(ray.blockerId);
+    const text = ends[i] + ' · ' + (ray.hit ? blocker + '遮挡' : '直射');
+    tag(origin.clone().lerp(end, 0.25), text, 'edge-ray ' + (ray.hit ? 'blocked' : 'direct'),
+      { priority: 12, dx: (i ? 54 : -54) * sign, dy: -15, endpoint: true });
+  }
+  return reach;
 }
 
 export function mainRay(group, s, objects, tag, radius = 28) {

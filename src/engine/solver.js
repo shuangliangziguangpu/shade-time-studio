@@ -1,6 +1,7 @@
 import { area, clearance, footprint, minuteOfDay, partBoxes, validate, windows } from './scene.js';
 import { prepareAnalysis, trace } from './index.js';
 import { diffBoxes } from './diff.js';
+import { computeParetoFrontier } from './pareto.js';
 
 export const actions = ['north_setback', 'side_setback', 'shift_ew', 'shift_s', 'lower_floors'];
 const keys = ['basePlan', 'protectedWindowIds', 'minDirectMinutes', 'maxLossMinutes', 'minArea',
@@ -312,6 +313,13 @@ export async function solve(scene, constraints, sceneVersion = 0) {
       sunTargetPhysicallyUnreachable: !sun, bottleneckWindows,
     };
   }
+  report.sunPool = meetingSun.slice(0, 5).map(o => ({
+    candidateId: o.candidateId, title: o.title, area: o.area, minDirectMinutes: o.minDirectMinutes,
+    minSafetyMargin: o.minSafetyMargin, building: o.building, worstWindow: o.worstWindow,
+  }));
+  Object.defineProperty(report, 'pareto', {
+    value: computeParetoFrontier(options, c, stats.capped), enumerable: true,
+  });
   report.snapshotId = await fingerprint;
   stats.elapsedMs = +(performance.now() - started).toFixed(2);
   return report;

@@ -152,7 +152,9 @@ export function createTimeline({ setTime, peek, mode }) {
   function tick(s) {
     state = s;
     const minute = s.minute;
-    const time = hhmm(minute);
+    const precise = (s.winterPreview || s.edgeEvidence?.windowId === s.winId) && minute % 1 === 0.5;
+    const time = hhmm(minute) + (precise ? ':30' : '');
+    clock.classList.toggle('edge-time', precise);
     clock.textContent = time;
     scrub.value = Math.floor(minute);
     scrub.setAttribute('aria-valuetext', time);
@@ -201,6 +203,16 @@ export function createTimeline({ setTime, peek, mode }) {
         reading(values.minutes, '分', compare && minutesA != null ? values.minutes - minutesA : null) +
         reading(scene[key] ? value : null, '㎡', compare ? value - area(scene.a) : null);
       paint(rail, values.blockers);
+      if (key === 'b') {
+        const ranges = s.edgeEvidence?.windowId === winId ? s.edgeEvidence.divergenceRanges : null;
+        if (ranges?.length) {
+          const pct = m => (m - start) * 100 / (end - start) + '%';
+          const stops = ranges.map(([a, b]) => `transparent ${pct(a)}, black ${pct(a)} ${pct(b)}, transparent ${pct(b)}`);
+          rail.style.setProperty('--edge-mask', `linear-gradient(to right, ${stops.join(', ')})`);
+          rail.setAttribute('aria-label', lane.textContent + ' 逐分钟日照，虚线表示中心直射而端点受遮挡');
+        } else rail.style.removeProperty('--edge-mask');
+        rail.classList.toggle('edge-ranges', Boolean(ranges?.length));
+      }
       limited ||= values.blockers.some((id) => id === 'NIGHT' || id === 'LOW' || id === 'BACK');
     }
     const city = Object.keys(cities).find((k) => cities[k][0] === scene.lat && cities[k][1] === scene.lon);

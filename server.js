@@ -20,6 +20,8 @@ const routes = new Map([
   ['/api/health', 'health'], ['/api/solver/run', 'run'],
   ['/api/ai/parse-constraints', 'parse'], ['/api/ai/explain-comparison', 'explain'],
   ['/api/ai/negotiate-infeasible', 'negotiate'], ['/api/ai/prepare-intent', 'prepare'],
+  ['/api/ai/choose-concession', 'concession'], ['/api/solver/concession', 'manualConcession'],
+  ['/api/guardrail/probe', 'probe'],
 ]);
 
 export async function loadEnv(file = new URL('./.env', import.meta.url), env = process.env) {
@@ -74,7 +76,7 @@ async function api(req, res, path, service, limits) {
   if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host) || (origin && origin !== `http://${host}`))
     return send(403, { error: 'LOCAL_ONLY' });
   if (method !== 'health') {
-    const wait = method === 'run' ? limits.solver() : limits.ai();
+    const wait = method === 'run' || method === 'probe' || method === 'manualConcession' ? limits.solver() : limits.ai();
     if (wait) {
       req.resume();
       res.setHeader('Retry-After', wait);

@@ -1,4 +1,4 @@
-"""Run the seven unmodified browser suites from the repository root; no provider or .env."""
+"""Run seven keyless suites, or add the eighth with --v24. Never overwrite archived runs."""
 from datetime import datetime, timezone
 import hashlib
 from importlib.metadata import version
@@ -88,6 +88,10 @@ def run(suite, targets, work):
         else:
             row['checks'] = re.findall(rf'^{target} [\d.]+ ([\w, /-]+) OK$', out, re.M)
             ok = len(row['checks']) == 1
+            if suite == 'v24':
+                observed = re.search(rf'^@v24 {target} (.+)$', out, re.M)
+                row['evidence'] = json.loads(observed[1]) if observed else None
+                ok = ok and observed and len(row['evidence']['probes']) == 5 and not row['evidence']['errors']
         row['passed'] = bool(ok and start and end and row['channel'] == target and proc.returncode == 0)
         if not row['passed']:
             row['failureLines'] = re.findall(r'(browser_\w+\.py)", line (\d+)', err)
@@ -96,17 +100,24 @@ def run(suite, targets, work):
         yield row
 
 
-def main():
+def main(v24=False):
     # Disposable copy keeps the suites' fixed tmp/ outputs away from previous reviews.
-    scripts = sorted(Path('test').glob('browser_*.py'))
+    dual = DUAL + ('v24',) if v24 else DUAL
+    scripts = sorted(Path(f'test/browser_{name}.py') for name in SINGLE + dual + ('support',))
     report = dict(startCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                   keyless=True, environment=dict(platform=platform.system(), python=platform.python_version(),
                   playwright=version('playwright'), node=subprocess.check_output(['node', '-v'], text=True).strip()),
-                  timing='Launch through browser disconnect. edit, insights and prepare each share one process exit code across both channels.',
+                  timing='Launch through browser disconnect. Dual-channel suites share a process exit code across channels.',
                   sha256Lf={p.as_posix(): hashlib.sha256(p.read_text(encoding='utf-8').encode()).hexdigest() for p in scripts},
                   channels={}, runs=[])
     Path('tmp').mkdir(exist_ok=True)
-    destination = Path(tempfile.mkdtemp(prefix='v23-matrix-', dir='tmp')) / 'matrix.json'
+    destination = Path(tempfile.mkdtemp(prefix='v24-matrix-' if v24 else 'v23-matrix-', dir='tmp')) / 'matrix.json'
+    if v24:
+        # HEAD is the starting point. Bind the working source actually copied into the disposable tree.
+        files = [Path(p) for p in ['server.js', 'index.html', 'package.json', 'brand.svg']]
+        files += sorted(p for root in ('src', 'server') for p in Path(root).rglob('*') if p.is_file())
+        report['sourceSha256Lf'] = {p.as_posix(): hashlib.sha256(p.read_text(encoding='utf-8').encode()).hexdigest()
+                                    for p in files + [RUNNER]}
     with tempfile.TemporaryDirectory(dir=destination.parent) as directory:
         work = Path(directory)
         for folder in ['src', 'server', 'node_modules/three', 'node_modules/suncalc']:
@@ -114,7 +125,7 @@ def main():
         for item in [RUNNER, *scripts, 'server.js', 'package.json', 'index.html', 'brand.svg', 'docs/evidence/m2/business.json']:
             (work / item).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(item, work / item)
-        for suite in SINGLE + DUAL:
+        for suite in SINGLE + dual:
             for targets in ([(c,) for c in CHANNELS] if suite in SINGLE else [CHANNELS]):
                 for row in run(suite, targets, work):
                     report['runs'].append(row)
@@ -133,9 +144,9 @@ if __name__ == '__main__':
     for name in list(os.environ):
         if name.upper().startswith('SHADETIME_AI_') or name in ('NODE_OPTIONS', 'DEBUG', 'PWDEBUG', 'M2_REVIEW_DIR'):
             os.environ.pop(name)
-    if sys.argv[1:] == []:
-        raise SystemExit(main())
-    if sys.argv[1] in SINGLE + DUAL:
+    if sys.argv[1:] in ([], ['--v24']):
+        raise SystemExit(main('--v24' in sys.argv))
+    if sys.argv[1] in SINGLE + DUAL + ('v24',):
         child(sys.argv[1])
     else:
         raise SystemExit('Run python -B scripts/check-v23-matrix.py')

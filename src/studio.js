@@ -15,7 +15,7 @@ const $ = (q) => document.querySelector(q),
   all = (q) => document.querySelectorAll(q);
 all('[data-i]').forEach((el) => (el.innerHTML = icon(el.dataset.i)));
 const history = createEditHistory();
-const s = { view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720 };
+const s = { view: 'oblique', mode: 'overlay', shown: 'b', fan: true, sunpath: true, minute: 720, envelope: false };
 let hover = null, noticeTimer, limitTimer;
 function notify(message, tone = 'info') {
   const toast = $('#notice');
@@ -55,7 +55,7 @@ const view = createViewport($('#world'), $('#tags'), {
     editor.reveal(id);
   },
 });
-let original = null, focusedPreview = false;
+let original = null, focusedPreview = false, restoreCamera;
 const source = () => ({ scene: original?.scene ?? s.scene, sceneVersion: history.version });
 const drawer = createDecisionDrawer({
   source, preview, restore: restorePreview,
@@ -81,37 +81,51 @@ const drawer = createDecisionDrawer({
 
 // The view may borrow a candidate, but edits, requests and project saves all
 // start from the committed scene. The editor never borrows preview values.
-function preview(item, chip, focusId) {
+function preview(item, chip, focusId, extra) {
   hover = null;
   timeline.pause();
-  original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan,
-    winId: s.winId, minute: s.minute, selection: s.selection, showHandles: s.showHandles };
-  s.scene = previewScene(original.scene, item);
+  if (!original) restoreCamera = view.rememberView();
+  original ??= { scene: s.scene, result: s.result, mode: s.mode, changed: s.changed, fan: s.fan, view: s.view,
+    sunpath: s.sunpath, winId: s.winId, minute: s.minute, selection: s.selection, showHandles: s.showHandles };
+  const section = extra?.section;
+  if (s.winterPreview) {
+    s.minute = original.minute;
+    s.view = original.view;
+  }
+  s.winterPreview = Boolean(section);
+  s.scene = section ? previewScene({ ...original.scene, date: section.date }, section) : previewScene(original.scene, item);
   s.result = analyze(s.scene);
   s.changed = JSON.stringify(s.scene.a) !== JSON.stringify(s.scene.b);
-  s.mode = chip?.mode ?? 'overlay';
-  s.winId = focusId ?? chip?.windowId ?? item.worstWindow.windowId;
-  s.selection = focusId?.split('-')[0] ?? chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
+  s.edgeEvidence = extra?.edgeEvidence ?? null;
+  s.mode = section || s.edgeEvidence ? 'b' : chip?.mode ?? 'overlay';
+  s.winId = section?.windowId ?? focusId ?? s.edgeEvidence?.windowId ?? chip?.windowId ?? item.worstWindow.windowId;
+  s.selection = section ? 'P_BASE' : focusId?.split('-')[0] ?? chip?.blockerPartId ?? partBoxes(s.scene.b).at(-1).id;
   s.showHandles = false;
-  s.fan = true;
-  if (chip) {
-    s.minute = chip.minute;
+  s.fan = !s.edgeEvidence && !section;
+  if (section) {
+    s.view = 'section';
+    s.minute = section.minute;
+  } else if (s.edgeEvidence || chip) {
+    s.minute = (s.edgeEvidence ?? chip).minute;
     if (s.view === 'section') s.view = 'oblique';
   }
-  if (focusId) s.view = 'oblique';
+  if (focusId || extra?.previewKind === 'pareto') s.view = 'oblique';
   sync();
   if (focusId) view.focus(s.win);
-  else if (chip || focusedPreview) view.reset(s);
+  else if (section || chip || focusedPreview) view.reset(s);
   focusedPreview = Boolean(focusId);
 }
 function restorePreview() {
+  s.edgeEvidence = null;
+  s.winterPreview = false;
   if (!original) return;
   hover = null;
   timeline.pause();
   Object.assign(s, original);
   original = null;
   sync();
-  if (focusedPreview) view.reset(s);
+  restoreCamera();
+  restoreCamera = null;
   focusedPreview = false;
 }
 function beginEdit() {
@@ -125,7 +139,7 @@ $('#editor').addEventListener('pointerdown', e => {
 }, true);
 const buttonState = (attr, value) =>
   all(`[data-${attr}]`).forEach((button) =>
-    button.setAttribute('aria-pressed', button.dataset[attr] === value)
+    button.setAttribute('aria-pressed', button.getAttribute('data-' + attr) === value)
   );
 function select(selection, winId, showHandles = !winId) {
   s.selection = selection;
@@ -152,7 +166,8 @@ function refreshClock() {
     ray = s.ray;
   const stamp = new Date(Math.round(s.minute * 60000)).toISOString().slice(11, s.minute % 1 ? 19 : 16);
   $('#dc-reading').title = clockName(s.scene);
-  $('#dc-reading').textContent = s.win ? `${s.winId}　·　${s.shown === 'before' ? '建前' : s.shown.toUpperCase()}　${s.minute === 1440 ? '24:00' : stamp}　·　${label(ray.blockerId)}` : '尚未选择窗位';
+  const plan = s.winterPreview && s.shown === 'b' ? '冬至基座' : s.shown === 'before' ? '建前' : s.shown.toUpperCase();
+  $('#dc-reading').textContent = s.win ? `${s.winId}　·　${plan}　${s.minute === 1440 ? '24:00' : stamp}　·　${label(ray.blockerId)}` : '尚未选择窗位';
   $('#instant').innerHTML =
     `<div><b>${s.minute === 1440 ? '24:00' : stamp}</b><span>${icon('sun')} ${((ray.altitude * 180) / Math.PI).toFixed(1)}°</span></div>
     <strong>${ray.hit ? '命中 · ' : ''}${label(ray.blockerId)}</strong>` +
@@ -376,8 +391,81 @@ function sync(rebuild = true) {
   editor.sync(original ? { ...s, ...original, shown: 'b' } : s);
   if (rebuild) timeline.sync(s);
   else timeline.tick(s);
+  if (s.envelope) refreshEnvelope();
   view.sync(s);
 }
+
+// Display-only state. The committed scene, snapshots and solver never contain
+// an envelope. Time playback and camera motion don't invalidate its geometry.
+let computeSolarEnvelope, buildEnvelope, envelopeScene, envelopeKey, windowMinutes;
+let envelopeScope = 'all', stepMode = 'continuous';
+function refreshEnvelope() {
+  $('#envelope-bar').hidden = s.view === 'section' || s.winterPreview;
+  if ($('#envelope-bar').hidden) return;
+  const current = $('#envelope-bar [data-envelope-scope="current"]');
+  current.disabled = !s.win || s.win.excluded;
+  if (current.disabled) envelopeScope = 'all';
+  const scope = envelopeScope === 'all' ? 'all' : s.winId;
+  const key = [scope, windowMinutes, stepMode].join('/');
+  if (s.scene === envelopeScene && key === envelopeKey) return;
+  const stats = $('#envelope-stats');
+  if (s.coarse) {
+    if (envelopeScene) view.setEnvelope(null);
+    envelopeScene = null;
+    stats.textContent = '拖动中，松手后按 1 分钟中点复核';
+    return;
+  }
+  const data = computeSolarEnvelope(s.scene, { scope, windowMinutes, stepMode });
+  const { breachCellCount, maxExceedMeters, breachAreaSqm, windowCount, directSamples } = data.summary;
+  const time = m => [Math.floor(m / 60), m % 60].map(v => String(v).padStart(2, '0')).join(':');
+  buttonState('envelope-scope', envelopeScope);
+  buttonState('envelope-minutes', String(windowMinutes ?? (data.endMinute - data.startMinute)));
+  buttonState('envelope-step', stepMode);
+  $('#envelope-time').textContent = time(data.startMinute) + '–' + time(data.endMinute);
+  stats.classList.toggle('breached', breachCellCount > 0);
+  const plan = s.winterPreview ? '冬至基座' : s.previewing ? '预览 B' : '当前 B';
+  stats.textContent = !windowCount ? '请先添加未排除的受测窗' : !directSamples ? '核心时段无建前直射样本' :
+    !s.scene.b ? '尚未放置拟建楼 B' :
+      `${plan} 穿破 ${breachCellCount} 格 · 最大超限 ${maxExceedMeters.toFixed(2)} m · ${fmt(breachAreaSqm)} ㎡`;
+  $('#envelope-scope').textContent = `${scope === 'all' ? windowCount + ' 窗' : scope} · 仅保护窗中心建前已有的直射分钟 · 无约束格留空`;
+  view.setEnvelope(group => buildEnvelope(group, data));
+  envelopeScene = s.scene;
+  envelopeKey = key;
+}
+$('#envelope').onclick = async () => {
+  const toggle = $('#envelope');
+  if (!computeSolarEnvelope) {
+    toggle.disabled = true;
+    try {
+      const [engine, renderer] = await Promise.all([import('./engine/envelope.js'), import('./envelope-view.js')]);
+      computeSolarEnvelope = engine.computeSolarEnvelope;
+      buildEnvelope = renderer.buildEnvelope;
+    } catch {
+      notify('日照包络模块载入失败，请刷新后重试。', 'error');
+      return;
+    } finally {
+      toggle.disabled = false;
+    }
+  }
+  s.envelope = !s.envelope;
+  toggle.setAttribute('aria-pressed', s.envelope);
+  $('#envelope-bar').hidden = !s.envelope;
+  if (s.envelope) refreshEnvelope();
+  else {
+    envelopeScene = null;
+    view.setEnvelope(null);
+  }
+};
+$('#envelope-bar').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const data = button.dataset;
+  if (data.envelopeScope) envelopeScope = data.envelopeScope;
+  if (data.envelopeMinutes) windowMinutes = Number(data.envelopeMinutes);
+  if (data.envelopeStep) stepMode = data.envelopeStep;
+  refreshEnvelope();
+};
+
 function load(scene, presetId = '4') {
   const result = analyze(scene);
   drawer.invalidate();

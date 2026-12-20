@@ -440,7 +440,8 @@ select option { white-space: nowrap }
   min-width: 68px;
   padding: 0 8px;
 }
-@container (max-width: 875px) {
+@container (max-width: 978px) {
+  #stage #envelope i, #stage #envelope span span { display: none }
   #badge-mode {
     position: absolute;
     left: 0;
@@ -1469,4 +1470,34 @@ footer {
   #tip {
     display: none;
   }
+}
+#envelope-bar {
+  position: absolute; left: 14px; bottom: 62px; width: min(315px, calc(100% - 28px));
+  padding: 8px 10px; border: 1px solid #c8d5c8; border-radius: 11px; box-shadow: var(--shadow);
+  background: var(--glass); backdrop-filter: blur(12px); z-index: 2; font-size: 11px;
+  font-variant-numeric: tabular-nums; line-height: 1.5;
+}
+#envelope-bar header, .envelope-ramp, .envelope-controls, .envelope-controls > div {
+  display: flex; align-items: center; gap: 6px;
+}
+#envelope-bar strong { font-size: 13px; color: var(--green) }
+#envelope-time { color: #39594b; font-weight: 600 }
+.envelope-ramp { margin-left: auto; color: #54675a }
+.envelope-ramp i { width: 47px; height: 6px; border-radius: 3px; background: linear-gradient(90deg,#2d7a64,#d69b3a) }
+.envelope-controls { justify-content: space-between; margin: 5px 0; flex-wrap: wrap }
+.envelope-controls > div { gap: 0; padding: 2px; background: #e9eee7; border-radius: 7px }
+.envelope-controls button { height: 23px; padding-inline: 5px; font-size: 11px; border-radius: 5px }
+#envelope-bar button[aria-pressed=true] { color: white; background: var(--green) }
+#envelope-stats { display: block; font-size: 12px; font-weight: 600; color: #1e624b }
+#envelope-stats.breached { color: #a0371d }
+#envelope-stats.breached:before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; background: #cc4523 }
+#envelope-scope { display: block; margin-top: 2px; color: #496355; font-size: 10.5px }
+#envelope-bar p { color: #5c6b62; font-size: 10.5px; margin: 5px 0 0; padding-top: 5px; border-top: 1px solid var(--edge) }
+@media (max-width: 1200px) {
+  #envelope i, #envelope span span { display: none }
+  #envelope-bar { left: 9px; bottom: 59px }
+}
+@container (max-width: 645px) {
+  #stage #modes #envelope { position: absolute; top: 42px; left: 0; height: 29px; padding-inline: 10px }
+  #stage #modes #badge-mode { left: 53px }
 }

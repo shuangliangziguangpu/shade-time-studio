@@ -1,0 +1,101 @@
+{
+  "model": "deepseek-flash",
+  "receipts": [
+    {
+      "id": "C01-1",
+      "startedAtUtc": "2026-12-20T14:25:37.407Z",
+      "http": 200,
+      "idDigest": "175a840aebcb00ba04f91366fe4e5ffb6e3e89d2cbd51103c6565770c451e602",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 596,
+      "contentDigest": "9503480d55b124e22bb852d61d6af0b28c99b3013074e2e753543ba2688cece1",
+      "projectionDigest": "8d10127d485ada2a66f5f79ac4f78ed686ce86ca6ee4deefcf61bab960e390fe",
+      "endedAtUtc": "2026-12-20T14:25:38.515Z"
+    },
+    {
+      "id": "C02-1",
+      "startedAtUtc": "2026-12-20T14:25:38.536Z",
+      "http": 200,
+      "idDigest": "b56f4e852b52d91651a82c2b1defccca1e473f2b6e0aa7fa99be788cabf52f96",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 553,
+      "contentDigest": "d2461b7a7eae2e43be912ab5cfaca3fb911ae045c533321927d76e788ea79555",
+      "projectionDigest": "7f712d489590dffd878e990f672f179bce7b52c058761ca209f00edfe1193938",
+      "endedAtUtc": "2026-12-20T14:25:39.275Z"
+    },
+    {
+      "id": "C03-1",
+      "startedAtUtc": "2026-12-20T14:25:39.286Z",
+      "http": 200,
+      "idDigest": "d64ddf2decf9dd509ce487b83b42b371d56adea7ca08801f858e99307608d2ea",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 687,
+      "contentDigest": "30a007874871e824b8326a605b2fc9d346088550778e67ca546563927be15662",
+      "projectionDigest": "f6b4fa710c4691c493db99ef22de05faefad48402b3e40eb244abfe26168347f",
+      "endedAtUtc": "2026-12-20T14:25:40.596Z"
+    },
+    {
+      "id": "C04-1",
+      "startedAtUtc": "2026-12-20T14:25:40.616Z",
+      "http": 200,
+      "idDigest": "1e62191d36c778cbb9117fd1e3c259c65bd5114a1ec13740c24c6a20a174b89b",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 738,
+      "contentDigest": "583cb2cefa5403cdf3e9f0bd01be9a3839058741035f362b00a0b76586ef6005",
+      "projectionDigest": "8ffc1e72da01829b8553f0dbc3f64abc12a88f8dec9b5df8a29a613fa535a53e",
+      "endedAtUtc": "2026-12-20T14:25:42.041Z"
+    },
+    {
+      "id": "C05-1",
+      "startedAtUtc": "2026-12-20T14:25:42.053Z",
+      "http": 200,
+      "idDigest": "a380389a6535d24c64edd9c16b4b38b203b26643fa93ba50832524b47198eb39",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 607,
+      "contentDigest": "47d904f2aca408bd9771539c220084019c157a034b97e1cc5a670cd4b5eabd81",
+      "projectionDigest": "57b244e1b99324e0bfdfe84a5a52f3f85bd5ecad3444c52e313a69782c732a90",
+      "endedAtUtc": "2026-12-20T14:25:43.100Z"
+    },
+    {
+      "id": "C06-1",
+      "startedAtUtc": "2026-12-20T14:25:43.111Z",
+      "http": 200,
+      "idDigest": "2b825ac62c4d89d373046b265ef65fa6cb49b02d893ab36889ac8609af0e4df3",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 538,
+      "contentDigest": "95ad2665a14203f0c79bf6c19fe1431182a35874a4ce81f7f260237e914fc209",
+      "projectionDigest": "08422cb4049eac0b41c6dd7fd1a3236c9c96382115b5d891ce9552dda53bbcae",
+      "endedAtUtc": "2026-12-20T14:25:43.934Z"
+    },
+    {
+      "id": "C07-1",
+      "startedAtUtc": "2026-12-20T14:25:43.943Z",
+      "http": 200,
+      "idDigest": "98753d38a3becd541be81d8ac9bd0aeba87d4d964bc1e2d7d044a5816aec7c78",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 587,
+      "contentDigest": "99f78e8377fcd56f6776885bb7399b307f16f82ed447fb5dc68c18063e69eccf",
+      "projectionDigest": "1ecddc3baab6721d0b0728f0116103d3d1b595523a2677c9434dd79a55d3c806",
+      "endedAtUtc": "2026-12-20T14:25:44.968Z"
+    },
+    {
+      "id": "C08-1",
+      "startedAtUtc": "2026-12-20T14:25:44.977Z",
+      "http": 200,
+      "idDigest": "f5706bfd610f53b5731fc6f514c7e192ee4fe065ae94746dbb029ceba250bffb",
+      "model": "deepseek-flash",
+      "finish": "stop",
+      "tokens": 670,
+      "contentDigest": "8daed695fe104437a2f187d7d2971e2fc3fda7a30f74ca6dc116ed8e12e54b25",
+      "projectionDigest": "27fdf77863ccc89141815eb7e0f8b8d8822cec8ade954dbd89101726e9f81b1a",
+      "endedAtUtc": "2026-12-20T14:25:46.046Z"
+    }
+  ]
+}

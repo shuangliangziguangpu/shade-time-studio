@@ -60,14 +60,20 @@ const NORMALS = {
 function caster(win, blocks) {
   const origin = new Vector3(win.x, win.y, win.z);
   const normal = NORMALS[win.face];
-  const candidates = blocks.filter((b) => b.id !== win.buildingId);
-  const invalid = candidates.some((b) => b.box.containsPoint(origin));
+  const others = blocks.filter((b) => b.id !== win.buildingId);
+  const invalid = others.some((b) => b.box.containsPoint(origin));
+  // After the origin check, every admissible ray rises and travels strictly
+  // outwards. Discard boxes entirely below or behind the point once per run.
+  const candidates = others.filter(({ box }) => box.max.y > origin.y &&
+    (win.face === 'S' ? box.max.z > origin.z : win.face === 'N' ? box.min.z < origin.z :
+      win.face === 'E' ? box.max.x > origin.x : box.min.x < origin.x));
   const ray = new Ray(),
     hit = new Vector3();
   return function cast({ direction, limit }, witness) {
     if (invalid) return 'INVALID_ORIGIN';
     if (limit) return limit;
     if (direction.dot(normal) <= 0) return 'BACK';
+    if (!candidates.length) return null;
     ray.direction.copy(direction);
     ray.origin.copy(origin).addScaledVector(direction, 1e-4);
     let nearest = Infinity,
@@ -132,14 +138,18 @@ export function prepareAnalysis(scene, points, step = 1) {
   return building => evaluate(points, neighbors.concat(partBoxes(building).map(block)), samples, duration);
 }
 
-// Only the selected window needs this reference. Keep the solver's point
-// objective unchanged and intersect all three rays within the same sample.
-export function windowEdgeMinutes(scene, mode, win, step = 1) {
-  if (!['before', 'a', 'b'].includes(mode)) throw new RangeError('未知对比方案');
+// The point ids must also be unique when several windows share one analysis.
+export function windowWidthPoints(scene, win, firstId = 0) {
   const alongX = win.face === 'S' || win.face === 'N';
   const axis = alongX ? 'x' : 'z', owner = scene.neighbors.find(n => n.id === win.buildingId);
   if (Math.abs(win[axis] - owner[axis]) + 0.75 > (alongX ? owner.width : owner.depth) / 2 + 1e-8) return null;
-  const points = [-0.75, 0, 0.75].map((d, id) => ({ ...win, id, [axis]: win[axis] + d }));
+  return [-0.75, 0, 0.75].map((d, id) => ({ ...win, id: firstId + id, [axis]: win[axis] + d }));
+}
+
+export function windowEdgeMinutes(scene, mode, win, step = 1) {
+  if (!['before', 'a', 'b'].includes(mode)) throw new RangeError('未知对比方案');
+  const points = windowWidthPoints(scene, win);
+  if (!points) return null;
   const run = prepareAnalysis(scene, points, step);
   const rows = Object.values(run(mode === 'before' ? null : scene[mode]));
   if (rows.some(r => r.minutes === null)) return null;

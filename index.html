@@ -88,6 +88,12 @@
             <button id="sunpath" title="显示或隐藏太阳与全天日轨" aria-pressed="true">
               <i data-i="sun"></i>日轨
             </button>
+            <button id="envelope" title="显示或隐藏核心时段日照容积包络" aria-label="日照包络"
+              aria-controls="envelope-bar" aria-pressed="false">
+              <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+                <path d="M2 17V9l9-5 11 5v8l-10 5zM2 9l10 5 10-5M12 14v8M7 6.5l10 5M7 11.5l9-5"/>
+              </svg></i><span><span>日照</span>包络</span>
+            </button>
             <button id="badge-mode" hidden aria-pressed="true">简洁</button>
           </div>
           <div class="tools" id="views">
@@ -128,6 +134,23 @@
             ><span id="scale"></span>
           </div>
           <div id="tip"></div>
+          <aside id="envelope-bar" aria-label="日照包络设置与穿破统计" hidden>
+            <header><strong>日照包络</strong><span id="envelope-time"></span><span class="envelope-ramp">低<i></i>高</span></header>
+            <div class="envelope-controls">
+              <div role="group" aria-label="保护范围">
+                <button data-envelope-scope="all">全窗</button><button data-envelope-scope="current">仅当前窗</button>
+              </div>
+              <div role="group" aria-label="核心时段">
+                <button data-envelope-minutes="120">2h</button><button data-envelope-minutes="180">3h</button><button data-envelope-minutes="240">4h</button>
+              </div>
+              <div role="group" aria-label="限高模式">
+                <button data-envelope-step="continuous">连续</button><button data-envelope-step="floors">整层阶梯</button>
+              </div>
+            </div>
+            <output id="envelope-stats" aria-live="polite" title="面积为穿破部分的水平投影，重叠楼段只计一次"></output>
+            <small id="envelope-scope"></small>
+            <p>核心时段充分包络（壳内网格体块必保该时段直射；壳外仍可借早晚时段补足累计时长，最终以解析逐窗复算为准）</p>
+          </aside>
           <div id="notice" role="status" hidden></div>
         </section>
         <section id="timeline" aria-label="逐分钟日照分析">
@@ -151,7 +174,13 @@
         <div class="dc-heading"><div class="dc-tabs" role="tablist" aria-label="助手工作页">
           <button role="tab" id="decision-tab" aria-selected="true" aria-controls="decision-panel">退让决策</button>
           <button role="tab" id="builder-tab" tabindex="-1" aria-selected="false" aria-controls="builder-panel">场景与建楼</button>
-        </div><span id="dc-status"></span><button id="dc-close" aria-label="收起决策抽屉">×</button></div>
+        </div><span id="dc-status"></span>
+          <button id="open-guardrail" title="AI 护栏审计与离线红队演练" aria-label="AI 护栏审计与离线红队演练" aria-haspopup="dialog" aria-controls="guardrail-audit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5Z M8 11.5l3 3 5-6"/>
+            </svg>
+          </button>
+          <button id="dc-close" aria-label="收起决策抽屉">×</button></div>
         <div id="dc-reading"></div>
         <div class="dc-body" id="decision-panel" role="tabpanel" aria-labelledby="decision-tab">
           <div id="dc-stale" role="status" hidden></div>
@@ -164,6 +193,7 @@
           <details id="dc-conditions" open>
             <summary><b>02</b><span id="dc-source">手动约束</span></summary>
             <div id="dc-badges"></div>
+            <details class="dc-spans" hidden><summary>原文逐字锚定依据</summary><ul></ul></details>
             <form id="dc-form">
               <div id="dc-questions"></div>
               <div class="dc-grid">
@@ -219,6 +249,28 @@
         </div>
       </aside>
     </main>
+    <dialog id="guardrail-audit" aria-labelledby="guardrail-title">
+      <header><strong id="guardrail-title">AI 护栏审计与离线红队演练</strong>
+        <form method="dialog"><button aria-label="关闭审计台">×</button></form>
+      </header>
+      <p>离线合成越界载荷 → 真实生产协议校验器实时拦截演练（不调用外部大模型，不计入真实 API 准确率）</p>
+      <div class="ga-attacks" role="group" aria-label="选择演练">
+        <button data-attack="CONCESSION_FLIP">反转底线</button>
+        <button data-attack="FAKE_NUMBER_EXPLAIN">伪造数字</button>
+        <button data-attack="APPROVAL_OVERREACH">越权审批</button>
+        <button data-attack="INJECT_WORLD_COORD">注入坐标</button>
+        <button data-attack="B01_LATE_REPLY">B01 迟到回复</button>
+      </div>
+      <div id="ga-status" role="status">选择一项演练，使用独立的 T1 样例，不改动当前场景。</div>
+      <div class="ga-columns">
+        <section><h3>01　注入的越界载荷</h3><div id="ga-source"></div><pre id="ga-payload"></pre></section>
+        <section><h3>02　拦截结果与命中条款</h3><strong id="ga-verdict"></strong><div id="ga-rule"></div></section>
+        <section><h3>03　物理快照 SHA-256 零变动核验</h3>
+          <div>演练前</div><code id="ga-before"></code><div>演练后</div><code id="ga-after"></code>
+          <strong id="ga-intact"></strong><small>沿用求解器快照 ID，显示 SHA-256 前 16 位十六进制字符。</small>
+        </section>
+      </div>
+    </dialog>
     <dialog id="scheme-library" aria-labelledby="scheme-title">
       <header><strong id="scheme-title">本地方案库</strong><small></small><button data-close aria-label="关闭方案库">×</button></header>
       <p>仅保存场景与 A/B 参数。候选需先应用为 B，载入会替换当前场景并重新计算。</p>
