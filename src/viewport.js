@@ -633,6 +633,7 @@ export function createViewport(canvas, labels, { edit, select, toggleWindow, beg
   }
   function sync(state) {
     s = state;
+    envelopeGroup.visible = s.envelope && s.view !== 'section' && !s.winterPreview;
     if (envelopeCuts) envelopeCuts.visible = s.shown === 'b';
     const nextPlate = JSON.stringify([
       s.scene.site,

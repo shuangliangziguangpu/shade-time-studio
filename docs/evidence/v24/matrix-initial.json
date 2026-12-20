@@ -1,0 +1,628 @@
+{
+  "startCommit": "695f86198c15ab85bfb0a8df8deb307a6f072ca0",
+  "keyless": true,
+  "environment": {
+    "platform": "Windows",
+    "python": "3.14.5",
+    "playwright": "1.65.2",
+    "node": "v26.14.0"
+  },
+  "timing": "Launch through browser disconnect. Dual-channel suites share a process exit code across channels.",
+  "sha256Lf": {
+    "test/browser_edit.py": "682adc51b728362edec6c3f7cd99b4eb310264913bb6b34673e45567f1862147",
+    "test/browser_insights.py": "cb62217e7fc8c8deb93573fe0b6630435b2efd0e0aeb7e94f7fc0600852f1d30",
+    "test/browser_m15.py": "6a25d0165223bc80b9d9c92f39a82be261d99e7c4f7d04a14c2097e6add040a6",
+    "test/browser_m2_replay.py": "7322c8c7216ae7b1d604f05071ddbe629d2fdff53768c4e3d80e12c8fe5d54ac",
+    "test/browser_m2c.py": "a14b41dbf7ea0041e328251f59bbc2cf08ef6d8d68520b466460203922aed1c5",
+    "test/browser_m2d.py": "3871a1490934d4b34d7321cba63e022ae1fb998603f0065b15c03aa91383e928",
+    "test/browser_prepare.py": "8d2329d9842b37d30ce37e4f8eea34739f4f9e97fdc911b50e6b719d831d9e55",
+    "test/browser_support.py": "0d61eb1e4d7bd1fe8ff457486c83dfa7f76fde050529be4a3b6cda77d40e930f",
+    "test/browser_v24.py": "eeaa41e1add1b272f50ca8ed3c4de522cf61812b5ca67f8db466831e85dbac52"
+  },
+  "channels": {
+    "msedge": "159.0.4402.72",
+    "chromium": "159.0.8154.6"
+  },
+  "runs": [
+    {
+      "attempt": 1,
+      "script": "test/browser_m15.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:23:24.765Z",
+      "endedAtUtc": "2026-12-20T14:23:30.515Z",
+      "elapsedMs": 5751,
+      "exitCode": 0,
+      "checks": [
+        "test_reselect_project_after_adding_second_neighbor",
+        "test_selects_fit_long_options_and_keep_one_arrow",
+        "test_small_scene_and_dense_window_badges",
+        "test_solar_clock_and_selected_window"
+      ],
+      "failures": [],
+      "testsRun": 4,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m15.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-20T14:23:31.803Z",
+      "endedAtUtc": "2026-12-20T14:23:46.073Z",
+      "elapsedMs": 14270,
+      "exitCode": 0,
+      "checks": [
+        "test_reselect_project_after_adding_second_neighbor",
+        "test_selects_fit_long_options_and_keep_one_arrow",
+        "test_small_scene_and_dense_window_badges",
+        "test_solar_clock_and_selected_window"
+      ],
+      "failures": [],
+      "testsRun": 4,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:23:47.407Z",
+      "endedAtUtc": "2026-12-20T14:24:02.118Z",
+      "elapsedMs": 14710,
+      "exitCode": 0,
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_evidence_and_drag",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [],
+      "testsRun": 11,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2c.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-20T14:24:03.297Z",
+      "endedAtUtc": "2026-12-20T14:24:30.158Z",
+      "elapsedMs": 26861,
+      "exitCode": 0,
+      "checks": [
+        "test_all_selects_with_open_drawer",
+        "test_boundary_and_height",
+        "test_compact_layout_and_apply",
+        "test_evidence_and_drag",
+        "test_export_keeps_existing_evidence_mode",
+        "test_export_restores_unpreviewed_edits_and_handles_capture_failure",
+        "test_mock_gate_and_stale",
+        "test_negotiation_wrap_and_rejected_reply",
+        "test_offline_preview_and_print",
+        "test_reference_label_and_single_row_actions",
+        "test_translation_distinguishes_moved_area_from_net"
+      ],
+      "failures": [],
+      "testsRun": 11,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:24:31.320Z",
+      "endedAtUtc": "2026-12-20T14:24:50.591Z",
+      "elapsedMs": 19271,
+      "exitCode": 0,
+      "rows": [
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.72",
+          "viewport": [
+            1024,
+            768
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              7
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.72",
+          "viewport": [
+            1280,
+            800
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.72",
+          "viewport": [
+            1440,
+            900
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "msedge",
+          "version": "159.0.4402.72",
+          "viewport": [
+            1920,
+            1080
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2d.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-20T14:24:51.750Z",
+      "endedAtUtc": "2026-12-20T14:25:27.482Z",
+      "elapsedMs": 35731,
+      "exitCode": 0,
+      "rows": [
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1024,
+            768
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              7
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1280,
+            800
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1440,
+            900
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        },
+        {
+          "channel": "chromium",
+          "version": "159.0.8154.6",
+          "viewport": [
+            1920,
+            1080
+          ],
+          "checks": [
+            "offline-diy-solve",
+            "export-without-preview",
+            "preview-keeps-A",
+            "chips-window-clock-mode-blocker-fan",
+            "export-with-preview",
+            "apply-B-restore-A",
+            "bestWithinArea",
+            "bestMeetingSun",
+            "B01-height",
+            "B01-before-drag-movement",
+            "B01-mock-late-body-after-edit-undo"
+          ],
+          "errors": [],
+          "anchorCount": 4,
+          "race": {
+            "snapshotId": "ca341baca642ef5c",
+            "versions": [
+              1,
+              5
+            ]
+          },
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2_replay.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:25:28.488Z",
+      "endedAtUtc": "2026-12-20T14:25:32.447Z",
+      "elapsedMs": 3959,
+      "exitCode": 0,
+      "comparison": [
+        "38f4cf898736739d"
+      ],
+      "negotiationWithheld": true,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_m2_replay.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-20T14:25:33.675Z",
+      "endedAtUtc": "2026-12-20T14:25:39.163Z",
+      "elapsedMs": 5488,
+      "exitCode": 0,
+      "comparison": [
+        "38f4cf898736739d"
+      ],
+      "negotiationWithheld": true,
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_edit.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:25:40.235Z",
+      "endedAtUtc": "2026-12-20T14:25:46.615Z",
+      "elapsedMs": 6380,
+      "exitCode": 0,
+      "checks": [
+        "drag, selection, dense badges, undo/redo and late reply"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_edit.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-20T14:25:46.829Z",
+      "endedAtUtc": "2026-12-20T14:26:01.455Z",
+      "elapsedMs": 14626,
+      "exitCode": 0,
+      "checks": [
+        "drag, selection, dense badges, undo/redo and late reply"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_insights.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:26:02.503Z",
+      "endedAtUtc": "2026-12-20T14:26:06.544Z",
+      "elapsedMs": 4041,
+      "exitCode": 0,
+      "checks": [
+        "spillover, manual patches, templates and storage"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_insights.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-20T14:26:06.737Z",
+      "endedAtUtc": "2026-12-20T14:26:14.701Z",
+      "elapsedMs": 7964,
+      "exitCode": 0,
+      "checks": [
+        "spillover, manual patches, templates and storage"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_prepare.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:26:15.820Z",
+      "endedAtUtc": "2026-12-20T14:26:26.892Z",
+      "elapsedMs": 11072,
+      "exitCode": 0,
+      "checks": [
+        "offline wizard, scope/scene undo, AI confirmation, 502 and stale response"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_prepare.py",
+      "requestedChannel": "chromium",
+      "channel": "chromium",
+      "version": "159.0.8154.6",
+      "startedAtUtc": "2026-12-20T14:26:27.100Z",
+      "endedAtUtc": "2026-12-20T14:26:41.944Z",
+      "elapsedMs": 14843,
+      "exitCode": 0,
+      "checks": [
+        "offline wizard, scope/scene undo, AI confirmation, 502 and stale response"
+      ],
+      "passed": true
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_v24.py",
+      "requestedChannel": "msedge",
+      "channel": "msedge",
+      "version": "159.0.4402.72",
+      "startedAtUtc": "2026-12-20T14:26:42.992Z",
+      "endedAtUtc": "2026-12-20T14:26:49.487Z",
+      "elapsedMs": 6494,
+      "exitCode": 1,
+      "checks": [],
+      "evidence": null,
+      "passed": false,
+      "failureLines": [
+        [
+          "browser_v24.py",
+          "265"
+        ],
+        [
+          "browser_v24.py",
+          "257"
+        ],
+        [
+          "browser_v24.py",
+          "228"
+        ],
+        [
+          "browser_v24.py",
+          "141"
+        ]
+      ]
+    },
+    {
+      "attempt": 1,
+      "script": "test/browser_v24.py",
+      "requestedChannel": "chromium",
+      "channel": null,
+      "version": null,
+      "startedAtUtc": null,
+      "endedAtUtc": null,
+      "elapsedMs": null,
+      "exitCode": 1,
+      "checks": [],
+      "evidence": null,
+      "passed": false,
+      "failureLines": [
+        [
+          "browser_v24.py",
+          "265"
+        ],
+        [
+          "browser_v24.py",
+          "257"
+        ],
+        [
+          "browser_v24.py",
+          "228"
+        ],
+        [
+          "browser_v24.py",
+          "141"
+        ]
+      ]
+    }
+  ],
+  "sourceSha256Lf": {
+    "server.js": "6429bb4962cb726279a955025d3adb1e85afc08b6c9af96fc0722184725c2899",
+    "index.html": "9d32cad53d3e2b61568d7fce1046b3ff4600f7ea41e6bb6e459bb9f219bd6bc7",
+    "package.json": "6aa2d73b8e71e9883451f4c4ff91c1a67a5dcace9012f064accdf119d1cd432a",
+    "brand.svg": "5bef3a4859d75d730344cc4bdda4d823dac1a6284866ff038f154b822f487533",
+    "server/ai-client.js": "d310fa4eeddbb21abf409423b39f6fecb995c31ffa724961c9f022740119f0ad",
+    "server/ai-protocol.js": "527adcbbb91df0da3dbd971dc3d898017b7a684117e98706fba996476a78949a",
+    "server/ai-service.js": "2660f8b0a552856dd4774b3d2faea7013d2ee5e5c9b837dfaab5f1a9e0bffe89",
+    "server/prepare-source.js": "2c5e0ca8236b444c409546371fcbcb1b5f5d327f7909f6712583b3aee60f01e9",
+    "src/decision-drawer.js": "bba742a68fc22bacb2b23ec88d9e8c1b7020a0131828777ad969458844087841",
+    "src/decision-insights.js": "e62a0faff005b8afc35c188dfbeefe8b8d26701d3876be08781153c183530abc",
+    "src/decision-state.js": "ab4d207a8dfccd6948ff3d7c2b703f92dc72328951f68b14240dd29f939f8f57",
+    "src/decision.css": "8346a2abd5a2f476c6dce7501f03a99126fad0b443fd92f398ad7ab66e44d428",
+    "src/edit-history.js": "7f913fc2d225495190b6a3bc7c842fee821c80707551877f55fecfbbd85b482f",
+    "src/edit-limits.js": "9ff13ce17e90ade1b20d536e9b955b24f2ed939c9ea098ff20e59dc90ffd84c7",
+    "src/editor.css": "e622af70e12bbe73a8ee219e880f01cfa186361dfdb7ba9cf108a3c5b5fee492",
+    "src/editor.js": "2ac1c874b861cd53c7ea566cdbc7696d4a25af1958256302f656cae67b0c858f",
+    "src/engine/diff.js": "8abcb8626a1ca7d798ea0db88e147b639071d88b7f8897bdfa0611f284500d9b",
+    "src/engine/envelope.js": "3a9e7e7710abbca20a11ec740394fd9433040b07231c58594f07db2ff93c86d0",
+    "src/engine/index.js": "619550c9d7fa21c83e3d0a19b0d92a000ad1c4caac7e2afdcb173a2afbaf95fc",
+    "src/engine/pareto.js": "24a66755ee5961ef7b5ae0061429b40669f27adc52fe7d23cbd4b50597b6d391",
+    "src/engine/scene.js": "0660186590c88d3f645c6b071fc38f5570adacf905321eb37a735b12d852a03b",
+    "src/engine/solar-audit.js": "98fd6dcb0e569df012c2c57732188f8f6e4f92bf7eed28661e13c93acc99150c",
+    "src/engine/solver.js": "3ab561fb5c57a6b5b674f562d08fb27b520b82c8bcd1b2d14abf3224cc14d0cb",
+    "src/engine/window-width.js": "e89e102234178890f75bd119867ee75c8c72a9e2f25a8939f6632c0f19d027a3",
+    "src/envelope-view.js": "bd4fb8123ee6b3cb13a2f4d7491e3b3a7f7ebfb50ffd0c44633f50f8c821aabe",
+    "src/facade-layout.js": "2fc986ec80714aa3d7ca643f432f294a614e130a0b729728607642682c37c4c6",
+    "src/guardrail-dialog.js": "2b6998f5546da54aadd02a316f6a00119b60877608a0f8a78a111abff426c756",
+    "src/model.js": "3ee517cd6b2da2e01cee2d78a89c59d61fd4a61b562f5246166230b7c0df44f6",
+    "src/pareto-chart.js": "000bbace9f0f03232423ecaf52337f1225029ef41033bfeb4b1ef783baec7bb4",
+    "src/report.js": "7ae8fe87f5643c3536cd339f8c7b071a0a5a6c53f6345fcbb274ffed7c277a4e",
+    "src/scene-builder.js": "2e56595ae4c9c68d0a99e5216c7fa7d6306ad93842e07e311f0501ff0a27a002",
+    "src/scene-draft.js": "d31da6d88d0b0595da26df351ccc4fe9579c9091272d91a3b9b4b431e4092ccf",
+    "src/schemes.js": "c730d7bcae94443255e1bb35d292876f2143110bc4f696762c4b7c013af96299",
+    "src/solar-view.js": "fbdd168b09f4bc159c2f6ebf49929978a69948f3a5ac91da677a33f41aa955c7",
+    "src/studio.css": "7a23d89e887cdf981ed3e66ec7714f8f9f783e7a0f41330a23858ffde0849a4f",
+    "src/studio.js": "844cfe7e1a0a424e73afae8b78b37765483df29a50f5f8b4724f027b445a9229",
+    "src/sun-adapter.js": "170e144885e6697886bd86ab5ebd92a1ec727fbd56b2c3bfc30e3df440a79635",
+    "src/templates.js": "ea1f4820eec96aa27799b179168d0e578a647ee93a765962be390062e9b2d496",
+    "src/timeline.js": "c8e4185e3546cf9fb5726622d873f874fa0ff79fd9725ded32eb8c8bce26042b",
+    "src/ui.js": "df5ec9761dbbaf886243eba66372561b56ff0e33dbcf8839d505e4a326962853",
+    "src/viewport.js": "459cc65342bbb01375d9e7fb4d27b80ef11a915d34154191ee549b87b45d3802",
+    "scripts/check-v23-matrix.py": "ae4a829d0c1f44d02a890ec79c365eec4488bfa863c85945c58921a5f72f8c5c"
+  }
+}

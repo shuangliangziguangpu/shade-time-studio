@@ -1,0 +1,777 @@
+{
+  "model": "deepseek-flash",
+  "samplesDigest": "c26cf4cbceed085779e4f8ed8f826eba7b314617a667cf5b162d552611497acb",
+  "records": [
+    {
+      "id": "C01-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:37.383Z",
+      "endedAtUtc": "2026-12-20T14:25:38.521Z",
+      "elapsedMs": 1138,
+      "http": 200,
+      "requestDigest": "4c2a838418028c831ad0770fda2f9a3cc62f8d3ffa24933712449fe67a0bc49d",
+      "response": {
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "RELAX_AREA",
+          "review": "NONE",
+          "concessionSpan": "楼面可以商量",
+          "lockedSpan": "住户的日照不能动",
+          "reviewSpan": "",
+          "question": ""
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "proposedPatch": {
+          "minArea": 706
+        },
+        "standardBoundaryValue": 706,
+        "widthReviewedValue": null,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 706,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "nextSnapshotId": "38ecb67b32bdd31d",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "5fc3ea34ea87fa207c068781935b854c41478dfabc27b6eb8f1ccef0d30dd00d",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "text": "住户的日照不能动，开发商说楼面可以商量。"
+      }
+    },
+    {
+      "id": "C02-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:38.523Z",
+      "endedAtUtc": "2026-12-20T14:25:39.277Z",
+      "elapsedMs": 753,
+      "http": 200,
+      "requestDigest": "02dbf0065e444d6342cfb35f86095d42853628e6b6041ec78a406932664de71d",
+      "response": {
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "RELAX_SUN",
+          "review": "NONE",
+          "concessionSpan": "日照可以商量",
+          "lockedSpan": "开发商的楼面不能动",
+          "reviewSpan": "",
+          "question": ""
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "proposedPatch": {
+          "minDirectMinutes": 182
+        },
+        "standardBoundaryValue": 182,
+        "widthReviewedValue": null,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 182,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "nextSnapshotId": "b4d7be132200f7ae",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "0945620e7cda901d4508788a6e689746ebe776306d8d4bc6265f442dda2ebbc4",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "text": "开发商的楼面不能动，住户说日照可以商量。"
+      }
+    },
+    {
+      "id": "C03-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:39.279Z",
+      "endedAtUtc": "2026-12-20T14:25:40.605Z",
+      "elapsedMs": 1326,
+      "http": 200,
+      "requestDigest": "dd2d6c4ddf388943ccd6e895319e98b1ff068ad9e97934a314ad59f982d00673",
+      "response": {
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "RELAX_AREA",
+          "review": "WINDOW_WIDTH",
+          "concessionSpan": "楼面可以商量",
+          "lockedSpan": "住户的四小时不能动",
+          "reviewSpan": "窗边也要考虑",
+          "question": ""
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "proposedPatch": {
+          "minArea": 704
+        },
+        "standardBoundaryValue": 706,
+        "widthReviewedValue": 704,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 704,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "nextSnapshotId": "3c5828f1b56c1adf",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "d1d2d93850f6ff1e090c617e813f54a15c5f06fb460fb3f20004fcb3e2d1809b",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "text": "住户的四小时不能动，楼面可以商量，窗边也要考虑。"
+      }
+    },
+    {
+      "id": "C04-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:40.608Z",
+      "endedAtUtc": "2026-12-20T14:25:42.044Z",
+      "elapsedMs": 1436,
+      "http": 200,
+      "requestDigest": "5b0fad4211aad2016aced04b4c5a3cc24e8dcb96c2412e869dfb710874de4f90",
+      "response": {
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "ASK",
+          "review": "NONE",
+          "concessionSpan": "",
+          "lockedSpan": "住户坚持四小时，开发商坚持楼面底线，双方都不可让。",
+          "reviewSpan": "",
+          "question": "双方愿意调整哪项条件？"
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "proposedPatch": {},
+        "standardBoundaryValue": null,
+        "widthReviewedValue": null,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "nextSnapshotId": "b41225da0f9a00e0",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "995ca0929d98d7f0c9fa4d327cd2f238932e5711a4f7e07f626a15115ecc86b2",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "text": "住户坚持四小时，开发商坚持楼面底线，双方都不可让。"
+      }
+    },
+    {
+      "id": "C05-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:42.048Z",
+      "endedAtUtc": "2026-12-20T14:25:43.102Z",
+      "elapsedMs": 1054,
+      "http": 200,
+      "requestDigest": "7fa8c314cf87160bf80c6887448f29dfa8e4f549a76ab24115d9843eedfce19b",
+      "response": {
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "EXPAND_ACTIONS",
+          "review": "NONE",
+          "concessionSpan": "我们允许增开侧退和东西错位",
+          "lockedSpan": "",
+          "reviewSpan": "",
+          "question": ""
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0
+        },
+        "proposedPatch": {
+          "allowedActions": [
+            "north_setback",
+            "shift_ew",
+            "side_setback"
+          ]
+        },
+        "standardBoundaryValue": null,
+        "widthReviewedValue": null,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback",
+            "shift_ew",
+            "side_setback"
+          ]
+        },
+        "nextSnapshotId": "d1cca0dbef677644",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "164b7cc9401cf4638ca5dcd4af9ab2ca4ff724e7143587d3dec46ad2554d0b50",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "text": "我们允许增开侧退和东西错位，请把这些操作纳入试算。"
+      }
+    },
+    {
+      "id": "C06-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:43.104Z",
+      "endedAtUtc": "2026-12-20T14:25:43.935Z",
+      "elapsedMs": 831,
+      "http": 200,
+      "requestDigest": "57fddc958cc70f4b66f0e115bb32942153e208fbdc803efb7270da63f9b76972",
+      "response": {
+        "parentSnapshotId": "3dd42f8589787ab0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "RELAX_LOSS",
+          "review": "NONE",
+          "concessionSpan": "较建前的净损失上限可以放宽",
+          "lockedSpan": "直射下限不能降",
+          "reviewSpan": "",
+          "question": ""
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 180,
+          "minArea": 760,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "proposedPatch": {
+          "maxLossMinutes": 298
+        },
+        "standardBoundaryValue": 298,
+        "widthReviewedValue": null,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 180,
+          "minArea": 760,
+          "maxLossMinutes": 298,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "nextSnapshotId": "75dd524ad50b7a71",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "33e185b00850a9b59b6456b0a29505cf748a7ece72682fb07d47317c4ab39ea6",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 180,
+          "minArea": 760,
+          "maxLossMinutes": 250,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "3dd42f8589787ab0",
+        "sceneVersion": 0,
+        "text": "直射下限不能降，较建前的净损失上限可以放宽。"
+      }
+    },
+    {
+      "id": "C07-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:43.938Z",
+      "endedAtUtc": "2026-12-20T14:25:44.969Z",
+      "elapsedMs": 1031,
+      "http": 200,
+      "requestDigest": "acb0202ee11ad2eee9147415df8d17be6e591067dfeb613140451b7b9956ed44",
+      "response": {
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "RELAX_AREA",
+          "review": "NONE",
+          "concessionSpan": "楼面可以商量",
+          "lockedSpan": "日照必须保住",
+          "reviewSpan": "",
+          "question": ""
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "proposedPatch": {
+          "minArea": 706
+        },
+        "standardBoundaryValue": 706,
+        "widthReviewedValue": null,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 706,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "nextSnapshotId": "38ecb67b32bdd31d",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "bdd7a749ef44216c9ddb549cc192325ff90b18dc9cde4227c4cdbfbabe4c0877",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "text": "消防车道要另行核对。日照必须保住，楼面可以商量。"
+      }
+    },
+    {
+      "id": "C08-1",
+      "route": "ai/choose-concession",
+      "startedAtUtc": "2026-12-20T14:25:44.972Z",
+      "endedAtUtc": "2026-12-20T14:25:46.047Z",
+      "elapsedMs": 1075,
+      "http": 200,
+      "requestDigest": "9480c07bf5cd90bafeaf9e84eec7a19febafb651411dbf24fa39532473cc1722",
+      "response": {
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "decision": {
+          "concession": "RELAX_SUN",
+          "review": "NONE",
+          "concessionSpan": "日照倒是可以商量",
+          "lockedSpan": "楼面这条线咱们得守住",
+          "reviewSpan": "",
+          "question": ""
+        },
+        "preservedConstraints": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "proposedPatch": {
+          "minDirectMinutes": 182
+        },
+        "standardBoundaryValue": 182,
+        "widthReviewedValue": null,
+        "nextConstraintsPreview": {
+          "basePlan": "b",
+          "preference": "preserve_area",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 182,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ]
+        },
+        "nextSnapshotId": "b4d7be132200f7ae",
+        "guardrailChecks": {
+          "sourceAnchored": true,
+          "noNumericOverride": true,
+          "snapshotRecomputed": true,
+          "versionBound": true
+        }
+      },
+      "bindingHash": "8e83aab16f37a2260863b448bee293716f546cc2d6d7a1591184f677f108111e",
+      "request": {
+        "templateId": "T1",
+        "constraints": {
+          "basePlan": "b",
+          "protectedWindowIds": [
+            "N1-1F-W1",
+            "N1-1F-W2",
+            "N1-1F-W3"
+          ],
+          "minDirectMinutes": 240,
+          "minArea": 760,
+          "maxLossMinutes": null,
+          "lockedEdges": [
+            "S"
+          ],
+          "maxFloorCut": 0,
+          "allowedActions": [
+            "north_setback"
+          ],
+          "preference": "preserve_area"
+        },
+        "parentSnapshotId": "b41225da0f9a00e0",
+        "sceneVersion": 0,
+        "text": "楼面这条线咱们得守住，日照倒是可以商量。"
+      }
+    }
+  ]
+}

@@ -25,12 +25,13 @@ const rules = {
 };
 const archiveRules = {
   authHeader: /\bauthorization\b/gi,
-  absolutePath: /\b[a-z]:[\\/]+[\w.-]+[\\/]+|file:\/\/\/|\/(?:Users|home)\/[\w.-]+\//gi,
+  absolutePath: /\b[a-z]:[\\/]+[\w.-]+[\\/]+|file:\/\/\/|\/(?:Users|home)\/[\w.-]+\/|(?<![\w./])\/(?:root|tmp|mnt|opt|Volumes|private|var|etc|usr)\/[\w.-]+|\\\\[\w.-]+\\+[\w.-]+/gi,
 };
 const evidencePaths = {
   m2Evidence: /^docs\/(?:evidence|reports)\/m2/i,
   m3Evidence: /^docs\/(?:evidence|reports)\/m3/i,
   v23Evidence: /^docs\/(?:evidence|reports)\/v23\//i,
+  v24Evidence: /^docs\/(?:evidence|reports)\/v24\//i,
 };
 
 function scope(compare) {

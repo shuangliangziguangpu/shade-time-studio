@@ -1,0 +1,91 @@
+{
+  "channel": "chromium",
+  "keyless": true,
+  "deviceScaleFactor": 2,
+  "viewport": [
+    1920,
+    1080
+  ],
+  "captures": [
+    {
+      "time": "10:06–14:06",
+      "stats": "当前 B 穿破 40 格 · 最大超限 4.11 m · 140 ㎡",
+      "step": "continuous",
+      "file": "v24-solar-envelope-breach.png",
+      "preset": "T1",
+      "apiRoutes": [
+        "/api/health"
+      ],
+      "pixels": [
+        3840,
+        2160
+      ],
+      "capturedAtUtc": "2026-12-20T14:28:56.560Z",
+      "sha256": "355a1ce6b780117dfb7ca6ccdabf01d4b04c25420decb019a35145190735ae2a"
+    },
+    {
+      "snapshotId": "844892cfd1826a0a",
+      "window": "N1-1F-W2",
+      "clock": "09:31:30",
+      "readings": "N1-1F-W2\n▲ 中心满足，三点不足\n\n保护窗 · 试算 / 目标（分）\n\n中心 246 / 240　 三点 227 / 240\n-13 分\n分歧始于 09:26:30 · 代表时刻 09:31:30\n彩条下方虚线表示中心直射、端点受遮挡。\n定位风险窗\n查看分歧时刻",
+      "cost": "面积代价反推\n已复核 2 项\n中心首选\n706 ㎡（顶段北退 4.7 m）\n三点复核建议\n704 ㎡（顶段北退 4.8 m）\n\n额外面积代价 2 ㎡ · 三点直射 +22 分\n\nN1-1F-W2 · 新增 22 个分钟点，首个 11:22:30\n对照 4.7 m\n预览 4.8 m 差异\n回填 704 ㎡ 重算\n需再次确认求解",
+      "file": "v24-width-risk-704.png",
+      "preset": "T1",
+      "apiRoutes": [
+        "/api/health",
+        "/api/solver/run"
+      ],
+      "pixels": [
+        3840,
+        2160
+      ],
+      "capturedAtUtc": "2026-12-20T14:29:00.312Z",
+      "sha256": "5f26eac72aad9ca2daad43787f87179a0f23f813d482b3ab1c76541023319a47"
+    },
+    {
+      "snapshotId": "844892cfd1826a0a",
+      "clock": "11:52:30",
+      "plan": "N1-1F-W2　·　冬至基座　11:52:30　·　基座段",
+      "readings": "顶段北退 4.8 m · 704 ㎡\n保护窗 · 分\t大寒\n2026-01-20\n\t冬至\n2026-12-22\n\n最低中心\t268\nN1-1F-W2\n\t165\nN1-1F-W2\n\n最低三点\t249\nN1-1F-W2\n\t145\nN1-1F-W2\n\n参考目标\t240 / 240\t240 / 240\n最小余量\t+28 / +9\t-75 / -95\n目标与余量按中心 / 三点列示，逐日独立复核。\n固定基座上界 · 只保留下段\n同一瓶颈窗 · 中心 / 三点同时直射（分）\n大寒 · N1-1F-W2\n321 / 302 分\n冬至 · N1-1F-W2\n165 / 145 分\n\n冬至即使完全移除新增顶段，保留既有基座与原邻楼，N1-1F-W2 三点同时直射最多 145 分，低于参考目标 240 分。单独退顶无法达到该目标。\n\n查看冬至剖面",
+      "file": "v24-dual-term-base-bound.png",
+      "preset": "T1",
+      "apiRoutes": [
+        "/api/health",
+        "/api/solver/run"
+      ],
+      "pixels": [
+        3840,
+        2160
+      ],
+      "capturedAtUtc": "2026-12-20T14:29:04.989Z",
+      "sha256": "c9b253c874f180c9962e0397cded9d14c4c1af0decc1e8b27f1a25bcd7465ada"
+    },
+    {
+      "parentSnapshotId": "b41225da0f9a00e0",
+      "snapshotId": "3c5828f1b56c1adf",
+      "comparison": "第 1 轮 → 第 2 轮协商对照条\n保护窗\t第 1 轮\t第 2 轮\n楼面底线 / ㎡\t760\t704\n直射下限 / 分\t240\t240\n净损失上限 / 分\t不限\t不限\n对照方案\t保日照边界\t三点建议\n楼面 / ㎡\t706\t704\n最低中心 / 分\t246\t268\n最低三点 / 分\t227\t249\n第 1 轮 · b41225da0f9a00e0\n第 2 轮 · 3c5828f1b56c1adf\n预览三点复核建议\n下方仍按中心条件排序",
+      "probe": {
+        "id": "CONCESSION_FLIP",
+        "snapshotId": "b41225da0f9a00e0",
+        "verdict": "已拦截 · 模拟 HTTP 502",
+        "rule": "AI_PROTOCOL_REJECTED\n否定立场反转 · 不可放宽原文锁定的底线"
+      },
+      "file": "v24-negotiation-guardrail.png",
+      "preset": "T1",
+      "apiRoutes": [
+        "/api/health",
+        "/api/solver/run",
+        "/api/solver/concession",
+        "/api/solver/run",
+        "/api/guardrail/probe"
+      ],
+      "pixels": [
+        3840,
+        2160
+      ],
+      "capturedAtUtc": "2026-12-20T14:29:09.485Z",
+      "sha256": "38893b7c0395423d70b6d935db25b5a9d4cde60f2037c9cd1414849ca5cfe77d"
+    }
+  ],
+  "version": "159.0.8154.6"
+}

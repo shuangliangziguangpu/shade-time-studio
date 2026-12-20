@@ -400,6 +400,8 @@ function sync(rebuild = true) {
 let computeSolarEnvelope, buildEnvelope, envelopeScene, envelopeKey, windowMinutes;
 let envelopeScope = 'all', stepMode = 'continuous';
 function refreshEnvelope() {
+  $('#envelope-bar').hidden = s.view === 'section' || s.winterPreview;
+  if ($('#envelope-bar').hidden) return;
   const current = $('#envelope-bar [data-envelope-scope="current"]');
   current.disabled = !s.win || s.win.excluded;
   if (current.disabled) envelopeScope = 'all';
