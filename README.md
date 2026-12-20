@@ -1,6 +1,6 @@
 # 荫时 · ShadeTime Studio
 
-**v2.4 终审候选 · 退让决策与三维建筑日照工作室**。开发分支为 `feature/v2.4-negotiation-envelope`，`main` 上的正式版本仍为 `v2.3-final`。
+**国赛正式版 · 退让决策与三维建筑日照工作室**。2026-12-20，参赛作者与指导教师复核 GO，主分支 `main` 正式封版为 `v2.4-final`。
 
 高密度插建时，顶层退多少，才能给邻窗留出直射时间，又尽量保住楼面？锁定基线 A，调整方案 B 的退台、层数或位置，即可对照逐窗读数、遮挡证据与楼面变化。程序负责几何、日照和方案求解；可选 AI 负责转译诉求、解释取舍和提出协商建议。
 
@@ -45,7 +45,7 @@ npm start
 
 ### 本机复核工具
 
-- v2.4 终审候选的离线单测包括 Node **266/266** 和 Python **3/3**。交互矩阵完整复跑 **16/16**，首轮中断记录见[分项实证](docs/evidence/v24/README.md)。
+- `v2.4-final` 离线单测合计 **269 项**，Node **266/266**、Python **3/3**。双浏览器矩阵另计，完整复跑 **16/16**。首轮中断记录见[分项实证](docs/evidence/v24/README.md)。
 - `python -B test/browser_v24.py` 单独运行新流程。`python -B scripts/check-v23-matrix.py --v24` 在独立副本运行八套回归并写入新的临时目录，实际通道须与请求一致。`python -B scripts/capture-v24.py` 无密钥采集四张展图。付费观测入口默认拒绝执行，见[取证说明](docs/evidence/v24/README.md)。
 - `v2.3-final` 离线单测共 **215 项**，其中 `npm test` **212/212**，`python -m unittest test/test_browser_support.py` **3/3**。7 套 × 2 浏览器 **14/14**，另计。`node scripts/eval-ai-ablation.mjs --replay` 只复算 M3 消融，不调用模型。
 - 浏览器脚本的 Python 依赖见 `test/requirements-dev.txt`。先安装对应的 Playwright Chromium，再运行脚本。可用 `BROWSER_CHANNEL` 指定浏览器，指定通道或默认 Edge 不可用时回退到 Chromium。矩阵记录实际启动的通道。
